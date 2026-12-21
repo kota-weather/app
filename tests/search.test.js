@@ -1,0 +1,26 @@
+import { describe, it, expect } from 'vitest';
+import { searchUrls, toPlaces } from '../src/search.js';
+
+const feature = (name, value, lon, lat, extra = {}) => ({
+  geometry: { coordinates: [lon, lat] },
+  properties: { name, osm_value: value, ...extra },
+});
+
+describe('search', () => {
+  it('asks separately for settlements and peaks, then everything', () => {
+    const urls = searchUrls(' Korab ').map((u) => new URL(u));
+    expect(urls.map((u) => u.searchParams.get('q'))).toEqual(['Korab', 'Korab', 'Korab']);
+    expect(urls.map((u) => u.searchParams.get('osm_tag'))).toEqual(['place', 'natural', null]);
+    expect(urls[0].searchParams.get('bbox')).toBe('20.45,40.85,23.05,42.4');
+  });
+  it('keeps places inside the country, once each, settlements and peaks first', () => {
+    const places = toPlaces([
+      feature('Hotel Neda', 'hotel', 20.65, 41.6),
+      feature('Korabi', 'residential', 20.74, 42.21),
+      feature('Galichnik', 'village', 20.65, 41.59, { county: 'Mavrovo' }),
+      feature('Galichnik', 'village', 20.65, 41.59),
+    ]);
+    expect(places.map((p) => p.name)).toEqual(['Galichnik', 'Hotel Neda']);
+    expect(places[0]).toEqual({ name: 'Galichnik', kind: 'Village', area: 'Mavrovo', lat: 41.59, lon: 20.65 });
+  });
+});
