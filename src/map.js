@@ -1,8 +1,12 @@
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// MapLibre 6 runs its tile work in a separate file that the bundler must be told to include.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { buildStyle } from './mapStyle.js';
 import { BOUNDS, inBounds } from './bounds.js';
 import { usableElevation } from './forecast.js';
+
+maplibregl.setWorkerUrl(workerUrl);
 
 export const PITCHES = [0, 45, 60, 75];
 const DEFAULT_PITCH = 60;
