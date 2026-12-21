@@ -6,8 +6,15 @@ export const MODELS = [
   'gem_seamless',
 ];
 
-const HOURLY = ['temperature_2m', 'wind_speed_10m', 'wind_gusts_10m', 'precipitation', 'cloud_cover'];
-const DAILY = ['temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'wind_speed_10m_max'];
+const HOURLY = [
+  'temperature_2m', 'apparent_temperature', 'relative_humidity_2m', 'pressure_msl', 'cloud_cover', 'visibility', 'uv_index',
+  'wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m',
+  'is_day', 'precipitation', 'precipitation_probability', 'snowfall', 'snow_depth', 'freezing_level_height', 'weather_code',
+];
+const DAILY = [
+  'temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'precipitation_probability_max', 'snowfall_sum',
+  'wind_speed_10m_max', 'wind_gusts_10m_max', 'uv_index_max', 'weather_code', 'sunrise', 'sunset',
+];
 
 // A model "agrees" when it is this close to the median.
 const TOLERANCE = { temperature_2m: 1.5, temperature_2m_max: 1.5 };
