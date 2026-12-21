@@ -26,11 +26,11 @@ export function coordLabel(lat, lon) {
 export function dayName(dateStr, index) {
   if (index === 0) return 'Today';
   if (index === 1) return 'Tomorrow';
-  return new Date(`${dateStr}T12:00:00`).toLocaleDateString('en', { weekday: 'long' });
+  return escapeHtml(new Date(`${dateStr}T12:00:00`).toLocaleDateString('en', { weekday: 'long' }));
 }
 
 export function hourLabel(iso) {
-  return iso.slice(11, 16);
+  return escapeHtml(iso.slice(11, 16));
 }
 
 export const CONFIDENCE_WORDS = {

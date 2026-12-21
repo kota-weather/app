@@ -125,6 +125,7 @@ export function renderForecast(parsed, ctx) {
     modelsBlock(parsed) +
     `<footer class="credit">Adjusted to ${escapeHtml(elevationLabel(elevation))}, ${source}. ` +
     `Weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). ` +
+    `The spot you tap is sent to Open-Meteo to get its forecast, and nothing is stored on any server of ours. ` +
     `A planning aid, not a safety tool: mountain weather can change fast.</footer>`
   );
 }

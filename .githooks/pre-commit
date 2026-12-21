@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks a commit if it contains secrets or personal information. Enable once with: npm run setup-hooks
+node scripts/check-no-secrets.mjs --staged

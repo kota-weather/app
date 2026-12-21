@@ -1,2 +1,16 @@
 node_modules
 dist
+# Never commit secrets or private notes
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+secrets/
+.guardrails.local
+.DS_Store
+Thumbs.db
+*.log
+coverage/
