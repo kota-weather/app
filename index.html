@@ -14,24 +14,33 @@
   <body>
     <div id="map" aria-label="Terrain map of North Macedonia"></div>
     <form id="search" role="search">
-      <input id="q" type="search" placeholder="Search villages, peaks, towns, lakes" autocomplete="off" aria-label="Search places" />
+      <input id="q" type="search" placeholder="Search villages, peaks, towns, lakes" autocomplete="off" aria-label="Search places" data-t-label="searchLabel" />
     </form>
+    <button id="gear" type="button" aria-label="Settings" data-t-label="settings" aria-expanded="false">⚙</button>
+    <div id="settings" hidden>
+      <span data-t="language">Language</span>
+      <div><button type="button" data-pref="lang" data-value="en">English</button><button type="button" data-pref="lang" data-value="mk">Македонски</button></div>
+      <span data-t="temperatureUnit">Temperature</span>
+      <div><button type="button" data-pref="temp" data-value="c">°C</button><button type="button" data-pref="temp" data-value="f">°F</button></div>
+      <span data-t="windUnit">Wind</span>
+      <div><button type="button" data-pref="wind" data-value="kmh" data-t="kmh">km/h</button><button type="button" data-pref="wind" data-value="ms" data-t="ms">m/s</button></div>
+    </div>
     <ul id="results" hidden></ul>
     <p id="hint" role="status"></p>
     <button id="tilt" type="button" aria-label="Change map tilt">Tilt 60°</button>
-    <button id="satellite" class="switch" type="button">Satellite</button>
-    <button id="only-country" class="switch" type="button">Only Macedonia</button>
-    <button id="locate" class="switch" type="button">My location</button>
+    <button id="satellite" class="switch" type="button" data-t="satellite">Satellite</button>
+    <button id="only-country" class="switch" type="button" data-t="onlyCountry">Only Macedonia</button>
+    <button id="locate" class="switch" type="button" data-t="locate">My location</button>
     <section id="sheet" aria-label="Forecast">
       <div id="grab" role="button" tabindex="0" aria-label="Drag to resize forecast panel"></div>
       <div id="content" aria-live="polite"></div>
     </section>
     <nav id="tabs" aria-label="Forecast sections">
-      <button type="button" data-tab="now">Now</button>
-      <button type="button" data-tab="hours">Hours</button>
-      <button type="button" data-tab="week">7 days</button>
-      <button type="button" data-tab="models">Models</button>
-      <button type="button" data-tab="saved">Saved</button>
+      <button type="button" data-tab="now" data-t="tabNow">Now</button>
+      <button type="button" data-tab="hours" data-t="tabHours">Hours</button>
+      <button type="button" data-tab="week" data-t="tabWeek">7 days</button>
+      <button type="button" data-tab="models" data-t="tabModels">Models</button>
+      <button type="button" data-tab="saved" data-t="tabSaved">Saved</button>
     </nav>
     <script type="module" src="/src/main.js"></script>
   </body>

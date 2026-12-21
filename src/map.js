@@ -59,8 +59,25 @@ export function createMap(container, { view, onPick, onOutside }) {
   }
   map.once('style.load', applyView);
 
+  // Names on the map in the chosen language.
+  let language = null;
+  function setLanguage(lang, unit) {
+    language = [lang, unit];
+    if (!map.getLayer('peaks')) return;
+    const keys = lang === 'mk' ? ['name:mk', 'name', 'name:latin'] : ['name:latin', 'name'];
+    const name = ['coalesce', ...keys.map((key) => ['get', key])];
+    const metres = ['concat', ['to-string', ['get', 'ele']], ` ${unit}`];
+    map.setLayoutProperty('places-small', 'text-field', name);
+    map.setLayoutProperty('places-large', 'text-field', name);
+    map.setLayoutProperty('peaks', 'text-field', ['concat', name, '\n', metres]);
+    map.setLayoutProperty('contour-labels', 'text-field', metres);
+  }
+  map.once('style.load', () => language && setLanguage(...language));
+
   return {
     map,
+    setLanguage,
+    clearPin: () => pin.remove(),
     // Jump to a place chosen by search, saved list or location, keeping the pin above the panel.
     show(lat, lon) {
       pin.setLngLat([lon, lat]).addTo(map);

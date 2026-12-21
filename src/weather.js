@@ -3,11 +3,6 @@ import { MODELS } from './forecast.js';
 // From mildest to worst, so a tie can be broken towards the worse weather.
 const KINDS = ['clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 'thunder'];
 
-export const KIND_WORDS = {
-  clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Fog',
-  drizzle: 'Drizzle', rain: 'Rain', snow: 'Snow', thunder: 'Thunderstorm',
-};
-
 // WMO weather codes, as used by Open-Meteo.
 export function kindOf(code) {
   if (code >= 95) return 'thunder';
@@ -28,9 +23,10 @@ export function skyAt(parsed, index, scope = 'hourly') {
   const count = {};
   for (const code of codesAt(parsed, index, scope)) count[kindOf(code)] = (count[kindOf(code)] ?? 0) + 1;
   const [kind] = Object.keys(count).sort((a, b) => count[b] - count[a] || KINDS.indexOf(b) - KINDS.indexOf(a));
-  return kind ? { kind, word: KIND_WORDS[kind] } : null;
+  return kind ? { kind } : null;
 }
 
+// 0 is north, then clockwise in eighths. The names live with the other texts.
 export function compass(degrees) {
-  return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(degrees / 45) % 8];
+  return Math.round(degrees / 45) % 8;
 }

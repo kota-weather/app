@@ -1,3 +1,5 @@
+import { num } from './format.js';
+
 // Small hand-drawn SVG charts. One measure per chart, a shared step width so they line up.
 export const STEP = 34;
 const H = 112;
@@ -50,7 +52,7 @@ export function barChart({ values, labels, floor = 2 }) {
       const h = Math.max(3, (v / max) * (BOTTOM - TOP));
       return (
         `<rect class="bar" x="${x(i) - STEP / 2 + 3}" y="${(BOTTOM - h).toFixed(1)}" width="${STEP - 6}" height="${h.toFixed(1)}" rx="4"/>` +
-        `<text class="value" x="${x(i)}" y="${(BOTTOM - h - 4).toFixed(1)}">${v.toFixed(1)}</text>`
+        `<text class="value" x="${x(i)}" y="${(BOTTOM - h - 4).toFixed(1)}">${num(v, 1)}</text>`
       );
     })
     .join('');

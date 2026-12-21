@@ -1,6 +1,7 @@
 // Place search through Photon, a free search over OpenStreetMap data.
 import { BOUNDS } from './bounds.js';
 import { inCountry } from './country.js';
+import { prefs } from './i18n.js';
 
 const FIRST = ['city', 'town', 'village', 'hamlet', 'suburb', 'peak', 'saddle', 'valley', 'lake', 'reservoir', 'national_park'];
 
@@ -8,7 +9,7 @@ export function searchUrls(query) {
   const bbox = [BOUNDS.west, BOUNDS.south, BOUNDS.east, BOUNDS.north].join(',');
   // Settlements and natural features get their own requests, so hotels and streets cannot crowd them out.
   return ['place', 'natural', null].map((tag) => {
-    const p = new URLSearchParams({ q: query.trim(), limit: '8', bbox });
+    const p = new URLSearchParams({ q: query.trim(), limit: '8', bbox, lang: prefs.lang === 'mk' ? 'default' : 'en' });
     if (tag) p.set('osm_tag', tag);
     return `https://photon.komoot.io/api/?${p}`;
   });

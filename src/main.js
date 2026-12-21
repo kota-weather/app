@@ -11,6 +11,7 @@ import { searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
 import { inCountry } from './country.js';
 import { elevationLabel } from './format.js';
+import { t, prefs, setPrefs } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const hint = $('hint');
@@ -25,6 +26,11 @@ try {
   // Blocked: the app still works, it just forgets.
 }
 const spots = savedSpots(storage);
+try {
+  setPrefs(JSON.parse(storage.getItem('prefs')));
+} catch {
+  // The defaults are fine.
+}
 
 let tab = 'now';
 let pick = null;
@@ -39,8 +45,23 @@ function showHint(text, ms = 0) {
   if (ms) hintTimer = setTimeout(() => (hint.hidden = true), ms);
 }
 
+// Put away the chosen spot and give the map the whole screen back.
+function close() {
+  if (tab === 'saved' && parsed) {
+    tab = 'now';
+    return draw();
+  }
+  requestId++;
+  pick = null;
+  parsed = null;
+  tab = 'now';
+  clearPin();
+  sheet.setState('hidden');
+  draw();
+}
+
 function draw() {
-  for (const button of $('tabs').children) button.setAttribute('aria-current', String(button.dataset.tab === tab));
+  for (const button of $('tabs').children) button.setAttribute('aria-current', String((pick || tab === 'saved') && button.dataset.tab === tab));
   if (tab === 'saved') contentEl.innerHTML = renderSaved(spots.list());
   else if (parsed) contentEl.innerHTML = renderView(tab, parsed, pick, spots.has(pick));
 }
@@ -63,9 +84,7 @@ async function loadFor(next) {
     draw();
   } catch (err) {
     if (id !== requestId) return;
-    const message = err.message === 'offline'
-      ? 'You are offline. Connect to the internet to get a forecast.'
-      : 'The forecast could not be loaded. Check your connection and try again.';
+    const message = t(err.message === 'offline' ? 'offline' : 'failed');
     contentEl.innerHTML = renderError(pick, message);
   }
 }
@@ -73,9 +92,10 @@ async function loadFor(next) {
 contentEl.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button?.classList.contains('retry')) return loadFor(pick);
+  if (button?.classList.contains('close')) return close();
   if (button?.classList.contains('save')) {
     const elevation = pick.elevation ?? parsed?.elevation;
-    spots.toggle({ name: pick.name ?? `Spot at ${elevationLabel(elevation)}`, lat: pick.lat, lon: pick.lon });
+    spots.toggle({ name: pick.name ?? `${t('spotAt')} ${elevationLabel(elevation)}`, lat: pick.lat, lon: pick.lon });
     return draw();
   }
   if (button?.classList.contains('open')) return goTo(spots.list()[button.dataset.i]);
@@ -95,7 +115,7 @@ contentEl.addEventListener('click', (e) => {
 $('tabs').addEventListener('click', (e) => {
   const next = e.target.closest('button')?.dataset.tab;
   if (!next) return;
-  if (next !== 'saved' && !pick) return showHint('Pick a spot first: tap the map or search.', 2500);
+  if (next !== 'saved' && !pick) return showHint(t('needPick'), 2500);
   tab = next;
   contentEl.scrollTop = 0;
   if (!parsed && tab !== 'saved') contentEl.innerHTML = renderLoading(pick);
@@ -111,10 +131,10 @@ try {
   // The defaults are fine.
 }
 
-const { map, nextPitch, toggle, show } = createMap($('map'), {
+const { map, nextPitch, toggle, show, setLanguage, clearPin } = createMap($('map'), {
   view,
   onPick: loadFor,
-  onOutside: () => showHint('That spot is outside North Macedonia.', 2500),
+  onOutside: () => showHint(t('outside'), 2500),
 });
 
 function goTo(place) {
@@ -140,7 +160,7 @@ async function search() {
     results.innerHTML = renderResults(places);
   } catch {
     if (id !== searchId) return;
-    results.innerHTML = '<li class="none">Search is not reachable. Check your connection.</li>';
+    results.innerHTML = `<li class="none">${t('searchDown')}</li>`;
   }
   results.hidden = false;
 }
@@ -167,23 +187,23 @@ map.on('click', () => (results.hidden = true));
 
 $('locate').addEventListener('click', () => {
   if (!window.isSecureContext || !navigator.geolocation) {
-    return showHint('My location needs the secure (https) link, which comes with publishing.', 4000);
+    return showHint(t('needSecure'), 4000);
   }
-  showHint('Finding you…');
+  showHint(t('finding'));
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
-      if (!inCountry(coords.latitude, coords.longitude)) return showHint('You are outside North Macedonia.', 3000);
-      goTo({ lat: coords.latitude, lon: coords.longitude, name: 'My location' });
+      if (!inCountry(coords.latitude, coords.longitude)) return showHint(t('youOutside'), 3000);
+      goTo({ lat: coords.latitude, lon: coords.longitude, mine: true, name: t('locate') });
     },
-    () => showHint('Location was not shared.', 3000),
+    () => showHint(t('noLocation'), 3000),
     { enableHighAccuracy: true, timeout: 15000 },
   );
 });
 
-showHint('Tap the map or search for a place');
+showHint(t('tapHint'));
 const tiltBtn = $('tilt');
-tiltBtn.textContent = `Tilt ${Math.round(map.getPitch())}°`;
-map.on('pitchend', () => (tiltBtn.textContent = `Tilt ${Math.round(map.getPitch())}°`));
+const tiltText = () => (tiltBtn.textContent = `${t('tilt')} ${Math.round(map.getPitch())}°`);
+map.on('pitchend', tiltText);
 tiltBtn.addEventListener('click', () => nextPitch());
 
 for (const [id, key] of [['satellite', 'satellite'], ['only-country', 'onlyCountry']]) {
@@ -198,6 +218,43 @@ for (const [id, key] of [['satellite', 'satellite'], ['only-country', 'onlyCount
     }
   });
 }
+
+// Every fixed text on the page, in the chosen language and units.
+function applyPrefs() {
+  document.documentElement.lang = prefs.lang;
+  document.title = t('appName');
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
+  input.placeholder = t('search');
+  for (const button of $('settings').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(prefs[button.dataset.pref] === button.dataset.value));
+  }
+  tiltText();
+  setLanguage(prefs.lang, t('m'));
+  results.hidden = true;
+  if (!pick && !hint.hidden) showHint(t('tapHint'));
+  if (parsed || tab === 'saved') draw();
+  else if (pick) contentEl.innerHTML = renderLoading(pick);
+}
+
+$('gear').addEventListener('click', () => {
+  $('settings').hidden = !$('settings').hidden;
+  $('gear').setAttribute('aria-expanded', String(!$('settings').hidden));
+  results.hidden = true;
+});
+$('settings').addEventListener('click', (e) => {
+  const { pref, value } = e.target.closest('button')?.dataset ?? {};
+  if (!pref) return;
+  setPrefs({ [pref]: value });
+  try {
+    storage.setItem('prefs', JSON.stringify(prefs));
+  } catch {
+    // Not remembered, still applied.
+  }
+  applyPrefs();
+});
+map.on('click', () => ($('settings').hidden = true));
+applyPrefs();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

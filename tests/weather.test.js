@@ -32,6 +32,6 @@ describe('skyAt', () => {
 
 describe('compass', () => {
   it('names where the wind comes from', () => {
-    expect([0, 44, 180, 270, 359].map(compass)).toEqual(['N', 'NE', 'S', 'W', 'N']);
+    expect([0, 44, 180, 270, 359].map(compass)).toEqual([0, 1, 4, 6, 0]);
   });
 });

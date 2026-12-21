@@ -1,39 +1,48 @@
 import { consensusAt, agreement, nowIndex, MODELS } from './forecast.js';
-import { skyAt, kindOf, compass, KIND_WORDS } from './weather.js';
-import { findWarnings } from './warnings.js';
+import { skyAt, kindOf, compass } from './weather.js';
+import { findWarnings, outlook } from './warnings.js';
 import { lineChart, barChart } from './charts.js';
 import { icon } from './icons.js';
-import { MODEL_LABEL, agreementText, temp, num, elevationLabel, coordLabel, dayName, escapeHtml } from './format.js';
+import {
+  MODEL_LABEL, agreementText, temp, num, wind, windWithUnit, toTemp, toWind,
+  elevationLabel, coordLabel, dayName, shortDay, escapeHtml,
+} from './format.js';
+import { t, prefs } from './i18n.js';
 
 export const HOURS_SHOWN = 48;
 
-function head({ lat, lon, elevation, name }, saved) {
-  const title = name ?? elevationLabel(elevation);
-  const under = name ? `${elevationLabel(elevation)} · ${coordLabel(lat, lon)}` : coordLabel(lat, lon);
+const skyWord = (kind) => t(kind === 'rain' ? 'skyRain' : kind === 'snow' ? 'skySnow' : kind);
+const direction = (degrees) => t('directions').split(',')[compass(degrees)];
+const closeButton = () => `<button class="close" type="button" aria-label="${t('close')}">✕</button>`;
+
+function head({ lat, lon, elevation, name, mine }, saved) {
+  const label = mine ? t('locate') : name;
+  const title = label ?? elevationLabel(elevation);
+  const under = label ? `${elevationLabel(elevation)} · ${coordLabel(lat, lon)}` : coordLabel(lat, lon);
   return (
-    `<header class="where"><div><span class="elev">${escapeHtml(title)}</span><span class="coords">${escapeHtml(under)}</span></div>` +
-    `<button class="save" type="button" aria-pressed="${saved}">${saved ? '★ Saved' : '☆ Save'}</button></header>`
+    `<header class="where"><div class="place"><span class="elev">${escapeHtml(title)}</span><span class="coords">${escapeHtml(under)}</span></div>` +
+    (saved === null ? '' : `<button class="save" type="button" aria-pressed="${saved}">${saved ? `★ ${t('saved')}` : `☆ ${t('save')}`}</button>`) +
+    closeButton() +
+    `</header>`
   );
 }
 
 export function renderLoading(ctx) {
-  return `${head(ctx, false)}<p class="status">Fetching five weather models for this spot.</p>`;
+  return `${head(ctx, null)}<p class="status">${t('fetching')}</p>`;
 }
 
 export function renderError(ctx, message) {
-  return `${head(ctx, false)}<p class="status">${escapeHtml(message)}</p><button class="retry" type="button">Try again</button>`;
+  return `${head(ctx, null)}<p class="status">${escapeHtml(message)}</p><button class="retry" type="button">${t('retry')}</button>`;
 }
 
 // Five small marks, one per model: filled ones agree. Deliberately quiet.
-function agreeLine(a, values) {
+function agreeLine(a) {
   if (a.level === 'unknown') return `<p class="agree">${agreementText(a)}</p>`;
   const pips = Array.from({ length: a.total }, (_, i) => `<i class="${i < a.agree ? 'on' : ''}"></i>`).join('');
-  return (
-    `<p class="agree ${a.level}"><span class="pips" aria-hidden="true">${pips}</span>${agreementText(a)}` +
-    `<span class="range">${temp(Math.min(...values))} to ${temp(Math.max(...values))}</span></p>`
-  );
+  return `<p class="agree ${a.level}"><span class="pips" aria-hidden="true">${pips}</span>${agreementText(a)}</p>`;
 }
 
+const range = (values) => (values.length > 1 ? `${temp(Math.min(...values))} ${t('to')} ${temp(Math.max(...values))}` : '');
 const hhmm = (iso) => escapeHtml(String(iso ?? '').slice(11, 16) || '–');
 
 function when(parsed, iso) {
@@ -41,69 +50,109 @@ function when(parsed, iso) {
   return `${d < 0 ? '' : dayName(iso.slice(0, 10), d)} ${hhmm(iso)}`;
 }
 
+const WARNING_TITLES = { gusts: 'wGusts', rain: 'wRain', snow: 'wSnow', heat: 'wHeat', cold: 'wCold' };
+
+function warningText(w) {
+  const title = WARNING_TITLES[w.id] ?? `${w.id}${w.level === 3 ? 'Likely' : 'Possible'}`;
+  const peak = {
+    gusts: () => t('upTo', { value: windWithUnit(w.peak) }),
+    rain: () => `${t('upTo', { value: `${num(w.peak)} ${t('mm')}` })} ${t('in24')}`,
+    snow: () => `${t('upTo', { value: `${num(w.peak)} ${t('cm')}` })} ${t('in24')}`,
+    heat: () => t('upTo', { value: temp(w.peak) }),
+    cold: () => temp(w.peak),
+  }[w.id];
+  return { title: t(title), peak: peak ? peak() : t('upToModels', { n: w.peak }) };
+}
+
 function warningsBlock(parsed, start) {
   const list = findWarnings(parsed, start);
-  if (!list.length) return `<p class="calm">No warnings for the next 48 hours.</p>`;
+  if (!list.length) return '';
   return (
     `<ul class="warnings">` +
     list
-      .map((w) =>
-        `<li class="level${w.level}"><span class="mark" aria-hidden="true">${w.level === 3 ? '!!' : '!'}</span><div><strong>${w.title}</strong>` +
-        `<span>${when(parsed, w.from)} to ${when(parsed, w.to)} · ${w.unit === ' models' ? `up to ${w.peak} models` : `up to ${w.peak}${w.unit}`}</span></div></li>`)
+      .map((w) => {
+        const { title, peak } = warningText(w);
+        return (
+          `<li class="level${w.level}"><span class="mark" aria-hidden="true">!</span><div><strong>${title}</strong>` +
+          `<span>${when(parsed, w.from)} ${t('to')} ${when(parsed, w.to)} · ${peak}</span></div></li>`
+        );
+      })
       .join('') +
-    `</ul><p class="note">Worked out from the models. Not an official warning.</p>`
+    `</ul><p class="note">${t('notOfficial')}</p>`
   );
 }
 
-function tile(label, value, unit, count, extra = '') {
-  const few = count && count < 3 ? `<em>${count} model${count > 1 ? 's' : ''}</em>` : '';
-  return `<li><span>${label}</span><b>${value}<small>${unit}</small></b>${extra}${few}</li>`;
+// The next 24 hours in three short lines.
+function comingBlock(parsed, start) {
+  const o = outlook(parsed, start);
+  const what = o.wet.snow ? 'snow' : 'rain';
+  const wet = o.wet.time
+    ? t(`${what}${o.wet.now ? 'Until' : 'From'}`, { time: hhmm(o.wet.time) })
+    : t(o.wet.now ? `${what}On` : 'dry');
+  return (
+    `<section class="coming"><h2>${t('coming')}</h2><ul>` +
+    `<li class="c-rain">${icon(o.wet.time || o.wet.now ? what : 'clear', false, 24)}<span>${wet}</span></li>` +
+    (o.gust ? `<li class="c-wind"><i aria-hidden="true">≋</i><span>${t('gustPeak', { value: windWithUnit(o.gust.value), time: hhmm(o.gust.time) })}</span></li>` : '') +
+    (o.low ? `<li class="c-low"><i aria-hidden="true">↓</i><span>${t('lowest', { value: temp(o.low.value), time: hhmm(o.low.time) })}</span></li>` : '') +
+    `</ul></section>`
+  );
+}
+
+// A coloured card holding a few related numbers. Values from fewer than 3 models say so.
+function group(kind, title, rows) {
+  const cells = rows
+    .map(([label, value, unit = '', count]) => {
+      const few = count && count < 3 ? `<em>${count} ${t(count > 1 ? 'models' : 'model')}</em>` : '';
+      return `<div><span>${label}</span><b>${value}<small> ${unit}</small></b>${few}</div>`;
+    })
+    .join('');
+  return `<section class="group g-${kind}"><h2>${title}</h2><div class="cells">${cells}</div></section>`;
 }
 
 function nowTab(parsed) {
   const i = nowIndex(parsed);
   const at = (v) => consensusAt(parsed, v, i);
-  const t = at('temperature_2m');
-  const vals = t.values.map((v) => v.value);
+  const temps = at('temperature_2m');
+  const vals = temps.values.map((v) => v.value);
   const sky = skyAt(parsed, i);
-  const night = consensusAt(parsed, 'is_day', i).value === 0;
+  const night = at('is_day').value === 0;
   const dir = at('wind_direction_10m').values[0]?.value;
   const rain3 = [0, 1, 2].reduce((s, k) => s + (consensusAt(parsed, 'precipitation', i + k).value ?? 0), 0);
-  const show = (v, digits = 0, scale = 1) => {
+  const show = (label, v, unit, digits = 0, scale = 1) => {
     const c = at(v);
-    return [c.value === null ? '–' : num(c.value * scale, digits), c.count];
+    return [label, c.value === null ? '–' : num(c.value * scale, digits), c.value === null ? '' : unit, c.count];
   };
   const day = (v) => consensusAt(parsed, v, 0, 'daily');
   const sun = (v) => hhmm(MODELS.map((m) => parsed.daily[v]?.[m]?.[0]).find(Boolean));
-  const [humid, humidN] = show('relative_humidity_2m');
-  const [press, pressN] = show('pressure_msl');
-  const [cloud, cloudN] = show('cloud_cover');
-  const [vis, visN] = show('visibility', 1, 0.001);
-  const [uv, uvN] = show('uv_index', 1);
-  const [freeze, freezeN] = show('freezing_level_height');
-  const [depth, depthN] = show('snow_depth', 0, 100);
-  const [chance, chanceN] = show('precipitation_probability');
   return (
-    `<div class="now">${sky ? icon(sky.kind, night, 56) : ''}<div class="temp">${temp(t.value)}</div>` +
-    `<div class="cond"><b>${sky?.word ?? ''}</b><span>Feels like ${temp(at('apparent_temperature').value)}</span></div></div>` +
-    `<p class="windline"><span class="arrow" style="--from:${dir ?? 0}deg" aria-hidden="true">↓</span>` +
-    `Wind <b>${num(at('wind_speed_10m').value)}</b> km/h ${dir === undefined ? '' : `from ${compass(dir)}`}` +
-    ` · gusts <b>${num(at('wind_gusts_10m').value)}</b></p>` +
-    agreeLine(agreement('temperature_2m', vals), vals) +
+    `<div class="hero sky-${sky?.kind ?? 'cloudy'}${night ? ' night' : ''}">` +
+    `<div class="hero-top">${sky ? icon(sky.kind, night, 64) : ''}<div><div class="temp">${temp(temps.value)}</div>` +
+    (range(vals) ? `<div class="span">${range(vals)} ${t('acrossModels')}</div>` : '') +
+    `</div></div>` +
+    `<div class="hero-words"><b>${sky ? skyWord(sky.kind) : ''}</b><span>${t('feels')} ${temp(at('apparent_temperature').value)}</span></div>` +
+    `<p class="windline">${dir === undefined ? '' : `<span class="arrow" style="--from:${dir}deg" aria-hidden="true">↓</span>`}` +
+    `${t('wind')} <b>${windWithUnit(at('wind_speed_10m').value)}</b> ${dir === undefined ? '' : `${t('from')} ${direction(dir)}`}` +
+    ` · ${t('gusts')} <b>${wind(at('wind_gusts_10m').value)}</b></p></div>` +
+    agreeLine(agreement('temperature_2m', vals)) +
     warningsBlock(parsed, i) +
-    `<ul class="tiles">` +
-    tile('Rain, next 3 h', num(rain3, 1), ' mm') +
-    tile('Chance of rain', chance, ' %', chanceN) +
-    tile('Humidity', humid, ' %', humidN) +
-    tile('Cloud cover', cloud, ' %', cloudN) +
-    tile('Pressure', press, ' hPa', pressN) +
-    tile('Visibility', vis, ' km', visN) +
-    tile('UV index', uv, '', uvN, `<i>today up to ${num(day('uv_index_max').value, 1)}</i>`) +
-    tile('Freezing level', freeze, ' m', freezeN) +
-    tile('Snow on ground', depth, ' cm', depthN) +
-    tile('Sunrise', sun('sunrise'), '') +
-    tile('Sunset', sun('sunset'), '') +
-    `</ul>`
+    comingBlock(parsed, i) +
+    group('rain', t('gRain'), [[t('next3'), num(rain3, 1), t('mm')], show(t('chance'), 'precipitation_probability', '%')]) +
+    group('air', t('gAir'), [
+      show(t('humidity'), 'relative_humidity_2m', '%'),
+      show(t('cloud'), 'cloud_cover', '%'),
+      show(t('pressure'), 'pressure_msl', t('hpa')),
+      show(t('visibility'), 'visibility', t('km'), 1, 0.001),
+    ]) +
+    group('sun', t('gSun'), [
+      [t('sunrise'), sun('sunrise')],
+      [t('sunset'), sun('sunset')],
+      show(t('uvNow'), 'uv_index', '', 1),
+      [t('uvToday'), num(day('uv_index_max').value, 1), '', day('uv_index_max').count],
+    ]) +
+    group('snow', t('gSnow'), [
+      show(t('freezing'), 'freezing_level_height', t('m')),
+      show(t('snowDepth'), 'snow_depth', t('cm'), 0, 100),
+    ])
   );
 }
 
@@ -116,26 +165,26 @@ export function hourReadout(parsed, hour) {
   const m = (v) => consensusAt(parsed, v, hour.i).value;
   const sky = skyAt(parsed, hour.i);
   return (
-    `<b>${when(parsed, hour.time)}</b> ${sky?.word ?? ''} · ${temp(m('temperature_2m'))} (feels ${temp(m('apparent_temperature'))}) · ` +
-    `${num(m('precipitation'), 1)} mm, ${num(m('precipitation_probability'))}% · wind ${num(m('wind_speed_10m'))}, gusts ${num(m('wind_gusts_10m'))} km/h`
+    `<b>${when(parsed, hour.time)}</b> ${sky ? skyWord(sky.kind) : ''} · ${temp(m('temperature_2m'))} (${t('feelsShort')} ${temp(m('apparent_temperature'))}) · ` +
+    `${num(m('precipitation'), 1)} ${t('mm')}, ${num(m('precipitation_probability'))}% · ${t('wind').toLowerCase()} ${wind(m('wind_speed_10m'))}, ${t('gusts')} ${windWithUnit(m('wind_gusts_10m'))}`
   );
 }
 
 function hoursTab(parsed) {
   const hours = hourSlice(parsed);
-  const med = (v) => hours.map((h) => consensusAt(parsed, v, h.i).value);
+  const med = (v, convert = (x) => x) => hours.map((h) => convert(consensusAt(parsed, v, h.i).value));
   const edge = (v, pick) => hours.map((h) => {
     const all = consensusAt(parsed, v, h.i).values.map((x) => x.value);
-    return all.length ? pick(...all) : null;
+    return all.length ? toTemp(pick(...all)) : null;
   });
   const labels = hours
     .map((h, i) => {
       const clock = h.time.slice(11, 13);
       const newDay = clock === '00';
-      if (i === 0) return { i, text: 'Now' };
+      if (i === 0) return { i, text: t('nowShort') };
       if (newDay) {
         const d = parsed.dailyTimes.indexOf(h.time.slice(0, 10));
-        return { i, text: dayName(h.time.slice(0, 10), d).slice(0, d === 1 ? 8 : 3), day: true };
+        return { i, text: shortDay(h.time.slice(0, 10), d), day: true };
       }
       return i % 3 === 0 ? { i, text: clock } : null;
     })
@@ -148,14 +197,14 @@ function hoursTab(parsed) {
     })
     .join('');
   return (
-    `<p class="readout">${hourReadout(parsed, hours[0])}</p><p class="note">Tap a chart to read any hour. Swipe for 48 hours.</p>` +
+    `<p class="readout">${hourReadout(parsed, hours[0])}</p><p class="note">${t('tapChart')}</p>` +
     `<div class="hours"><div class="skies">${skies}</div>` +
-    `<h3 class="temp-h">Temperature °C <small>line: middle model · shade: all models</small></h3>` +
-    lineChart({ values: med('temperature_2m'), low: edge('temperature_2m', Math.min), high: edge('temperature_2m', Math.max), labels, unit: '°' }) +
-    `<h3 class="rain-h">Rain and snow, mm per hour</h3>` +
+    `<h3 class="temp-h">${t('cTemp')} °${prefs.temp.toUpperCase()} <small>${t('cTempKey')}</small></h3>` +
+    lineChart({ values: med('temperature_2m', toTemp), low: edge('temperature_2m', Math.min), high: edge('temperature_2m', Math.max), labels, unit: '°' }) +
+    `<h3 class="rain-h">${t('cRain')}</h3>` +
     barChart({ values: med('precipitation'), labels }) +
-    `<h3 class="wind-h">Wind km/h <small>solid: wind · dashed: gusts</small></h3>` +
-    lineChart({ values: med('wind_speed_10m'), second: med('wind_gusts_10m'), labels, unit: '' }) +
+    `<h3 class="wind-h">${t('cWind')} ${t(prefs.wind)} <small>${t('cWindKey')}</small></h3>` +
+    lineChart({ values: med('wind_speed_10m', toWind), second: med('wind_gusts_10m', toWind), labels, unit: '' }) +
     `</div>`
   );
 }
@@ -175,13 +224,14 @@ function weekTab(parsed) {
     const snow = day('snowfall_sum', d).value;
     const sun = (v) => hhmm(MODELS.map((m) => parsed.daily[v]?.[m]?.[d]).find(Boolean));
     return (
-      `<li><div class="top"><span class="dn">${dayName(date, d)}</span>${sky ? icon(sky.kind) : ''}<span class="cw">${sky?.word ?? ''}</span></div>` +
+      `<li class="sky-${sky?.kind ?? 'cloudy'}"><div class="top"><span class="dn">${dayName(date, d)}</span>${sky ? icon(sky.kind) : ''}<span class="cw">${sky ? skyWord(sky.kind) : ''}</span></div>` +
       `<div class="bar-row"><span>${temp(lo.value)}</span><span class="track"><span style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%"></span></span><span>${temp(hi.value)}</span></div>` +
-      `<p class="facts"><span class="rain">Rain ${num(day('precipitation_sum', d).value, 1)} mm, ${num(day('precipitation_probability_max', d).value)}%</span>` +
-      (snow >= 0.1 ? `<span class="rain">Snow ${num(snow, 1)} cm</span>` : '') +
-      `<span class="wind">Wind ${num(day('wind_speed_10m_max', d).value)}, gusts ${num(day('wind_gusts_10m_max', d).value)} km/h</span>` +
-      `<span>UV ${num(day('uv_index_max', d).value, 1)}</span><span>Sun ${sun('sunrise')} to ${sun('sunset')}</span></p>` +
-      agreeLine(a, values) +
+      (range(values) ? `<p class="spread">${t('highAcross')}: ${range(values)}</p>` : '') +
+      `<p class="facts"><span class="rain">${t('rain')} ${num(day('precipitation_sum', d).value, 1)} ${t('mm')}, ${num(day('precipitation_probability_max', d).value)}%</span>` +
+      (snow >= 0.1 ? `<span class="rain">${t('snow')} ${num(snow, 1)} ${t('cm')}</span>` : '') +
+      `<span class="wind">${t('wind')} ${wind(day('wind_speed_10m_max', d).value)}, ${t('gusts')} ${windWithUnit(day('wind_gusts_10m_max', d).value)}</span>` +
+      `<span>${t('uv')} ${num(day('uv_index_max', d).value, 1)}</span><span>${t('sunTimes')} ${sun('sunrise')} ${t('to')} ${sun('sunset')}</span></p>` +
+      agreeLine(a) +
       `</li>`
     );
   });
@@ -194,17 +244,17 @@ function modelsTab(parsed) {
   const rows = MODELS.map((m) => {
     const code = of('weather_code', m);
     return (
-      `<tr><th>${MODEL_LABEL[m]}</th><td>${typeof code === 'number' ? KIND_WORDS[kindOf(code)] : '–'}</td>` +
-      `<td>${temp(of('temperature_2m', m))}</td><td>${num(of('wind_speed_10m', m))}</td><td>${num(of('precipitation', m), 1)}</td></tr>`
+      `<tr><th>${MODEL_LABEL[m]}</th><td>${typeof code === 'number' ? skyWord(kindOf(code)) : '–'}</td>` +
+      `<td>${temp(of('temperature_2m', m))}</td><td>${wind(of('wind_speed_10m', m))}</td><td>${num(of('precipitation', m), 1)}</td></tr>`
     );
   }).join('');
-  const heads = parsed.dailyTimes.map((date, d) => `<th>${dayName(date, d).slice(0, d < 2 ? 8 : 3)}</th>`).join('');
+  const heads = parsed.dailyTimes.map((date, d) => `<th>${shortDay(date, d)}</th>`).join('');
   const highs = MODELS.map(
     (m) => `<tr><th>${MODEL_LABEL[m]}</th>${parsed.dailyTimes.map((_, d) => `<td>${temp(of('temperature_2m_max', m, d, 'daily'))}</td>`).join('')}</tr>`,
   ).join('');
   return (
-    `<h2>Each model right now</h2><table><thead><tr><th>Model</th><th>Sky</th><th>Temp</th><th>Wind km/h</th><th>Rain mm</th></tr></thead><tbody>${rows}</tbody></table>` +
-    `<h2>Daily high, model by model</h2><div class="scroll"><table><thead><tr><th>Model</th>${heads}</tr></thead><tbody>${highs}</tbody></table></div>`
+    `<h2>${t('eachNow')}</h2><div class="scroll"><table><thead><tr><th>${t('thModel')}</th><th>${t('thSky')}</th><th>${t('thTemp')}</th><th>${t('wind')} ${t(prefs.wind)}</th><th>${t('rain')} ${t('mm')}</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+    `<h2>${t('dailyHigh')}</h2><div class="scroll"><table><thead><tr><th>${t('thModel')}</th>${heads}</tr></thead><tbody>${highs}</tbody></table></div>`
   );
 }
 
@@ -212,32 +262,33 @@ const TABS = { now: nowTab, hours: hoursTab, week: weekTab, models: modelsTab };
 
 export function renderView(tab, parsed, ctx, saved) {
   const elevation = ctx.elevation ?? parsed.elevation;
+  const source = '<a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a>';
   return (
     head({ ...ctx, elevation }, saved) +
     TABS[tab](parsed) +
-    `<footer class="credit">Adjusted to ${escapeHtml(elevationLabel(elevation))}. ` +
-    `Weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). ` +
-    `The spot you pick is sent to Open-Meteo to get its forecast, and nothing is stored on any server of ours. ` +
-    `A planning aid, not a safety tool: mountain weather can change fast.</footer>`
+    `<footer class="credit">${t('credit', { elevation: escapeHtml(elevationLabel(elevation)), source })}</footer>`
   );
 }
 
 export function renderSaved(spots) {
-  if (!spots.length) return `<h2>Saved spots</h2><p class="status">Nothing saved yet. Pick a spot and tap Save.</p>`;
+  const top = `<header class="where"><div class="place"><span class="elev">${t('savedSpots')}</span></div>${closeButton()}</header>`;
+  if (!spots.length) return `${top}<p class="status">${t('savedEmpty')}</p>`;
   return (
-    `<h2>Saved spots</h2><ul class="list">` +
+    `${top}<ul class="list">` +
     spots
       .map((s, i) =>
         `<li><button type="button" class="open" data-i="${i}"><b>${escapeHtml(s.name)}</b><span>${escapeHtml(coordLabel(s.lat, s.lon))}</span></button>` +
-        `<button type="button" class="remove" data-i="${i}" aria-label="Remove ${escapeHtml(s.name)}">✕</button></li>`)
+        `<button type="button" class="remove" data-i="${i}" aria-label="${t('remove')} ${escapeHtml(s.name)}">🗑</button></li>`)
       .join('') +
     `</ul>`
   );
 }
 
 export function renderResults(places) {
-  if (!places.length) return '<li class="none">Nothing found in North Macedonia. Try the Latin or Cyrillic spelling.</li>';
+  if (!places.length) return `<li class="none">${t('nothing')}</li>`;
+  const kinds = Object.fromEntries(t('kinds').split(',').map((pair) => pair.split(':')));
+  const kindName = (kind) => (prefs.lang === 'en' ? kind : kinds[kind]);
   return places
-    .map((p, i) => `<li><button type="button" data-i="${i}"><b>${escapeHtml(p.name)}</b><span>${escapeHtml([p.kind, p.area].filter(Boolean).join(' · '))}</span></button></li>`)
+    .map((p, i) => `<li><button type="button" data-i="${i}"><b>${escapeHtml(p.name)}</b><span>${escapeHtml([kindName(p.kind), p.area].filter(Boolean).join(' · '))}</span></button></li>`)
     .join('');
 }

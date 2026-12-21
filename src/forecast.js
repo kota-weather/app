@@ -84,12 +84,12 @@ export function consensusAt(parsed, variable, index, scope = 'hourly') {
   };
 }
 
-// The level depends on how many models stray: none, one, two, or three and more.
+// Five steps, by how many models stray: none, one, two, three, four.
 export function agreement(variable, values) {
   const total = values.length;
   const med = median(values);
   const agree = values.filter((v) => Math.abs(v - med) <= TOLERANCE[variable]).length;
-  const level = total < 2 ? 'unknown' : ['green', 'yellow', 'orange', 'red'][Math.min(total - agree, 3)];
+  const level = total < 2 ? 'unknown' : ['green', 'lime', 'yellow', 'orange', 'red'][Math.min(total - agree, 4)];
   return { agree, total, level };
 }
 
