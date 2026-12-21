@@ -1,5 +1,6 @@
 import mlcontour from 'maplibre-contour';
 import * as maplibregl from 'maplibre-gl';
+import { border, outsideMask } from './country.js';
 
 export const PALETTE = {
   paper: '#EEF1F0',
@@ -60,6 +61,16 @@ export function buildStyle() {
         tileSize: 256,
         maxzoom: 12,
       },
+      satellite: {
+        type: 'raster',
+        tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'],
+        tileSize: 256,
+        maxzoom: 14,
+        attribution:
+          '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX (modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0',
+      },
+      'outside-mask': { type: 'geojson', data: outsideMask() },
+      'country-outline': { type: 'geojson', data: border, attribution: 'Border © OpenStreetMap contributors' },
       contours: {
         type: 'vector',
         tiles: [
@@ -82,6 +93,7 @@ export function buildStyle() {
     terrain: { source: 'dem-terrain', exaggeration: TERRAIN_EXAGGERATION },
     layers: [
       { id: 'paper', type: 'background', paint: { 'background-color': PALETTE.paper } },
+      { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: 'none' } },
       {
         id: 'hillshade',
         type: 'hillshade',
@@ -192,6 +204,14 @@ export function buildStyle() {
           'text-size': ['interpolate', ['linear'], ['zoom'], 6, 12, 11, 16],
         },
         paint: { 'text-color': PALETTE.ink, 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
+      },
+      // Last, so it also covers names and lines outside the country.
+      { id: 'outside-mask', type: 'fill', source: 'outside-mask', paint: { 'fill-color': PALETTE.paper } },
+      {
+        id: 'country-outline',
+        type: 'line',
+        source: 'country-outline',
+        paint: { 'line-color': PALETTE.ink, 'line-width': 1.6 },
       },
     ],
   };

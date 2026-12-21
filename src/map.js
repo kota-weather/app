@@ -5,25 +5,31 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { buildStyle } from './mapStyle.js';
 import { BOUNDS, inBounds } from './bounds.js';
 import { usableElevation } from './forecast.js';
+import { inCountry } from './country.js';
+import { viewVisibility } from './views.js';
 
 maplibregl.setWorkerUrl(workerUrl);
 
 export const PITCHES = [0, 45, 60, 75];
 const DEFAULT_PITCH = 60;
 
-export function createMap(container, { onPick, onOutside }) {
+export function createMap(container, { view, onPick, onOutside }) {
   const map = new maplibregl.Map({
     container,
     style: buildStyle(),
-    center: [21.75, 41.6],
-    zoom: 7.4,
+    // Start with the whole country on screen, whatever its size.
+    bounds: [
+      [20.45, 40.85],
+      [23.04, 42.38],
+    ],
+    fitBoundsOptions: { padding: 12 },
     pitch: DEFAULT_PITCH,
     maxPitch: 80,
-    minZoom: 6.5,
+    minZoom: 5.8,
     maxZoom: 14,
     maxBounds: [
-      [BOUNDS.west - 0.6, BOUNDS.south - 0.5],
-      [BOUNDS.east + 0.6, BOUNDS.north + 0.5],
+      [BOUNDS.west - 1.5, BOUNDS.south - 4],
+      [BOUNDS.east + 1.5, BOUNDS.north + 4],
     ],
     attributionControl: { compact: true },
     cooperativeGestures: false,
@@ -37,7 +43,7 @@ export function createMap(container, { onPick, onOutside }) {
 
   map.on('click', (e) => {
     const { lat, lng } = e.lngLat;
-    if (!inBounds(lat, lng)) {
+    if (!(view.onlyCountry ? inCountry(lat, lng) : inBounds(lat, lng))) {
       onOutside?.();
       return;
     }
@@ -46,8 +52,20 @@ export function createMap(container, { onPick, onOutside }) {
     onPick({ lat, lon: lng, elevation });
   });
 
+  function applyView() {
+    for (const [id, visibility] of Object.entries(viewVisibility(view))) {
+      map.setLayoutProperty(id, 'visibility', visibility);
+    }
+  }
+  map.once('style.load', applyView);
+
   return {
     map,
+    toggle(key) {
+      view[key] = !view[key];
+      applyView();
+      return view[key];
+    },
     setPitch(pitch) {
       map.easeTo({ pitch, duration: 500 });
     },

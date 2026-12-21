@@ -45,7 +45,16 @@ async function loadFor(pick) {
   }
 }
 
-const { map, nextPitch } = createMap(document.getElementById('map'), {
+// The two map switches, remembered on this device.
+const view = { satellite: false, onlyCountry: true };
+try {
+  Object.assign(view, JSON.parse(localStorage.getItem('view')));
+} catch {
+  // Storage can be blocked; the defaults are fine.
+}
+
+const { map, nextPitch, toggle } = createMap(document.getElementById('map'), {
+  view,
   onPick: loadFor,
   onOutside: () => showHint('That spot is outside North Macedonia.', 2500),
 });
@@ -54,6 +63,19 @@ showHint('Tap anywhere in North Macedonia');
 tiltBtn.textContent = `Tilt ${Math.round(map.getPitch())}°`;
 map.on('pitchend', () => (tiltBtn.textContent = `Tilt ${Math.round(map.getPitch())}°`));
 tiltBtn.addEventListener('click', () => nextPitch());
+
+for (const [id, key] of [['satellite', 'satellite'], ['only-country', 'onlyCountry']]) {
+  const button = document.getElementById(id);
+  button.setAttribute('aria-pressed', String(view[key]));
+  button.addEventListener('click', () => {
+    button.setAttribute('aria-pressed', String(toggle(key)));
+    try {
+      localStorage.setItem('view', JSON.stringify(view));
+    } catch {
+      // Not remembered, still applied.
+    }
+  });
+}
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
