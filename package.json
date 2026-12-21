@@ -1,0 +1,21 @@
+{
+  "name": "macedonia-weather",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "maplibre-contour": "^0.2.0",
+    "maplibre-gl": "^6.23.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
