@@ -78,8 +78,18 @@ button { font: inherit; color: inherit; }
 .week li { grid-template-columns: 1.3fr 1fr 0.8fr 0.9fr; row-gap: 2px; }
 .week .dn { font-weight: 600; }
 .week .dc { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
-.week .dc:empty { display: none; }
-.week .conf-low .dc { color: var(--ink); font-weight: 600; }
+.dotmark { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--contour); }
+
+.scale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+.scale .step { height: 8px; border-radius: 4px; opacity: 0.25; }
+.scale .step.on { opacity: 1; box-shadow: 0 0 0 1px var(--ink); }
+.ends { display: flex; justify-content: space-between; margin-top: 3px; font-size: 11px; color: var(--muted); }
+.green { background: #3f8f5a; }
+.yellow { background: #e3b821; }
+.scale .orange, .dotmark.orange { background: #e2782b; }
+.scale .red, .dotmark.red { background: #c4372f; }
+.dotmark.green { background: #3f8f5a; }
+.dotmark.yellow { background: #e3b821; }
 .models li { grid-template-columns: 1.6fr 0.7fr 1fr; }
 .models li span:not(:first-child) { text-align: right; }
 

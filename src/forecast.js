@@ -9,18 +9,8 @@ export const MODELS = [
 const HOURLY = ['temperature_2m', 'wind_speed_10m', 'wind_gusts_10m', 'precipitation', 'cloud_cover'];
 const DAILY = ['temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'wind_speed_10m_max'];
 
-// [highConfidenceUpTo, mediumConfidenceUpTo]: spread = max - min across models.
-const THRESHOLDS = {
-  temperature_2m: [2, 4],
-  temperature_2m_max: [2, 4],
-  temperature_2m_min: [2, 4],
-  wind_speed_10m: [6, 12],
-  wind_speed_10m_max: [6, 12],
-  wind_gusts_10m: [8, 16],
-  precipitation: [0.3, 1],
-  precipitation_sum: [2, 6],
-  cloud_cover: [25, 50],
-};
+// A model "agrees" when it is this close to the median.
+const TOLERANCE = { temperature_2m: 1.5, temperature_2m_max: 1.5 };
 
 export function buildUrl(lat, lon, elevation) {
   const p = new URLSearchParams({
@@ -87,12 +77,13 @@ export function consensusAt(parsed, variable, index, scope = 'hourly') {
   };
 }
 
-export function confidenceLabel(variable, spread, count) {
-  if (count < 2 || spread === null || spread === undefined) return 'unknown';
-  const [high, medium] = THRESHOLDS[variable] ?? [2, 4];
-  if (spread <= high) return 'high';
-  if (spread <= medium) return 'medium';
-  return 'low';
+// The level depends on how many models stray: none, one, two, or three and more.
+export function agreement(variable, values) {
+  const total = values.length;
+  const med = median(values);
+  const agree = values.filter((v) => Math.abs(v - med) <= TOLERANCE[variable]).length;
+  const level = total < 2 ? 'unknown' : ['green', 'yellow', 'orange', 'red'][Math.min(total - agree, 3)];
+  return { agree, total, level };
 }
 
 // Index of the current hour, using the place's own clock (the API returns local times).

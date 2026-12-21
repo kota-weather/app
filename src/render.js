@@ -1,8 +1,8 @@
-import { consensusAt, confidenceLabel, nowIndex } from './forecast.js';
+import { consensusAt, agreement, nowIndex } from './forecast.js';
 import { dotStripSvg } from './dots.js';
 import {
   MODEL_LABEL,
-  CONFIDENCE_WORDS,
+  agreementText,
   temp,
   num,
   elevationLabel,
@@ -35,12 +35,12 @@ function peekBlock(parsed) {
   const t = consensusAt(parsed, 'temperature_2m', i);
   const w = consensusAt(parsed, 'wind_speed_10m', i);
   const g = consensusAt(parsed, 'wind_gusts_10m', i);
-  const label = confidenceLabel('temperature_2m', t.spread, t.count);
   const vals = t.values.map((v) => v.value);
+  const a = agreement('temperature_2m', vals);
   const lo = vals.length ? Math.min(...vals) : null;
   const hi = vals.length ? Math.max(...vals) : null;
   const range =
-    label === 'unknown' || lo === null
+    a.level === 'unknown'
       ? ''
       : `<span class="range">${temp(lo)} to ${temp(hi)} across ${t.count} models</span>`;
   return (
@@ -49,11 +49,21 @@ function peekBlock(parsed) {
     `<div class="wind"><span class="big">${num(w.value)}</span> km/h wind` +
     `<span class="gust">gusts ${num(g.value)} km/h</span></div>` +
     `</div>` +
-    `<div class="conf conf-${label}">` +
+    `<div class="conf">` +
     dotStripSvg(vals, t.value) +
-    `<p class="confword">${CONFIDENCE_WORDS[label]}${range}</p>` +
+    `<p class="confword">${agreementText(a)}${range}</p>` +
+    scaleBlock(a.level) +
     `</div>`
   );
+}
+
+// Four steps from agreeing to disagreeing; the current one is filled in.
+function scaleBlock(level) {
+  if (level === 'unknown') return '';
+  const steps = ['green', 'yellow', 'orange', 'red']
+    .map((l) => `<i class="step ${l}${l === level ? ' on' : ''}"></i>`)
+    .join('');
+  return `<div class="scale" aria-hidden="true">${steps}</div><div class="ends"><span>Agree</span><span>Disagree</span></div>`;
 }
 
 function next48Block(parsed) {
@@ -85,13 +95,13 @@ function weekBlock(parsed) {
     const lo = consensusAt(parsed, 'temperature_2m_min', d, 'daily');
     const rain = consensusAt(parsed, 'precipitation_sum', d, 'daily');
     const wind = consensusAt(parsed, 'wind_speed_10m_max', d, 'daily');
-    const label = confidenceLabel('temperature_2m_max', hi.spread, hi.count);
+    const a = agreement('temperature_2m_max', hi.values.map((v) => v.value));
     rows.push(
-      `<li class="day conf-${label}"><span class="dn">${dayName(parsed.dailyTimes[d], d)}</span>` +
+      `<li class="day"><span class="dn">${dayName(parsed.dailyTimes[d], d)}</span>` +
         `<span class="hl">${temp(hi.value)} / ${temp(lo.value)}</span>` +
         `<span class="dr">${num(rain.value, 1)} mm</span>` +
         `<span class="dw">${num(wind.value)} km/h</span>` +
-        `<span class="dc">${label === 'unknown' ? '' : CONFIDENCE_WORDS[label]}</span></li>`,
+        `<span class="dc"><i class="dotmark ${a.level}"></i>${agreementText(a)}</span></li>`,
     );
   }
   return `<section class="block"><h2>Next 7 days</h2><ul class="week">${rows.join('')}</ul></section>`;

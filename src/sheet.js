@@ -1,5 +1,5 @@
 // Non-modal bottom sheet with four resting heights: hidden, peek, half, full.
-const PEEK_PX = 214;
+const PEEK_PX = 236;
 
 export function createSheet(sheetEl, grabEl) {
   let state = 'hidden';

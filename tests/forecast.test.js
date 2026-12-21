@@ -5,7 +5,6 @@ import {
   parseForecast,
   median,
   consensusAt,
-  confidenceLabel,
   nowIndex,
   usableElevation,
 } from '../src/forecast.js';
@@ -62,12 +61,11 @@ describe('consensusAt', () => {
     expect(c.spread).toBeCloseTo(1.2, 5);
   });
 
-  it('outlier model lowers confidence but barely moves the median', () => {
+  it('outlier model barely moves the median', () => {
     const json = fixture({ temperature_2m_gem_seamless: [14, 14, 14] });
     const parsed = parseForecast(json);
     const c = consensusAt(parsed, 'temperature_2m', 0);
     expect(c.value).toBeLessThan(4.6);
-    expect(confidenceLabel('temperature_2m', c.spread, c.count)).toBe('low');
   });
 
   it('returns null value when every model is missing', () => {
@@ -75,24 +73,6 @@ describe('consensusAt', () => {
     const c = consensusAt(parsed, 'temperature_2m', 0);
     expect(c.value).toBeNull();
     expect(c.count).toBe(0);
-  });
-});
-
-describe('confidenceLabel', () => {
-  it('uses temperature thresholds of 2 and 4 degrees', () => {
-    expect(confidenceLabel('temperature_2m', 2, 5)).toBe('high');
-    expect(confidenceLabel('temperature_2m', 2.1, 5)).toBe('medium');
-    expect(confidenceLabel('temperature_2m', 4, 5)).toBe('medium');
-    expect(confidenceLabel('temperature_2m', 4.1, 5)).toBe('low');
-  });
-  it('uses wind thresholds of 6 and 12 km/h', () => {
-    expect(confidenceLabel('wind_speed_10m', 6, 5)).toBe('high');
-    expect(confidenceLabel('wind_speed_10m', 12, 5)).toBe('medium');
-    expect(confidenceLabel('wind_speed_10m', 12.5, 5)).toBe('low');
-  });
-  it('is unknown with fewer than two models', () => {
-    expect(confidenceLabel('temperature_2m', 0, 1)).toBe('unknown');
-    expect(confidenceLabel('temperature_2m', null, 0)).toBe('unknown');
   });
 });
 

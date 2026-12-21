@@ -33,12 +33,10 @@ export function hourLabel(iso) {
   return escapeHtml(iso.slice(11, 16));
 }
 
-export const CONFIDENCE_WORDS = {
-  high: 'Models agree',
-  medium: 'Models differ a little',
-  low: 'Models disagree',
-  unknown: 'Not enough model data',
-};
+export function agreementText({ agree, total, level }) {
+  if (level === 'unknown') return 'Not enough model data';
+  return agree === total ? `All ${total} models agree` : `${agree} of ${total} models agree`;
+}
 
 export function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
