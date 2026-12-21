@@ -1,5 +1,7 @@
 // Non-modal bottom sheet with four resting heights: hidden, peek, half, full.
-const PEEK_PX = 236;
+const PEEK_PX = 228;
+// The tab bar below the sheet.
+const NAV_PX = 58;
 
 export function createSheet(sheetEl, grabEl) {
   let state = 'hidden';
@@ -7,7 +9,7 @@ export function createSheet(sheetEl, grabEl) {
 
   function measure() {
     const vh = window.innerHeight;
-    return { hidden: 0, peek: PEEK_PX, half: Math.round(vh * 0.52), full: Math.round(vh * 0.88) };
+    return { hidden: 0, peek: PEEK_PX, half: Math.round(vh * 0.55) - NAV_PX, full: Math.round(vh * 0.88) - NAV_PX };
   }
 
   function apply(h, animate = true) {

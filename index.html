@@ -13,14 +13,26 @@
   </head>
   <body>
     <div id="map" aria-label="Terrain map of North Macedonia"></div>
+    <form id="search" role="search">
+      <input id="q" type="search" placeholder="Search villages, peaks, towns, lakes" autocomplete="off" aria-label="Search places" />
+    </form>
+    <ul id="results" hidden></ul>
     <p id="hint" role="status"></p>
     <button id="tilt" type="button" aria-label="Change map tilt">Tilt 60°</button>
     <button id="satellite" class="switch" type="button">Satellite</button>
     <button id="only-country" class="switch" type="button">Only Macedonia</button>
+    <button id="locate" class="switch" type="button">My location</button>
     <section id="sheet" aria-label="Forecast">
       <div id="grab" role="button" tabindex="0" aria-label="Drag to resize forecast panel"></div>
       <div id="content" aria-live="polite"></div>
     </section>
+    <nav id="tabs" aria-label="Forecast sections">
+      <button type="button" data-tab="now">Now</button>
+      <button type="button" data-tab="hours">Hours</button>
+      <button type="button" data-tab="week">7 days</button>
+      <button type="button" data-tab="models">Models</button>
+      <button type="button" data-tab="saved">Saved</button>
+    </nav>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

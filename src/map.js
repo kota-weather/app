@@ -61,6 +61,11 @@ export function createMap(container, { view, onPick, onOutside }) {
 
   return {
     map,
+    // Jump to a place chosen by search, saved list or location, keeping the pin above the panel.
+    show(lat, lon) {
+      pin.setLngLat([lon, lat]).addTo(map);
+      map.flyTo({ center: [lon, lat], zoom: 11, offset: [0, -map.getContainer().clientHeight * 0.18], duration: 1200 });
+    },
     toggle(key) {
       view[key] = !view[key];
       applyView();
