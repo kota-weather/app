@@ -1,0 +1,96 @@
+// Interface texts in English and literary Macedonian, plus the display choices.
+export const prefs = { lang: 'en', temp: 'c', wind: 'kmh' };
+const CHOICES = { lang: ['en', 'mk'], temp: ['c', 'f'], wind: ['kmh', 'ms'] };
+
+export function setPrefs(next) {
+  for (const [key, allowed] of Object.entries(CHOICES)) {
+    if (allowed.includes(next?.[key])) prefs[key] = next[key];
+  }
+}
+
+export const STRINGS = {
+  en: {
+    appName: 'Macedonia weather',
+    search: 'Search villages, peaks, towns, lakes', searchLabel: 'Search places',
+    nothing: 'Nothing found in North Macedonia. Try the Latin or Cyrillic spelling.',
+    searchDown: 'Search is not reachable. Check your connection.',
+    tilt: 'Tilt', satellite: 'Satellite', onlyCountry: 'Only Macedonia', locate: 'My location',
+    tapHint: 'Tap the map or search for a place', outside: 'That spot is outside North Macedonia.',
+    needPick: 'Pick a spot first: tap the map or search.',
+    needSecure: 'My location needs the secure (https) link, which comes with publishing.',
+    finding: 'Finding you…', youOutside: 'You are outside North Macedonia.', noLocation: 'Location was not shared.',
+    tabNow: 'Now', tabHours: 'Hours', tabWeek: '7 days', tabModels: 'Models', tabSaved: 'Saved',
+    save: 'Save', saved: 'Saved', close: 'Close', settings: 'Settings', language: 'Language',
+    temperatureUnit: 'Temperature', windUnit: 'Wind', elevationUnknown: 'Elevation unknown', spotAt: 'Spot at',
+    fetching: 'Fetching five weather models for this spot.', retry: 'Try again',
+    offline: 'You are offline. Connect to the internet to get a forecast.',
+    failed: 'The forecast could not be loaded. Check your connection and try again.',
+    feels: 'Feels like', acrossModels: 'across models', gusts: 'gusts', from: 'from',
+    noData: 'Not enough model data', allAgree: 'All {total} models agree', someAgree: '{agree} of {total} models agree', oneAgrees: '{agree} of {total} models agree',
+    coming: 'Coming up', rainFrom: 'Rain from {time}', snowFrom: 'Snow from {time}', rainUntil: 'Rain until {time}',
+    snowUntil: 'Snow until {time}', rainOn: 'Rain all day', snowOn: 'Snow all day', dry: 'Dry for 24 hours',
+    gustPeak: 'Gusts up to {value} at {time}', lowest: 'Lowest {value} at {time}',
+    notOfficial: 'Worked out from the models. Not an official warning.', upToModels: 'up to {n} models', upTo: 'up to {value}', to: 'to',
+    thunderLikely: 'Thunderstorms likely', thunderPossible: 'Thunderstorms possible',
+    iceLikely: 'Freezing rain likely', icePossible: 'Freezing rain possible',
+    wGusts: 'Strong wind gusts', wRain: 'Heavy rain', wSnow: 'Heavy snow', wHeat: 'Great heat', wCold: 'Severe cold', in24: 'in 24 h',
+    gRain: 'Rain', gAir: 'Air', gSun: 'Sun', gSnow: 'Snow and ice',
+    next3: 'Next 3 h', chance: 'Chance', humidity: 'Humidity', cloud: 'Cloud', pressure: 'Pressure', visibility: 'Visibility',
+    uv: 'UV', uvNow: 'UV now', uvToday: 'UV today', sunrise: 'Sunrise', sunset: 'Sunset', freezing: 'Freezing level', snowDepth: 'On the ground',
+    models: 'models', model: 'model',
+    tapChart: 'Tap a chart to read any hour. Swipe for 48 hours.', cTemp: 'Temperature', cTempKey: 'line: middle model · shade: all models',
+    cRain: 'Rain and snow, mm per hour', cWind: 'Wind', cWindKey: 'solid: wind · dashed: gusts', nowShort: 'Now', feelsShort: 'feels',
+    rain: 'Rain', snow: 'Snow', wind: 'Wind', sunTimes: 'Sun', highAcross: 'High across models',
+    eachNow: 'Each model right now', dailyHigh: 'Daily high, model by model', thModel: 'Model', thSky: 'Sky', thTemp: 'Temp',
+    savedSpots: 'Saved spots', savedEmpty: 'Nothing saved yet. Pick a spot and tap Save.', remove: 'Remove',
+    credit: 'Adjusted to {elevation}. Weather data by {source} (CC BY 4.0). The spot you pick is sent to Open-Meteo to get its forecast, and nothing is stored on any server of ours. A planning aid, not a safety tool: mountain weather can change fast.',
+    clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Fog', drizzle: 'Drizzle', skyRain: 'Rain', skySnow: 'Snow', thunder: 'Thunderstorm',
+    directions: 'N,NE,E,SE,S,SW,W,NW', days: 'Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday', today: 'Today', tomorrow: 'Tomorrow',
+    kmh: 'km/h', ms: 'm/s', hpa: 'hPa', km: 'km', m: 'm', mm: 'mm', cm: 'cm',
+    kinds: '',
+  },
+  mk: {
+    appName: 'Времето во Македонија',
+    search: 'Барај села, врвови, градови, езера', searchLabel: 'Пребарување места',
+    nothing: 'Ништо не е пронајдено во Северна Македонија. Пробајте со латиница или кирилица.',
+    searchDown: 'Пребарувањето не е достапно. Проверете ја врската.',
+    tilt: 'Наклон', satellite: 'Сателит', onlyCountry: 'Само Македонија', locate: 'Моја локација',
+    tapHint: 'Допрете на картата или пребарајте место', outside: 'Тоа место е надвор од Северна Македонија.',
+    needPick: 'Прво изберете место: допрете на картата или пребарајте.',
+    needSecure: 'За „Моја локација“ е потребна безбедна (https) врска, која доаѓа со објавувањето.',
+    finding: 'Ве бараме…', youOutside: 'Вие сте надвор од Северна Македонија.', noLocation: 'Локацијата не беше споделена.',
+    tabNow: 'Сега', tabHours: 'По часови', tabWeek: '7 дена', tabModels: 'Модели', tabSaved: 'Зачувани',
+    save: 'Зачувај', saved: 'Зачувано', close: 'Затвори', settings: 'Поставки', language: 'Јазик',
+    temperatureUnit: 'Температура', windUnit: 'Ветер', elevationUnknown: 'Непозната надморска височина', spotAt: 'Место на',
+    fetching: 'Се преземаат пет прогнозни модели за ова место.', retry: 'Обидете се повторно',
+    offline: 'Немате интернет. Поврзете се за да добиете прогноза.',
+    failed: 'Прогнозата не можеше да се вчита. Проверете ја врската и обидете се повторно.',
+    feels: 'Се чувствува како', acrossModels: 'меѓу моделите', gusts: 'удари', from: 'од',
+    noData: 'Нема доволно податоци од моделите', allAgree: 'Сите {total} модели се согласуваат', someAgree: '{agree} од {total} модели се согласуваат', oneAgrees: 'Само {agree} од {total} модели се согласува',
+    coming: 'Наскоро', rainFrom: 'Дожд од {time}', snowFrom: 'Снег од {time}', rainUntil: 'Дожд до {time}',
+    snowUntil: 'Снег до {time}', rainOn: 'Дожд цел ден', snowOn: 'Снег цел ден', dry: 'Без врнежи 24 часа',
+    gustPeak: 'Удари на ветер до {value} во {time}', lowest: 'Најниска {value} во {time}',
+    notOfficial: 'Пресметано од моделите. Не е официјално предупредување.', upToModels: 'според {n} модели', upTo: 'до {value}', to: 'до',
+    thunderLikely: 'Веројатни грмежи', thunderPossible: 'Можни грмежи',
+    iceLikely: 'Веројатен леден дожд', icePossible: 'Можен леден дожд',
+    wGusts: 'Силни удари на ветер', wRain: 'Обилен дожд', wSnow: 'Обилен снег', wHeat: 'Голема горештина', wCold: 'Силен студ', in24: 'за 24 часа',
+    gRain: 'Врнежи', gAir: 'Воздух', gSun: 'Сонце', gSnow: 'Снег и мраз',
+    next3: 'Следни 3 часа', chance: 'Веројатност', humidity: 'Влажност', cloud: 'Облачност', pressure: 'Притисок', visibility: 'Видливост',
+    uv: 'УВ', uvNow: 'УВ сега', uvToday: 'УВ денес', sunrise: 'Изгрејсонце', sunset: 'Зајдисонце', freezing: 'Граница на мрзнење', snowDepth: 'Снежна покривка',
+    models: 'модели', model: 'модел',
+    tapChart: 'Допрете на дијаграм за да прочитате кој било час. Повлечете за 48 часа.', cTemp: 'Температура', cTempKey: 'линија: среден модел · сенка: сите модели',
+    cRain: 'Дожд и снег, мм на час', cWind: 'Ветер', cWindKey: 'полна: ветер · испрекината: удари', nowShort: 'Сега', feelsShort: 'се чувствува',
+    rain: 'Дожд', snow: 'Снег', wind: 'Ветер', sunTimes: 'Сонце', highAcross: 'Највисока според моделите',
+    eachNow: 'Секој модел во моментов', dailyHigh: 'Највисока дневна температура по модел', thModel: 'Модел', thSky: 'Небо', thTemp: 'Темп.',
+    savedSpots: 'Зачувани места', savedEmpty: 'Сè уште нема зачувани места. Изберете место и допрете „Зачувај“.', remove: 'Отстрани',
+    credit: 'Прилагодено на {elevation}. Податоци за времето од {source} (CC BY 4.0). Избраното место се испраќа до Open-Meteo за да се добие прогнозата и ништо не се чува на наш сервер. Помош за планирање, а не безбедносна алатка: времето на планина може брзо да се смени.',
+    clear: 'Ведро', partly: 'Делумно облачно', cloudy: 'Облачно', fog: 'Магла', drizzle: 'Росење', skyRain: 'Дожд', skySnow: 'Снег', thunder: 'Грмежи',
+    directions: 'С,СИ,И,ЈИ,Ј,ЈЗ,З,СЗ', days: 'Недела,Понеделник,Вторник,Среда,Четврток,Петок,Сабота', today: 'Денес', tomorrow: 'Утре',
+    kmh: 'км/ч', ms: 'м/с', hpa: 'хПа', km: 'км', m: 'м', mm: 'мм', cm: 'см',
+    kinds: 'City:Град,Town:Градче,Village:Село,Hamlet:Населено место,Suburb:Населба,Peak:Врв,Saddle:Превој,Valley:Долина,Lake:Езеро,Reservoir:Акумулација,National park:Национален парк',
+  },
+};
+
+export function t(key, values = {}) {
+  return STRINGS[prefs.lang][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+}
