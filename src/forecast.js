@@ -6,14 +6,6 @@ export const MODELS = [
   'gem_seamless',
 ];
 
-export const MODEL_NAMES = {
-  ecmwf_ifs025: 'ECMWF',
-  gfs_seamless: 'GFS',
-  icon_seamless: 'ICON',
-  meteofrance_seamless: 'Météo-France',
-  gem_seamless: 'GEM',
-};
-
 const HOURLY = ['temperature_2m', 'wind_speed_10m', 'wind_gusts_10m', 'precipitation', 'cloud_cover'];
 const DAILY = ['temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'wind_speed_10m_max'];
 
@@ -114,4 +106,10 @@ export async function fetchForecast(lat, lon, elevation, fetchImpl = fetch) {
   const res = await fetchImpl(buildUrl(lat, lon, elevation));
   if (!res.ok) throw new Error(`Forecast service answered ${res.status}`);
   return parseForecast(await res.json());
+}
+
+// Terrain queries return 0 (or null) until elevation tiles load. North Macedonia's lowest point is
+// about 50 m, so anything under 30 m is treated as "unknown" and the weather service supplies it instead.
+export function usableElevation(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 30 ? value : null;
 }

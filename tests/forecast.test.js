@@ -7,6 +7,7 @@ import {
   consensusAt,
   confidenceLabel,
   nowIndex,
+  usableElevation,
 } from '../src/forecast.js';
 
 const times = ['2026-12-21T19:00', '2026-12-21T20:00', '2026-12-21T21:00'];
@@ -104,5 +105,18 @@ describe('nowIndex', () => {
   it('clamps to the first step when now is before the data', () => {
     const parsed = parseForecast(fixture());
     expect(nowIndex(parsed, new Date('2026-12-20T00:00:00Z'))).toBe(0);
+  });
+});
+
+describe('usableElevation', () => {
+  it('rejects 0, null and NaN that appear when terrain tiles have not loaded', () => {
+    expect(usableElevation(0)).toBeNull();
+    expect(usableElevation(null)).toBeNull();
+    expect(usableElevation(NaN)).toBeNull();
+    expect(usableElevation(undefined)).toBeNull();
+  });
+  it('keeps real elevations, including the country low point of about 50 m', () => {
+    expect(usableElevation(2310)).toBe(2310);
+    expect(usableElevation(50)).toBe(50);
   });
 });
