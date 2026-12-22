@@ -1,17 +1,32 @@
-// The first seconds. In Macedonia: the border draws itself, the inside appears, the mountains rise.
+// The first seconds. In Macedonia: the border draws itself, the real contour lines of the land draw
+// themselves from the valleys up to the peaks, the map appears under them and the mountains rise.
 // In the world view the lines of latitude and longitude draw themselves instead. Then the interface comes in.
 import { border } from './country.js';
+import contours from './contours.json';
 import { calm } from './motion.js';
 
-const DRAW_MS = 1000;
+const DRAW_MS = { country: 2000, world: 1000 };
 const RISE_MS = 1300;
 // On a slow connection, show what has arrived after a moment, still under the drawn lines.
-const PATIENCE_MS = 2200;
+const PATIENCE_MS = 2400;
 // The interface never waits longer than this for the map.
-const READY_MS = 4000;
+const READY_MS = 4500;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const line = (points, at = 0) => `<path pathLength="1" style="--at:${at}" d="M${points.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}"/>`;
+
+// Each line is [elevation, lon, lat, lon, lat, ...] flattened, taken from the same elevation tiles as the map.
+function land(map) {
+  const outline = border.geometry.coordinates[0].map((p) => map.project(p));
+  const heights = [...new Set(contours.map(([height]) => height))];
+  const drawn = contours.map(([height, flat]) => {
+    const points = [];
+    for (let i = 0; i < flat.length; i += 2) points.push(map.project([flat[i], flat[i + 1]]));
+    const level = heights.indexOf(height);
+    return line(points, level).replace('<path', `<path class="h${level}"`);
+  });
+  return `<g>${drawn.join('')}</g>${line(outline).replace('<path', '<path class="edge"')}`;
+}
 
 // The finest step that still leaves only a few lines across the screen.
 export function gridStep(span) {
@@ -39,7 +54,7 @@ export async function playOpening({ map, container, country, rise }) {
   svg.id = 'opening';
   svg.setAttribute('aria-hidden', 'true');
   svg.classList.toggle('world', !country);
-  svg.innerHTML = country ? line(border.geometry.coordinates[0].map((p) => map.project(p))) : graticule(map, container);
+  svg.innerHTML = country ? land(map) : graticule(map, container);
   document.body.append(svg);
   container.classList.add('waiting');
 
@@ -58,7 +73,7 @@ export async function playOpening({ map, container, country, rise }) {
     };
     map.on('sourcedata', check);
   });
-  await Promise.all([wait(calm() ? 0 : DRAW_MS), Promise.race([ground, touched, wait(PATIENCE_MS)])]);
+  await Promise.all([Promise.race([touched, wait(calm() ? 0 : DRAW_MS[country ? 'country' : 'world'])]), Promise.race([ground, touched, wait(PATIENCE_MS)])]);
   container.classList.remove('waiting');
   await wait(calm() ? 0 : 450);
   svg.classList.add('done');
