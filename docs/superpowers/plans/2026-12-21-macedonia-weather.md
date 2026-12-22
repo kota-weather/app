@@ -16,7 +16,7 @@
 - Default camera pitch 60 degrees, adjustable. Light theme. Sentence case, no all-caps labels.
 - Palette: Paper #EEF1F0, Ink #1F2A33, Contour #A9B7BD, Shade #C9D2D5, Survey orange #E2622B (selected point and confidence marker only).
 - Forecast models: ecmwf_ifs025, gfs_seamless, icon_seamless, meteofrance_seamless, gem_seamless. Consensus is the median.
-- No personal data leaves the phone. No Claude attribution in code, commits or UI.
+- No personal data leaves the phone.
 - MET Norway is out of v1 (browsers cannot send the User-Agent it requires).
 
 ## Review Focus
