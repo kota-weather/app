@@ -50,6 +50,9 @@ let parsed = null;
 let runs = null;
 let failed = null;
 let requestId = 0;
+let loading = false;
+let loadedAt = 0;
+const STALE_MS = 30 * 60 * 1000;
 let hintTimer = 0;
 let stopSky = () => {};
 
@@ -60,20 +63,22 @@ function showHint(text, ms = 0) {
   if (ms) hintTimer = setTimeout(() => (hint.hidden = true), ms);
 }
 
-// Put away the chosen spot and give the map the whole screen back.
+// Give the map the whole screen back. The spot is kept, so Map can open it again.
 function close() {
-  if (showSaved && pick) {
-    showSaved = false;
-    return draw();
-  }
   showSaved = false;
-  requestId++;
-  pick = parsed = runs = failed = null;
-  tab = 'now';
   stopSky();
   clearPin();
   sheet.setState('hidden');
   drawBar();
+}
+
+// Bring the last spot back as it was, with a new forecast if the old one has aged.
+function reopen() {
+  sheet.setState(sheet.opening());
+  dropPin([pick.lon, pick.lat]);
+  follow(pick.lat, pick.lon, sheet.cover());
+  if (!loading && (!parsed || Date.now() - loadedAt > STALE_MS)) return loadFor(pick);
+  draw();
 }
 
 function drawBar() {
@@ -87,6 +92,7 @@ function drawBar() {
 function draw({ fresh = false, direction = 0 } = {}) {
   stopSky();
   drawBar();
+  if (sheet.getState() === 'hidden') return;
   contentEl.classList.toggle('fresh', fresh);
   if (showSaved) {
     headEl.innerHTML = renderSavedHead();
@@ -123,6 +129,7 @@ function drawRuns(fresh) {
 
 async function loadFor(next) {
   const id = ++requestId;
+  loading = true;
   pick = next;
   parsed = runs = failed = null;
   showSaved = false;
@@ -135,9 +142,12 @@ async function loadFor(next) {
     const answer = await fetchForecast(pick.lat, pick.lon, pick.elevation);
     if (id !== requestId) return;
     parsed = answer;
+    loading = false;
+    loadedAt = Date.now();
     draw({ fresh: true });
   } catch (err) {
     if (id !== requestId) return;
+    loading = false;
     failed = ['offline', 'busy'].includes(err.message) ? err.message : 'failed';
     draw();
     return;
@@ -225,10 +235,11 @@ $('bar').addEventListener('click', (e) => {
   }
   const leftSaved = showSaved;
   showSaved = false;
+  const reopening = next === 'map' && pick && sheet.getState() === 'hidden';
   mode = next;
-  if (pick && sheet.beside()) sheet.setState(sheet.getState());
-  else if (pick) sheet.setState('peek');
-  else sheet.setState('hidden');
+  if (reopening) reopen();
+  else if (!pick || sheet.getState() === 'hidden') sheet.setState('hidden');
+  else if (!sheet.beside()) sheet.setState('peek');
   if (leftSaved) draw();
   drawBar();
   hint.hidden = true;
@@ -258,7 +269,7 @@ playOpening(map, $('map'), rise);
 
 // Closing an open menu by tapping the map should not also choose a spot.
 function clearLoosePin() {
-  if (pick) dropPin([pick.lon, pick.lat]);
+  if (pick && sheet.getState() !== 'hidden') dropPin([pick.lon, pick.lat]);
   else clearPin();
 }
 
