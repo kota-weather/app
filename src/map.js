@@ -2,19 +2,17 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 runs its tile work in a separate file that the bundler must be told to include.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { buildStyle, contourTiles, reliefAt } from './mapStyle.js';
+import { buildStyle, contourTiles, RELIEF } from './mapStyle.js';
 import { prefs, t } from './i18n.js';
 import { BOUNDS } from './bounds.js';
 import { usableElevation } from './forecast.js';
 import { border, inCountry } from './country.js';
 import { viewVisibility } from './views.js';
 import { calm } from './motion.js';
+import { frame, freeArea, homePitch } from './camera.js';
 
 maplibregl.setWorkerUrl(workerUrl);
 
-export const PITCHES = [0, 45, 60, 75];
-export const START_PITCH = 55;
-const HOME = [[20.45, 40.85], [23.04, 42.38]];
 const AROUND = [[BOUNDS.west - 1.5, BOUNDS.south - 4], [BOUNDS.east + 1.5, BOUNDS.north + 4]];
 // Below this zoom the terrain tiles are too coarse to read a spot's height from.
 const SHARP_ZOOM = 11;
@@ -23,13 +21,16 @@ const ofClass = (...names) => ['in', ['get', 'class'], ['literal', names]];
 const NAMES = { peaks: ['has', 'name'], 'places-small': ofClass('village', 'suburb', 'hamlet'), 'places-large': ofClass('city', 'town') };
 
 export function createMap(container, { view, onPick, onOutside }) {
+  // The whole country, as large as this screen allows.
+  function home(tilted = true) {
+    const screen = { width: container.clientWidth, height: container.clientHeight };
+    return { ...frame(border.geometry.coordinates[0], screen, freeArea(screen), tilted ? homePitch(screen) : 0), bearing: 0 };
+  }
   const map = new maplibregl.Map({
     container,
     style: buildStyle(),
-    // Start with the whole country on screen, whatever its size. The opening tilts it up.
-    bounds: HOME,
-    fitBoundsOptions: { padding: 16 },
-    pitch: 0,
+    // Start flat; the opening tilts it up.
+    ...home(false),
     maxPitch: 80,
     minZoom: view.onlyCountry ? 5.6 : 1.5,
     maxZoom: 14,
@@ -61,11 +62,6 @@ export function createMap(container, { view, onPick, onOutside }) {
     };
     step(start);
   }
-  let opened = false;
-  map.on('zoomend', () => {
-    const target = reliefAt(map.getZoom());
-    if (opened && Math.abs(target - relief) > 0.1) raise(target, calm() ? 0 : 400);
-  });
 
   const pinEl = document.createElement('div');
   pinEl.className = 'pin';
@@ -78,14 +74,29 @@ export function createMap(container, { view, onPick, onOutside }) {
     pinEl.classList.add('drop');
   }
 
+  // While the whole country is framed, it stays framed when the screen turns or changes size.
+  let atHome = view.onlyCountry;
+  let turned = 0;
+  map.on('resize', () => {
+    clearTimeout(turned);
+    turned = setTimeout(() => atHome && view.onlyCountry && map.jumpTo(home()), 200);
+  });
+  function goHome(duration = 1200) {
+    atHome = true;
+    map.easeTo({ ...home(), duration });
+  }
+
   // Where the camera was before it flew to a spot, so closing the spot can go back.
   let before = null;
   map.on('movestart', (e) => {
-    if (e.originalEvent) before = null;
+    if (!e.originalEvent) return;
+    before = null;
+    atHome = false;
   });
   // Bring a spot to the middle of the part of the map the panel leaves free.
   function flyTo(lat, lon, zoom, cover) {
-    before ??= { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    before ??= { atHome, center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    atHome = false;
     map.flyTo({ center: [lon, lat], zoom, offset: [cover.left / 2, -cover.bottom / 2], duration: 1500, curve: 1.3 });
   }
 
@@ -130,10 +141,13 @@ export function createMap(container, { view, onPick, onOutside }) {
     applyTexts,
     clearPin() {
       pin.remove();
-      if (before) map.flyTo({ ...before, duration: 1200 });
+      if (before?.atHome) goHome();
+      else if (before) map.flyTo({ ...before, duration: 1200 });
       before = null;
     },
     dropPin,
+    // Whether the screen shows the country as a whole rather than one part of it.
+    overview: () => view.onlyCountry && map.getZoom() < home().zoom + 0.6,
     // A tapped spot keeps the zoom unless the map is still far out.
     follow: (lat, lon, cover) => flyTo(lat, lon, map.getZoom() < 8.5 ? 9.6 : map.getZoom(), cover),
     show: (lat, lon, cover) => flyTo(lat, lon, SHARP_ZOOM, cover),
@@ -143,15 +157,15 @@ export function createMap(container, { view, onPick, onOutside }) {
       if (key !== 'onlyCountry') return;
       map.setMaxBounds(value ? AROUND : null);
       map.setMinZoom(value ? 5.6 : 1.5);
-      if (value && !inCountry(map.getCenter().lat, map.getCenter().lng)) map.fitBounds(HOME, { padding: 16, pitch: map.getPitch(), duration: 1200 });
+      if (!value) atHome = false;
+      else if (map.getZoom() < 6.5 || !inCountry(map.getCenter().lat, map.getCenter().lng)) goHome();
     },
     setPitch: (pitch) => map.easeTo({ pitch, duration: 600 }),
     // The land rises out of the flat drawing.
     rise() {
-      opened = true;
       setTimeout(foldCredits, 2500);
-      raise(reliefAt(map.getZoom()), calm() ? 0 : 1800);
-      map.easeTo({ pitch: START_PITCH, duration: 1800 });
+      raise(RELIEF, calm() ? 0 : 1800);
+      goHome(1800);
     },
   };
 }

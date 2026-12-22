@@ -63,7 +63,10 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #results button, .list .open { width: 100%; min-height: 48px; padding: 6px 12px; display: grid; text-align: left; background: none; border: 0; cursor: pointer; }
 #results span, .list .open span { font-size: 13px; color: var(--muted); }
 #results .none { padding: 12px; color: var(--muted); }
-#hint { position: fixed; top: calc(var(--top) + 60px); left: var(--left); z-index: 2; margin: 0; max-width: calc(100% - 92px); padding: 8px 14px; background: var(--ink); color: #fff; border-radius: 12px; font-size: 14px; pointer-events: none; animation: open 260ms var(--out); transform-origin: top left; }
+#notes { position: fixed; top: calc(var(--top) + 60px); left: var(--left); right: calc(var(--right) + 60px); z-index: 2; display: grid; gap: 8px; justify-items: start; pointer-events: none; }
+#summary { margin: 4px 4px 0; max-width: 30ch; font-size: 19px; line-height: 1.3; font-weight: 600; text-wrap: balance; text-shadow: 0 0 6px var(--paper), 0 0 2px var(--paper), 0 0 12px var(--paper); animation: open 260ms var(--out); transform-origin: top left; }
+[data-panel='half'] #summary, [data-panel='full'] #summary { display: none; }
+#hint { margin: 0; padding: 8px 14px; background: var(--ink); color: #fff; border-radius: 12px; font-size: 14px; pointer-events: none; animation: open 260ms var(--out); transform-origin: top left; }
 #map .maplibregl-ctrl-top-right { top: calc(var(--top) + 150px); right: calc(var(--right) - 1px); }
 #map .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 0; border-radius: 14px; box-shadow: var(--lift); }
 #map .maplibregl-ctrl-top-right button { width: 48px; height: 48px; }
@@ -284,7 +287,7 @@ thead th { font-size: 11px; font-weight: 400; color: var(--muted); }
   #sheet { left: var(--left); right: auto; width: var(--side); }
   #search, #results { right: auto; width: var(--side); }
   #field { left: auto; width: min(420px, 48vw); }
-  #hint { left: calc(var(--left) + var(--side) + 12px); top: var(--top); max-width: calc(100vw - var(--side) - 104px); }
+  #notes { left: calc(var(--left) + var(--side) + 12px); top: var(--top); }
   /* Side by side, so the slider can stay. */
   [data-panel] #field { opacity: 1; visibility: visible; }
 }

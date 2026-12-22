@@ -12,6 +12,8 @@ import { fetchRuns } from './runs.js';
 import { createOverlay } from './overlay.js';
 import { createFieldStore } from './fieldStore.js';
 import { createLabels } from './labels.js';
+import { summaryText } from './summary.js';
+import { groundUnder } from './ground.js';
 import { playOpening } from './opening.js';
 import { startSky } from './sky.js';
 import { roll, slideIn } from './motion.js';
@@ -261,7 +263,7 @@ try {
   // The defaults are fine.
 }
 
-const { map, set, setPitch, show, follow, dropPin, applyTexts, clearPin, rise } = createMap($('map'), {
+const { map, set, setPitch, overview, show, follow, dropPin, applyTexts, clearPin, rise } = createMap($('map'), {
   view,
   onPick(spot) {
     if (closePops()) return clearLoosePin();
@@ -276,12 +278,26 @@ const overlay = createOverlay({
   map, el: $('field'), view, store, onProblem: problem,
   onDraw(playing) {
     labels.draw(playing);
+    summarise();
     $('layer-note').textContent = overlay.explain();
     $('layer-note').hidden = !overlay.explain();
   },
 });
 const labels = createLabels({ map, view, store, overlay, onProblem: (busy) => problem(t(busy ? 'mapBusy' : 'mapFailed')) });
 $('field').querySelector('[data-part="off"]').addEventListener('click', () => setLayer(null));
+
+// The line above the country, written from the same grid as the layer that is on.
+let line = 0;
+async function summarise() {
+  const id = ++line;
+  const field = overlay.getField();
+  const measure = overlay.getMode();
+  const text = field && overview() ? summaryText(measure, field, measure === 'temp' ? await groundUnder(field) : null) : '';
+  if (id !== line) return;
+  if ($('summary').textContent !== text) $('summary').textContent = text;
+  $('summary').hidden = !text;
+}
+map.on('moveend', summarise);
 
 function setLayer(layer) {
   hint.hidden = true;

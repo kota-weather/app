@@ -204,6 +204,7 @@ export function createOverlay({ map, el, view, store, onProblem, onDraw }) {
   return {
     setMode,
     getMode: () => mode,
+    getField: () => (mode ? field : null),
     // The moment on the timeline, or null when no layer is on.
     getTime: () => (mode && field ? field.times[Math.round(Number(slider.value))] : null),
     // The full explanation, for the menu.
