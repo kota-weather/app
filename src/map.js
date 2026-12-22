@@ -20,17 +20,23 @@ const SHARP_ZOOM = 11;
 const ofClass = (...names) => ['in', ['get', 'class'], ['literal', names]];
 const NAMES = { peaks: ['has', 'name'], 'places-small': ofClass('village', 'suburb', 'hamlet'), 'places-large': ofClass('city', 'town') };
 
-export function createMap(container, { view, onPick, onOutside }) {
+// Where the world view starts when nothing is remembered: Europe, with the country near the middle.
+const WORLD = { center: [18, 45], zoom: 2.8, pitch: 0, bearing: 0 };
+
+// `left` is how the app was left: { camera, tilt }.
+export function createMap(container, { view, left, onPick, onOutside }) {
+  // The tilt the person chose, if any.
+  let { tilt } = left;
   // The whole country, as large as this screen allows.
   function home(tilted = true) {
     const screen = { width: container.clientWidth, height: container.clientHeight };
-    return { ...frame(border.geometry.coordinates[0], screen, freeArea(screen), tilted ? homePitch(screen) : 0), bearing: 0 };
+    return { ...frame(border.geometry.coordinates[0], screen, freeArea(screen), tilted ? tilt ?? homePitch(screen) : 0), bearing: 0 };
   }
   const map = new maplibregl.Map({
     container,
     style: buildStyle(),
-    // Start flat; the opening tilts it up.
-    ...home(false),
+    // Start flat with north up; the opening goes on to how it was left.
+    ...(view.onlyCountry ? home(false) : { ...(left.camera ?? WORLD), pitch: 0, bearing: 0 }),
     maxPitch: 80,
     minZoom: view.onlyCountry ? 5.6 : 1.5,
     maxZoom: 14,
@@ -39,7 +45,8 @@ export function createMap(container, { view, onPick, onOutside }) {
     cooperativeGestures: false,
   });
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
-  // The credits start folded; the button opens them.
+  // The OpenStreetMap rules want the credits seen at the start. They may fold after five seconds,
+  // or as soon as the map is used; the button opens them again.
   const foldCredits = () => {
     const credits = container.querySelector('.maplibregl-ctrl-attrib');
     credits?.classList.remove('maplibregl-compact-show');
@@ -47,7 +54,9 @@ export function createMap(container, { view, onPick, onOutside }) {
   };
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: false }), 'top-right');
 
-  // Drawn height of the mountains, changed smoothly.
+  container.addEventListener('pointerdown', (e) => e.target.closest('.maplibregl-ctrl-attrib') || foldCredits());
+
+  // Drawn height of the mountains, raised once.
   let relief = 0.01;
   let reliefFrame = 0;
   function raise(target, ms) {
@@ -75,7 +84,7 @@ export function createMap(container, { view, onPick, onOutside }) {
   }
 
   // While the whole country is framed, it stays framed when the screen turns or changes size.
-  let atHome = view.onlyCountry;
+  let atHome = view.onlyCountry && !left.camera;
   let turned = 0;
   map.on('resize', () => {
     clearTimeout(turned);
@@ -84,6 +93,13 @@ export function createMap(container, { view, onPick, onOutside }) {
   function goHome(duration = 1200) {
     atHome = true;
     map.easeTo({ ...home(), duration });
+  }
+  // The camera to remember: null while the whole country is framed.
+  function camera() {
+    if (before) return before.atHome ? null : before;
+    if (atHome) return null;
+    const { lng, lat } = map.getCenter().wrap();
+    return { center: [lng, lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
   }
 
   // Where the camera was before it flew to a spot, so closing the spot can go back.
@@ -95,7 +111,7 @@ export function createMap(container, { view, onPick, onOutside }) {
   });
   // Bring a spot to the middle of the part of the map the panel leaves free.
   function flyTo(lat, lon, zoom, cover) {
-    before ??= { atHome, center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    before ??= { center: map.getCenter().wrap().toArray(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), atHome };
     atHome = false;
     map.flyTo({ center: [lon, lat], zoom, offset: [cover.left / 2, -cover.bottom / 2], duration: 1500, curve: 1.3 });
   }
@@ -123,7 +139,7 @@ export function createMap(container, { view, onPick, onOutside }) {
     const { lang, height } = prefs;
     // At home the local name is Cyrillic already; abroad it could be in any script.
     const local = view.onlyCountry ? ['name', 'name:latin'] : ['name:latin', 'name'];
-    const keys = lang === 'mk' ? ['name:mk', ...local] : ['name:latin', 'name'];
+    const keys = lang === 'mk' ? ['name:mk', ...local] : ['name:en', 'name:latin', 'name'];
     const name = ['coalesce', ...keys.map((key) => ['get', key])];
     const high = (key) => ['concat', ['to-string', ['get', key]], ` ${t(height)}`];
     map.setLayoutProperty('places-small', 'text-field', name);
@@ -160,12 +176,22 @@ export function createMap(container, { view, onPick, onOutside }) {
       if (!value) atHome = false;
       else if (map.getZoom() < 6.5 || !inCountry(map.getCenter().lat, map.getCenter().lng)) goHome();
     },
-    setPitch: (pitch) => map.easeTo({ pitch, duration: 600 }),
-    // The land rises out of the flat drawing.
-    rise() {
-      setTimeout(foldCredits, 2500);
-      raise(RELIEF, calm() ? 0 : 1800);
-      goHome(1800);
+    setPitch(pitch) {
+      tilt = pitch;
+      if (atHome) goHome(600);
+      else map.easeTo({ pitch, duration: 600 });
+    },
+    camera,
+    getTilt: () => tilt,
+    // The land rises out of the flat drawing, while the camera goes to where it was left.
+    rise(ms) {
+      setTimeout(foldCredits, 5000);
+      raise(RELIEF, ms);
+      // Someone who already moves the map keeps it.
+      if (map.isMoving() || before) return;
+      if (view.onlyCountry && atHome) goHome(ms);
+      else if (left.camera) map.easeTo({ ...left.camera, duration: ms });
+      else if (!view.onlyCountry) map.easeTo({ pitch: 30, duration: ms });
     },
   };
 }

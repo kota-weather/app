@@ -20,14 +20,15 @@ export const PALETTE = {
 export const RELIEF = 2.5;
 
 // Soft height colours, metres to colour: green valleys, dry slopes, bare rock, snow.
+// Below every dry place on Earth it is sea, coloured as water before the coastlines have loaded.
 export const HEIGHT_COLOURS = [
-  [-50, '#c3dcc0'], [150, '#cbe0bf'], [500, '#dce7c3'], [900, '#ebe8c9'], [1300, '#e9dcbf'],
+  [-450, PALETTE.water], [-440, '#c3dcc0'], [-50, '#c3dcc0'], [150, '#cbe0bf'], [500, '#dce7c3'], [900, '#ebe8c9'], [1300, '#e9dcbf'],
   [1700, '#ddcdb8'], [2100, '#dcd6cf'], [2500, '#f3f2f0'], [3000, '#ffffff'],
 ];
 
 export const corners = (b) => [[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south]];
 
-const NAME = ['coalesce', ['get', 'name:latin'], ['get', 'name']];
+const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
 const FONT = ['Noto Sans Regular'];
 
 // Contour lines at round numbers of the chosen unit. Keys are zooms: [every line, every bold line].
@@ -241,8 +242,9 @@ export function buildStyle() {
         id: 'towns',
         type: 'symbol',
         source: 'towns',
+        minzoom: 6,
         maxzoom: 8.5,
-        layout: { 'text-field': ['get', 'en'], 'text-font': FONT, 'text-size': 12, 'text-padding': 4 },
+        layout: { 'text-field': ['get', 'en'], 'text-font': FONT, 'text-size': 12, 'text-padding': 4, 'text-anchor': ['get', 'anchor'] },
         paint: { 'text-color': PALETTE.ink, 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
       },
       {
@@ -251,9 +253,9 @@ export function buildStyle() {
         source: 'field-values',
         layout: {
           'text-field': ['format', ['get', 'name'], {}, ['get', 'sub'], { 'font-scale': 0.9 }, ['get', 'text'], { 'text-font': ['literal', ['Noto Sans Bold']], 'font-scale': 1.05 }],
-          'text-font': FONT, 'text-line-height': 1.15, 'text-padding': 2,
+          'text-font': FONT, 'text-line-height': 1.15, 'text-padding': 5,
           'text-size': ['match', ['get', 'kind'], 'large', 13, 11],
-          'symbol-sort-key': ['get', 'rank'],
+          'symbol-sort-key': ['get', 'rank'], 'text-anchor': ['get', 'anchor'],
         },
         paint: { 'text-color': ['match', ['get', 'kind'], 'small', '#4A5A63', PALETTE.ink], 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
       },

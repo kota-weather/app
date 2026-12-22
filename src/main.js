@@ -15,6 +15,7 @@ import { createLabels } from './labels.js';
 import { summaryText } from './summary.js';
 import { groundUnder } from './ground.js';
 import { playOpening } from './opening.js';
+import { createMemory } from './remember.js';
 import { startSky } from './sky.js';
 import { roll, slideIn } from './motion.js';
 import { STEP } from './charts.js';
@@ -47,7 +48,8 @@ try {
 // What the panel shows: one of the spot's four views, or the saved list.
 let tab = 'now';
 let showSaved = false;
-let pick = null;
+const memory = createMemory(storage);
+let pick = memory.state.spot;
 let parsed = null;
 let runs = null;
 let failed = null;
@@ -72,6 +74,13 @@ function close() {
   clearPin();
   sheet.setState('hidden');
   drawBar();
+  keepSpot();
+}
+
+function keepSpot() {
+  if (!pick) return;
+  const { lat, lon, elevation, name, mine } = pick;
+  memory.keep({ spot: { lat, lon, elevation, name, mine }, open: sheet.getState() !== 'hidden' && !showSaved });
 }
 
 // Bring the last spot back as it was, with a new forecast if the old one has aged.
@@ -79,6 +88,7 @@ function reopen() {
   sheet.setState(sheet.opening());
   dropPin([pick.lon, pick.lat]);
   follow(pick.lat, pick.lon, sheet.cover());
+  keepSpot();
   if (!loading && (!parsed || Date.now() - loadedAt > STALE_MS)) return loadFor(pick);
   draw();
 }
@@ -148,6 +158,7 @@ async function loadFor(next) {
   contentEl.scrollTop = 0;
   if (sheet.getState() === 'hidden') sheet.setState(sheet.opening());
   draw();
+  keepSpot();
   nameSpot(next);
   try {
     if (navigator.onLine === false) throw new Error('offline');
@@ -263,8 +274,9 @@ try {
   // The defaults are fine.
 }
 
-const { map, set, setPitch, overview, show, follow, dropPin, applyTexts, clearPin, rise } = createMap($('map'), {
+const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, applyTexts, clearPin, rise } = createMap($('map'), {
   view,
+  left: memory.state,
   onPick(spot) {
     if (closePops()) return clearLoosePin();
     loadFor(spot);
@@ -302,9 +314,14 @@ map.on('moveend', summarise);
 function setLayer(layer) {
   hint.hidden = true;
   overlay.setMode(layer);
+  memory.keep({ layer });
   drawOptions();
 }
-playOpening(map, $('map'), rise);
+playOpening({ map, container: $('map'), country: view.onlyCountry, rise }).then(() => {
+  map.on('moveend', () => memory.keep({ camera: camera(), tilt: getTilt() }));
+  if (memory.state.layer && !overlay.getMode()) setLayer(memory.state.layer);
+  if (memory.state.open && sheet.getState() === 'hidden') reopen();
+});
 
 // Closing an open menu by tapping the map should not also choose a spot.
 function clearLoosePin() {
@@ -389,7 +406,7 @@ $('locate').addEventListener('click', () => {
   );
 });
 
-showHint(t('tapHint'));
+if (!pick) showHint(t('tapHint'));
 
 // The two small menus. Returns whether one was open.
 const pops = { gear: 'settings', layers: 'options' };

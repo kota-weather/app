@@ -18,15 +18,25 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.4; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
-#map { position: fixed; inset: 0; transition: opacity 700ms ease; }
+#map { position: fixed; inset: 0; transition: opacity 500ms ease; }
 #map.waiting { opacity: 0; }
 button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
+/* Until the opening is over the interface waits outside, then it comes in part by part. */
+#search, #tools, #notes, #bar, #field, #map .maplibregl-ctrl-top-right { transition: opacity 360ms ease, translate 460ms var(--out), visibility 0s, bottom 420ms var(--out); }
+#tools { transition-delay: 60ms; }
+#map .maplibregl-ctrl-top-right { transition-delay: 120ms; }
+.opening :is(#search, #tools, #notes, #bar, #field, .maplibregl-ctrl-top-right) { opacity: 0; visibility: hidden; }
+.opening #search { translate: 0 -24px; }
+.opening :is(#tools, .maplibregl-ctrl-top-right) { translate: 24px 0; }
+.opening #bar { translate: 0 100%; }
+
 /* The border draws itself while the map loads. */
 #opening { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; transition: opacity 350ms ease; }
 #opening.done { opacity: 0; }
-#opening path { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-dasharray: 1; animation: trace 1500ms cubic-bezier(.6, 0, .3, 1) both; }
+#opening path { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-dasharray: 1; animation: trace 1000ms cubic-bezier(.6, 0, .3, 1) both; }
+#opening.world path { stroke: var(--contour); stroke-width: 1; animation-delay: calc(var(--at) * 25ms); animation-duration: 750ms; }
 @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* Search and map tools */
@@ -70,6 +80,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #map .maplibregl-ctrl-top-right { top: calc(var(--top) + 150px); right: calc(var(--right) - 1px); }
 #map .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 0; border-radius: 14px; box-shadow: var(--lift); }
 #map .maplibregl-ctrl-top-right button { width: 48px; height: 48px; }
+#map .maplibregl-ctrl-attrib { max-width: min(360px, calc(100vw - 24px)); font: 11px/1.45 var(--font); }
 #map .maplibregl-ctrl-bottom-left { bottom: calc(var(--bar) + var(--panel, 0px) + var(--timeline, 0px)); transition: bottom 420ms var(--out); left: env(safe-area-inset-left); max-width: 100%; }
 
 /* The pin falls, and a ring marks where it lands. */
@@ -82,7 +93,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 @keyframes ring { from { transform: scale(.8); opacity: .9; } to { transform: scale(4); opacity: 0; } }
 
 /* The timeline of a weather layer: one row of controls, the slider and the colour key under it. */
-#field { position: fixed; left: var(--left); right: var(--right); bottom: calc(var(--bar) + var(--panel, 0px) + 10px); z-index: 1; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 10px; padding: 6px 8px 8px; background: #fff; border-radius: 16px; box-shadow: var(--lift); transition: bottom 420ms var(--out), opacity 200ms; animation: up 320ms var(--out); }
+#field { position: fixed; left: var(--left); right: var(--right); bottom: calc(var(--bar) + var(--panel, 0px) + 10px); z-index: 1; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 10px; padding: 6px 8px 8px; background: #fff; border-radius: 16px; box-shadow: var(--lift); animation: up 320ms var(--out); }
 @keyframes up { from { transform: translateY(30px); opacity: 0; } }
 [data-panel='half'] #field, [data-panel='full'] #field { opacity: 0; visibility: hidden; }
 #field button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }

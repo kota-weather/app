@@ -29,7 +29,7 @@ export function createLabels({ map, view, store, overlay, onProblem }) {
 
   function nameOf(p) {
     const latin = p['name:latin'] ?? p.name;
-    return prefs.lang === 'mk' ? p['name:mk'] ?? (view.onlyCountry ? p.name : latin) : latin;
+    return prefs.lang === 'mk' ? p['name:mk'] ?? (view.onlyCountry ? p.name : latin) : p['name:en'] ?? latin;
   }
 
   // Everything named in the loaded map tiles, plus our own towns while the whole country is in view.
@@ -55,7 +55,7 @@ export function createLabels({ map, view, store, overlay, onProblem }) {
     if (near) read('mountain_peak', ['has', 'name'], (p) => ({ kind: 'peak', ele: p.ele, rank: 50 + (p.rank ?? 20) }));
     if (view.onlyCountry && map.getZoom() < 8.5) {
       const close = (lat, lon) => [...found.values()].some((f) => Math.abs(f.lat - lat) < 0.08 && Math.abs(f.lon - lon) < 0.08);
-      for (const [en, mk, lat, lon] of TOWNS) if (!close(lat, lon)) add(prefs.lang === 'mk' ? mk : en, lat, lon, { kind: 'large', rank: 15 });
+      for (const [en, mk, lat, lon, anchor] of TOWNS) if (!close(lat, lon)) add(prefs.lang === 'mk' ? mk : en, lat, lon, { kind: 'large', rank: 15, anchor });
     }
     return [...found.values()];
   }
@@ -95,14 +95,14 @@ export function createLabels({ map, view, store, overlay, onProblem }) {
     names = playing && names ? names : places();
     const values = field.values[hourAt(field, overlay.getTime() ?? Date.now())];
     let written = 0;
-    show(names.map(({ name, lat, lon, kind, ele, rank }) => {
+    show(names.map(({ name, lat, lon, kind, ele, rank, anchor = 'center' }) => {
       let value = sampleAt(field, values, lat, lon);
       if (value !== null && ground) value -= LAPSE * (ele ?? groundAt(ground, field, lat, lon));
       const text = valueText(measure, value);
       if (text) written++;
       return {
         type: 'Feature',
-        properties: { name, kind, rank, sub: ele ? `\n${elevationLabel(ele)}` : '', text: text && `\n${text}` },
+        properties: { name, kind, rank, anchor, sub: ele ? `\n${elevationLabel(ele)}` : '', text: text && `\n${text}` },
         geometry: { type: 'Point', coordinates: [lon, lat] },
       };
     }));
