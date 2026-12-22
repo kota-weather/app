@@ -1,5 +1,5 @@
 // Warnings worked out from the model numbers. They are not official weather warnings.
-import { consensusAt } from './forecast.js';
+import { consensusAt, median } from './forecast.js';
 import { codesAt, isWet, skyAt } from './weather.js';
 
 const AHEAD = 48;
@@ -8,17 +8,28 @@ export function findWarnings(parsed, start) {
   const end = Math.min(parsed.times.length, start + AHEAD);
   const hours = [];
   for (let i = start; i < end; i++) hours.push(i);
+  // Rain, snow and gusts are given for the hour before each time, so the hours ahead start one step on.
+  const passed = hours.map((i) => i + 1).filter((i) => i < parsed.times.length);
   const med = (v, i) => consensusAt(parsed, v, i).value;
   const found = [];
-  const add = (id, level, hit, peak) =>
-    found.push({ id, level, from: parsed.times[hit[0]], to: parsed.times[hit[hit.length - 1]], peak });
+  // Hours joined into periods. Like in the rain spells, a pause of up to two hours does not split one.
+  // `before` is 1 for values that describe the hour before their time: their period starts an hour earlier.
+  const add = (id, level, hit, peak, before = 0) => {
+    const periods = [];
+    for (const i of hit) {
+      const last = periods.at(-1);
+      if (last && i - last[1] <= 3) last[1] = i;
+      else periods.push([i, i]);
+    }
+    found.push({ id, level, peak, periods: periods.map(([a, b]) => ({ from: parsed.times[a - before], to: parsed.times[b] })) });
+  };
 
   // Level 2 from `warn`, level 3 from `severe`, judged on the median.
-  const limit = (id, value, warn, severe, sign = 1) => {
-    const series = hours.map((i) => [i, value(i)]).filter(([, v]) => v !== null && v * sign >= warn * sign);
+  const limit = (id, value, warn, severe, sign = 1, over = hours) => {
+    const series = over.map((i) => [i, value(i)]).filter(([, v]) => v !== null && v * sign >= warn * sign);
     if (!series.length) return;
     const peak = sign * Math.max(...series.map(([, v]) => v * sign));
-    add(id, peak * sign >= severe * sign ? 3 : 2, series.map(([i]) => i), peak);
+    add(id, peak * sign >= severe * sign ? 3 : 2, series.map(([i]) => i), peak, over === passed ? 1 : 0);
   };
 
   // Thunder and ice depend on what share of the models forecast them: 2 in 5 is possible, 3 in 5 likely.
@@ -37,26 +48,34 @@ export function findWarnings(parsed, start) {
     if (hit.length) add(id, top >= 0.6 ? 3 : 2, hit, most);
   };
 
-  // Totals over the worst 24 hours in the window.
-  const total = (id, variable, warn, severe) => {
+  // Precipitation counts melted snow as well. 7 cm of fresh snow is 10 mm of water, the service's own rule.
+  const liquid = (i) => {
+    const flakes = med('snowfall', i) ?? 0;
+    const all = consensusAt(parsed, 'precipitation', i).values.map(({ model, value }) =>
+      Math.max(0, value - ((parsed.hourly.snowfall?.[model]?.[i] ?? flakes) * 10) / 7));
+    return median(all);
+  };
+
+  // Totals over the worst 24 hours in the window, said as one period because the total belongs to all of it.
+  const total = (id, value, warn, severe) => {
     let best = 0;
     let span = [];
-    for (const i of hours) {
-      const window = hours.filter((k) => k >= i && k < i + 24);
-      const sum = window.reduce((s, k) => s + (med(variable, k) ?? 0), 0);
+    for (const i of passed) {
+      const window = passed.filter((k) => k >= i && k < i + 24);
+      const sum = window.reduce((s, k) => s + (value(k) ?? 0), 0);
       if (sum > best) {
         best = sum;
-        span = window.filter((k) => med(variable, k) > 0);
+        span = window.filter((k) => value(k) > 0);
       }
     }
-    if (best >= warn) add(id, best >= severe ? 3 : 2, span, Math.round(best));
+    if (best >= warn) found.push({ id, level: best >= severe ? 3 : 2, peak: Math.round(best), periods: [{ from: parsed.times[span[0] - 1], to: parsed.times[span.at(-1)] }] });
   };
 
   codes('thunder', (c) => c >= 95);
   codes('ice', (c) => [56, 57, 66, 67].includes(c));
-  limit('gusts', (i) => med('wind_gusts_10m', i), 60, 90);
-  total('rain', 'precipitation', 30, 60);
-  total('snow', 'snowfall', 10, 30);
+  limit('gusts', (i) => med('wind_gusts_10m', i), 60, 90, 1, passed);
+  total('rain', liquid, 30, 60);
+  total('snow', (i) => med('snowfall', i), 10, 30);
   limit('heat', (i) => med('temperature_2m', i), 35, 40);
   limit('cold', (i) => med('temperature_2m', i), -10, -20, -1);
 

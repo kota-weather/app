@@ -85,6 +85,12 @@ function warningText(w) {
   return { title: t(title), peak: peak ? peak() : t('upToModels', { n: w.peak }) };
 }
 
+// Up to three periods, then how many more there are.
+function periodsText(parsed, periods) {
+  const shown = periods.slice(0, 3).map(({ from, to }) => (from === to ? when(parsed, from) : `${when(parsed, from)} ${t('to')} ${from.slice(0, 10) === to.slice(0, 10) ? hhmm(to) : when(parsed, to)}`));
+  return shown.join(', ') + (periods.length > 3 ? ` +${periods.length - 3}` : '');
+}
+
 function warningsBlock(parsed, start) {
   const list = findWarnings(parsed, start);
   if (!list.length) return '';
@@ -95,7 +101,7 @@ function warningsBlock(parsed, start) {
         const { title, peak } = warningText(w);
         return (
           `<li class="level${w.level}"><span class="mark" aria-hidden="true">!</span><div><strong>${title}</strong>` +
-          `<span>${when(parsed, w.from)} ${t('to')} ${when(parsed, w.to)} · ${peak}</span></div></li>`
+          `<span>${periodsText(parsed, w.periods)} · ${peak}</span></div></li>`
         );
       })
       .join('') +

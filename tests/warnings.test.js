@@ -25,7 +25,20 @@ describe('findWarnings', () => {
   });
   it('reports strong gusts with the hours they span', () => {
     const [w] = findWarnings(parsed({ wind_gusts_10m: (_, i) => (i >= 6 && i <= 9 ? 95 : null) }), 0);
-    expect(w).toMatchObject({ id: 'gusts', level: 3, from: times[6], to: times[9], peak: 95 });
+    // A gust given for 06:00 blew between 05:00 and 06:00.
+    expect(w).toEqual({ id: 'gusts', level: 3, periods: [{ from: times[5], to: times[9] }], peak: 95 });
+  });
+  it('keeps gusts far apart as separate periods', () => {
+    const [w] = findWarnings(parsed({ wind_gusts_10m: (_, i) => (i === 3 || i === 5 || i === 40 ? 70 : null) }), 0);
+    expect(w.periods).toEqual([{ from: times[2], to: times[5] }, { from: times[39], to: times[40] }]);
+  });
+  it('does not call snow heavy rain', () => {
+    expect(ids(parsed({ precipitation: () => 2, snowfall: () => 1.4 }))).toEqual(['snow:3']);
+    expect(ids(parsed({ precipitation: () => 4, snowfall: () => 1.4 }))).toEqual(['rain:2', 'snow:3'].reverse());
+  });
+  it('leaves the rain of the hour that has passed out of the total', () => {
+    expect(ids(parsed({ precipitation: (_, i) => (i === 10 ? 40 : 0) })).length).toBe(1);
+    expect(findWarnings(parsed({ precipitation: (_, i) => (i === 10 ? 40 : 0) }), 10)).toEqual([]);
   });
   it('adds up heavy rain over 24 hours', () => {
     expect(ids(parsed({ precipitation: () => 2 }))).toEqual(['rain:2']);
