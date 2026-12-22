@@ -110,6 +110,7 @@ export function nowIndex(parsed, now = new Date()) {
 
 export async function fetchForecast(lat, lon, elevation, fetchImpl = fetch) {
   const res = await fetchImpl(buildUrl(lat, lon, elevation));
+  if (res.status === 429) throw new Error('busy');
   if (!res.ok) throw new Error(`Forecast service answered ${res.status}`);
   return parseForecast(await res.json());
 }

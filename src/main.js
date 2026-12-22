@@ -128,7 +128,7 @@ async function loadFor(next) {
   showSaved = false;
   hint.hidden = true;
   contentEl.scrollTop = 0;
-  if (sheet.getState() === 'hidden') sheet.setState('peek');
+  if (sheet.getState() === 'hidden') sheet.setState(sheet.opening());
   draw();
   try {
     if (navigator.onLine === false) throw new Error('offline');
@@ -138,7 +138,7 @@ async function loadFor(next) {
     draw({ fresh: true });
   } catch (err) {
     if (id !== requestId) return;
-    failed = err.message === 'offline' ? 'offline' : 'failed';
+    failed = ['offline', 'busy'].includes(err.message) ? err.message : 'failed';
     draw();
     return;
   }
@@ -226,7 +226,8 @@ $('bar').addEventListener('click', (e) => {
   const leftSaved = showSaved;
   showSaved = false;
   mode = next;
-  if (pick) sheet.setState('peek');
+  if (pick && sheet.beside()) sheet.setState(sheet.getState());
+  else if (pick) sheet.setState('peek');
   else sheet.setState('hidden');
   if (leftSaved) draw();
   drawBar();
@@ -264,6 +265,7 @@ function clearLoosePin() {
 function setView(key, value) {
   set(key, value);
   drawOptions();
+  if (key === 'onlyCountry') setLanguage(prefs.lang, t('m'));
   if (key === 'onlyCountry' && mode !== 'map') overlay.setMode(overlay.getMode());
   try {
     storage.setItem('view', JSON.stringify(view));

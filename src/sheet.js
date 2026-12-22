@@ -101,6 +101,9 @@ export function createSheet(sheetEl, grabEl, headEl) {
   return {
     setState,
     getState: () => state,
+    // Height for a newly chosen spot: a glance on a phone, more where the panel has its own column.
+    opening: () => (side.matches && window.innerHeight > 500 ? 'half' : 'peek'),
+    beside: () => side.matches,
     // How much of the map the sheet hides, so the camera can aim at the free part.
     cover: () => (side.matches ? { left: sheetEl.offsetWidth, bottom: 0 } : { left: 0, bottom: heights[state] + NAV_PX }),
   };

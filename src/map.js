@@ -109,7 +109,9 @@ export function createMap(container, { view, onPick, onOutside }) {
   function setLanguage(lang, unit) {
     language = [lang, unit];
     if (!map.getLayer('peaks')) return;
-    const keys = lang === 'mk' ? ['name:mk', 'name', 'name:latin'] : ['name:latin', 'name'];
+    // At home the local name is Cyrillic already; abroad it could be in any script.
+    const local = view.onlyCountry ? ['name', 'name:latin'] : ['name:latin', 'name'];
+    const keys = lang === 'mk' ? ['name:mk', ...local] : ['name:latin', 'name'];
     const name = ['coalesce', ...keys.map((key) => ['get', key])];
     const metres = ['concat', ['to-string', ['get', 'ele']], ` ${unit}`];
     map.setLayoutProperty('places-small', 'text-field', name);

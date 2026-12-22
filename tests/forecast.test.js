@@ -7,6 +7,7 @@ import {
   consensusAt,
   nowIndex,
   usableElevation,
+  fetchForecast,
 } from '../src/forecast.js';
 
 const times = ['2026-12-21T19:00', '2026-12-21T20:00', '2026-12-21T21:00'];
@@ -85,6 +86,12 @@ describe('nowIndex', () => {
   it('clamps to the first step when now is before the data', () => {
     const parsed = parseForecast(fixture());
     expect(nowIndex(parsed, new Date('2026-12-20T00:00:00Z'))).toBe(0);
+  });
+});
+
+describe('request limit', () => {
+  it('is reported as busy, not as a broken connection', async () => {
+    await expect(fetchForecast(41, 21, null, async () => ({ ok: false, status: 429 }))).rejects.toThrow('busy');
   });
 });
 

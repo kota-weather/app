@@ -33,7 +33,10 @@ export function toPlaces(features, onlyCountry = true) {
     const i = FIRST.indexOf(p.kind.toLowerCase().replace(/ /g, '_'));
     return i < 0 ? FIRST.length : i;
   };
-  return places.sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  if (onlyCountry) return places.sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  // Worldwide, streets and hamlets share famous names: home and big places first, then the service's order.
+  const big = (p) => (inCountry(p.lat, p.lon) || ['City', 'Province', 'State', 'Country'].includes(p.kind) ? 0 : 1);
+  return places.sort((a, b) => big(a) - big(b)).slice(0, 8);
 }
 
 export async function searchPlaces(query, onlyCountry = true, fetchImpl = fetch) {
@@ -44,5 +47,5 @@ export async function searchPlaces(query, onlyCountry = true, fetchImpl = fetch)
       return (await res.json()).features ?? [];
     }),
   );
-  return toPlaces(answers.flat(), onlyCountry);
+  return toPlaces((onlyCountry ? answers : answers.reverse()).flat(), onlyCountry);
 }

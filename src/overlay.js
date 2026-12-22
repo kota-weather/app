@@ -11,6 +11,9 @@ import { t, prefs } from './i18n.js';
 const FRESH_MS = 30 * 60 * 1000;
 // Further out than this, twelve columns are too few to mean anything.
 const MIN_ZOOM = 4;
+// Closer in, the models have no more detail to give, so the same grid keeps serving.
+const MAX_ZOOM = 7.5;
+const RETRY_MS = 61 * 1000;
 const LEGEND = { rain: [0.3, 1, 2.5, 5, 10], chance: [20, 40, 60, 80, 100], temp: [-10, 0, 10, 20, 30] };
 const SIZE = { rain: 200, chance: 200, temp: 440 };
 
@@ -25,12 +28,14 @@ export function createOverlay({ map, el, view, onProblem }) {
   let paintId = 0;
   let timer = 0;
   let labels = '';
+  let retry = 0;
 
+  const gridZoom = () => Math.min(MAX_ZOOM, map.getZoom());
   const box = () => {
     if (view.onlyCountry) return COUNTRY_BOX;
     const { lat, lng } = map.getCenter().wrap();
     const { clientWidth, clientHeight } = map.getContainer();
-    return boxAround(lat, lng, map.getZoom(), clientWidth, clientHeight);
+    return boxAround(lat, lng, gridZoom(), clientWidth, clientHeight);
   };
 
   // Still the right place, the right detail and recent enough?
@@ -41,7 +46,7 @@ export function createOverlay({ map, el, view, onProblem }) {
     const { lat, lng } = map.getCenter().wrap();
     const u = (lng - b.west) / (b.east - b.west);
     const v = (mercY(lat) - mercY(b.north)) / (mercY(b.south) - mercY(b.north));
-    return u > 0.25 && u < 0.75 && v > 0.25 && v < 0.75 && Math.abs(map.getZoom() - field.zoom) < 1.2;
+    return u > 0.25 && u < 0.75 && v > 0.25 && v < 0.75 && Math.abs(gridZoom() - field.zoom) < 1.2;
   }
 
   async function load() {
@@ -58,15 +63,19 @@ export function createOverlay({ map, el, view, onProblem }) {
     try {
       const area = box();
       const res = await fetch(fieldUrl(area));
+      if (res.status === 429) throw new Error('busy');
       if (!res.ok) throw new Error(`Forecast service answered ${res.status}`);
       const next = parseField(await res.json(), area);
       if (id !== loadId) return false;
-      field = Object.assign(next, { loadedAt: Date.now(), onlyCountry: view.onlyCountry, zoom: map.getZoom(), heights: null });
+      field = Object.assign(next, { loadedAt: Date.now(), onlyCountry: view.onlyCountry, zoom: gridZoom(), heights: null });
       return true;
-    } catch {
+    } catch (err) {
       if (id === loadId) {
-        status(t('mapFailed'));
-        onProblem(t('mapFailed'));
+        const busy = err.message === 'busy';
+        status('–');
+        onProblem(t(busy ? 'mapBusy' : 'mapFailed'));
+        clearTimeout(retry);
+        if (busy) retry = setTimeout(async () => mode && (await load()) && draw(), RETRY_MS);
       }
       return false;
     } finally {
@@ -125,7 +134,7 @@ export function createOverlay({ map, el, view, onProblem }) {
       if (geometry.type !== 'Point') continue;
       const [lon, lat] = geometry.coordinates;
       const latin = p['name:latin'] ?? p.name;
-      add(`${lat.toFixed(1)}|${lon.toFixed(1)}`, prefs.lang === 'mk' ? p['name:mk'] ?? p.name : latin, lat, lon, p.rank ?? 20);
+      add(`${lat.toFixed(1)}|${lon.toFixed(1)}`, prefs.lang === 'mk' ? p['name:mk'] ?? (view.onlyCountry ? p.name : latin) : latin, lat, lon, p.rank ?? 20);
     }
     if (view.onlyCountry && map.getZoom() < 8.5) {
       const near = (lat, lon) => [...found.values()].some((f) => Math.abs(f.lat - lat) < 0.08 && Math.abs(f.lon - lon) < 0.08);
@@ -145,7 +154,7 @@ export function createOverlay({ map, el, view, onProblem }) {
         let value = sampleAt(field, field[mode][hour], lat, lon);
         if (value === null) continue;
         if (mode === 'temp') value -= LAPSE * heightAt(lat, lon);
-        const text = mode === 'temp' ? temp(value) : mode === 'chance' ? `${num(value)}%` : `${num(value, 1)} ${t('mm')}`;
+        const text = mode === 'temp' ? temp(value) : mode === 'chance' ? `${num(value)}%` : `${num(value, value < 0.05 ? 0 : 1)} ${t('mm')}`;
         features.push({ type: 'Feature', properties: { name, text, rank }, geometry: { type: 'Point', coordinates: [lon, lat] } });
       }
     }

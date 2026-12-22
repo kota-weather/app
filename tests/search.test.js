@@ -17,6 +17,12 @@ describe('search', () => {
     expect(new URL(searchUrls('Tokyo', false)[0]).searchParams.has('bbox')).toBe(false);
     const [p] = toPlaces([feature('Tokyo', 'city', 139.7, 35.7, { country: 'Japan' })], false);
     expect(p).toMatchObject({ name: 'Tokyo', area: 'Japan' });
+    const order = toPlaces([feature('Tokyo', 'province', 139.7, 35.7), feature('Tokyo', 'village', 143, -6)], false);
+    expect(order.map((x) => x.kind)).toEqual(['Province', 'Village']);
+  });
+  it('puts home before a street abroad with the same name', () => {
+    const list = [feature('Skopje', 'residential', 9, 50), feature('Skopje', 'city', 21.43, 41.99)];
+    expect(toPlaces(list, false)[0].kind).toBe('City');
   });
   it('keeps places inside the country, once each, settlements and peaks first', () => {
     const places = toPlaces([
