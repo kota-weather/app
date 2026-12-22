@@ -17,7 +17,7 @@ export const HOURS_SHOWN = 48;
 const skyWord = (kind) => t(kind === 'rain' ? 'skyRain' : kind === 'snow' ? 'skySnow' : kind);
 const direction = (degrees) => t('directions').split(',')[compass(degrees)];
 const closeButton = () => `<button class="close" type="button" aria-label="${t('close')}">${glyph('close')}</button>`;
-export const saveLabel = (saved) => `${glyph('star')}${t(saved ? 'saved' : 'save')}`;
+export const saveLabel = (saved, kept = true) => `${glyph('star')}${t(saved ? (kept ? 'saved' : 'savedNow') : 'save')}`;
 
 export const SPOT_TABS = ['now', 'hours', 'week', 'models'];
 const TAB_TEXT = { now: 'tabNow', hours: 'tabHours', week: 'tabWeek', models: 'tabModels' };
@@ -28,13 +28,13 @@ export function spotTitle({ name, mine, near }) {
   return (name && inScript(name, prefs.lang)) ?? (near ? (near.at ? near.name : t('nearPlace', { place: near.name })) : t('spot'));
 }
 
-export function renderHead({ lat, lon, elevation, ...spot }, saved, tab) {
+export function renderHead({ lat, lon, elevation, ...spot }, saved, tab, kept) {
   const known = elevation !== null && elevation !== undefined;
   const title = spotTitle(spot);
   const under = known ? `${elevationLabel(elevation)}, ${coordLabel(lat, lon)}` : coordLabel(lat, lon);
   return (
     `<header class="where"><div class="place"><span class="elev">${escapeHtml(title)}</span><span class="coords">${escapeHtml(under)}</span></div>` +
-    (saved === null ? '' : `<button class="save" type="button" aria-pressed="${saved}">${saveLabel(saved)}</button>`) +
+    (saved === null ? '' : `<button class="save" type="button" aria-pressed="${saved}">${saveLabel(saved, kept)}</button>`) +
     closeButton() +
     `</header>` +
     `<nav class="seg" style="--at:${SPOT_TABS.indexOf(tab)}">` +

@@ -20,5 +20,11 @@ describe('savedSpots', () => {
     const s = savedSpots(blocked);
     s.toggle({ name: 'A', lat: 1, lon: 2 });
     expect(s.list()).toHaveLength(1);
+    expect(s.kept()).toBe(false);
+  });
+  it('takes only real spots from what is stored', () => {
+    const stored = (value) => savedSpots({ getItem: () => JSON.stringify(value), setItem() {} });
+    for (const wrong of [{}, 'x', 5, null]) expect(stored(wrong).has({ lat: 1, lon: 1 })).toBe(false);
+    expect(stored([null, { lat: '1', lon: 2 }, { lat: 95, lon: 2 }, { name: 'A', lat: 1, lon: 2, extra: 1 }]).list()).toEqual([{ name: 'A', lat: 1, lon: 2 }]);
   });
 });

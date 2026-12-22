@@ -31,7 +31,7 @@ const headEl = $('head');
 const sheet = createSheet($('sheet'), $('grab'), headEl);
 
 // localStorage throws on access when blocked, so fall back to nothing stored.
-let storage = { getItem: () => null, setItem: () => {} };
+let storage = { getItem: () => null, setItem: () => { throw new Error('No storage'); } };
 try {
   storage = window.localStorage;
 } catch {
@@ -135,7 +135,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
 }
 
 function drawHead() {
-  headEl.innerHTML = renderHead({ ...pick, elevation: pick.elevation ?? parsed?.elevation ?? null }, parsed ? spots.has(pick) : null, tab);
+  headEl.innerHTML = renderHead({ ...pick, elevation: pick.elevation ?? parsed?.elevation ?? null }, parsed ? spots.has(pick) : null, tab, spots.kept());
 }
 
 // Extra: without an answer the title stays "Selected location".
@@ -237,7 +237,8 @@ headEl.addEventListener('click', (e) => {
     spots.toggle({ name: spotTitle(pick), lat: pick.lat, lon: pick.lon });
     const saved = spots.has(pick);
     button.setAttribute('aria-pressed', String(saved));
-    button.innerHTML = saveLabel(saved);
+    button.innerHTML = saveLabel(saved, spots.kept());
+    if (saved && !spots.kept()) showHint(t('notKept'), 6000);
     return;
   }
   goToTab(button.dataset.tab);
