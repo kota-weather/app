@@ -113,6 +113,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #field [aria-pressed='true'] .go, #field [aria-pressed='false'] .stop { display: none; }
 #field[aria-busy] [data-part='play'] { animation: wait 900ms ease-in-out infinite alternate; }
 @keyframes wait { to { opacity: .45; } }
+#field :disabled { opacity: .45; cursor: default; }
 .when { grid-column: 2; grid-row: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; line-height: 18px; color: var(--muted); }
 .when b { flex: none; max-width: 100%; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .when span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; }

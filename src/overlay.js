@@ -42,6 +42,8 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
   const ctx = canvas.getContext('2d');
   let mode = null;
   let field = null;
+  // The moment that was shown before the grid was let go, for the next layer to start from.
+  let shown = null;
   let loadId = 0;
   let paintId = 0;
   let timer = 0;
@@ -50,15 +52,27 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
   const status = (text) => ($('time').textContent = text);
   const area = () => areaOf(map, view.onlyCountry);
 
+  // Lets go of a grid that does not belong to what is chosen now, with everything drawn from it.
+  function drop() {
+    if (field) {
+      shown = field.times[0] + Number(slider.value) * 3600000;
+      map.setPaintProperty('field', 'raster-opacity', 0);
+    }
+    field = null;
+    paintId++;
+    status('');
+    $('note').textContent = '';
+    slider.disabled = $('play').disabled = true;
+    onDraw(false);
+  }
+
   async function load() {
     const id = ++loadId;
     const kept = store.get(mode, area());
     if (kept) return adopt(kept);
     if (tooFar(map, view.onlyCountry)) {
-      field = null;
-      map.setPaintProperty('field', 'raster-opacity', 0);
+      drop();
       status(t('zoomIn'));
-      $('note').textContent = '';
       return false;
     }
     status(t('mapLoading'));
@@ -83,12 +97,14 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
 
   // Another layer keeps the hour that was shown.
   function adopt(next) {
-    if (field && field !== next) {
-      const shown = field.times[0] + Number(slider.value) * 3600000;
-      slider.value = Math.max(0, (shown - next.times[0]) / 3600000);
-    } else if (!field) slider.value = hourAt(next, Date.now());
+    if (field && field !== next) shown = field.times[0] + Number(slider.value) * 3600000;
+    const from = field === next ? null : shown;
     slider.max = next.times.length - 1;
+    if (from !== null) slider.value = Math.max(0, (from - next.times[0]) / 3600000);
+    else if (!field) slider.value = hourAt(next, Date.now());
     field = next;
+    shown = null;
+    slider.disabled = $('play').disabled = false;
     return true;
   }
 
@@ -178,6 +194,7 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
   }
 
   async function setMode(next) {
+    const changed = next !== mode;
     mode = next;
     pause();
     clearTimeout(retry);
@@ -186,12 +203,12 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
     document.body.classList.toggle('layered', Boolean(mode));
     if (!mode) {
       loadId++;
-      paintId++;
-      field = null;
-      map.setPaintProperty('field', 'raster-opacity', 0);
-      onDraw(false);
+      drop();
+      shown = null;
       return;
     }
+    // One layer's numbers are never shown on another layer's scale.
+    if (changed) drop();
     legend();
     if (await load()) await draw();
   }
