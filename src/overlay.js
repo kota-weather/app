@@ -11,7 +11,7 @@ const MIN_ZOOM = 4;
 // Closer in, the models have no more detail to give, so the same grid keeps serving.
 const MAX_ZOOM = 7.5;
 const RETRY_MS = 61 * 1000;
-const LEGEND = { rain: [0.3, 1, 2.5, 5, 10], chance: [20, 40, 60, 80, 100], temp: [-10, 0, 10, 20, 30] };
+const LEGEND = { rain: [0.3, 1, 2.5, 10], chance: [20, 40, 60, 80, 100], temp: [-10, 0, 10, 20, 30] };
 const LAYER_NAME = { rain: 'layerRain', chance: 'layerChance', temp: 'layerTemp' };
 const LAYER_NOTE = { rain: 'noteRain', chance: 'noteChance', temp: 'noteTemp' };
 

@@ -10,11 +10,11 @@ import { prefs } from './i18n.js';
 const TILE_LAYERS = ['places-large', 'places-small', 'peaks'];
 const VILLAGES_FROM = 9;
 // Below these a value says "nothing", and nothing is best shown by an empty space.
-const LEAST = { rain: 0.1, chance: 5 };
+const least = (measure) => ({ rain: prefs.rain === 'in' ? 0.2 : 0.1, chance: 5 })[measure] ?? -Infinity;
 const WRITE = { rain: rainWithUnit, chance: (v) => `${num(v)}%`, temp, wind: windWithUnit };
 
 export function valueText(measure, value) {
-  if (value === null || value < (LEAST[measure] ?? -Infinity)) return '';
+  if (value === null || value < least(measure)) return '';
   return WRITE[measure](value);
 }
 

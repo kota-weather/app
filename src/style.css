@@ -247,8 +247,8 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 
 .week { list-style: none; margin: 0; padding: 0; }
 .week li + li { border-top: 1px solid var(--shade); }
-.day { display: grid; grid-template-columns: 76px 28px 36px 34px 1fr 34px; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 0; border: 0; background: none; text-align: left; font-variant-numeric: tabular-nums; cursor: pointer; }
-.dn { font-weight: 700; }
+.day { display: grid; grid-template-columns: 78px 28px 36px 34px 1fr 34px; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 0; border: 0; background: none; text-align: left; font-variant-numeric: tabular-nums; cursor: pointer; }
+.dn { font-size: 15px; font-weight: 700; }
 .day .pop { all: unset; font-size: 13px; color: #1c5cab; }
 .day .lo { color: var(--muted); text-align: right; }
 .day .hi { font-weight: 700; }
@@ -304,12 +304,16 @@ thead th { font-size: 11px; font-weight: 400; color: var(--muted); }
 }
 /* Small screens */
 @media (max-width: 340px), (orientation: landscape) and (max-width: 700px) {
-  .day { grid-template-columns: 74px 28px 32px 26px 1fr 28px; gap: 4px; }
+  .day { grid-template-columns: 76px 26px 32px 30px 1fr 30px; gap: 4px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   #map .maplibregl-ctrl-top-right { top: var(--top); right: calc(var(--right) + 56px); }
   #notes { right: calc(var(--right) + 116px); }
   #summary { margin-top: 0; font-size: 16px; }
+}
+/* On the shortest phones an open panel leaves no room for both the compass and the timeline. */
+@media (max-width: 719px) and (max-height: 640px) and (orientation: portrait) {
+  .layered:is([data-panel='peek'], [data-panel='half'], [data-panel='full']) .maplibregl-ctrl-top-right { opacity: 0; visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

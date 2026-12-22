@@ -15,6 +15,12 @@ describe('value under a name', () => {
     expect(valueText('chance', 40)).toBe('40%');
     expect(valueText('temp', null)).toBe('');
   });
+  it('writes no rain that would round to zero inches', () => {
+    setPrefs({ rain: 'in' });
+    expect(valueText('rain', 0.1)).toBe('');
+    expect(valueText('rain', 0.3)).toBe('0.01 in');
+    setPrefs({ rain: 'mm' });
+  });
   it('does write zero degrees and calm wind, which mean something', () => {
     expect(valueText('temp', 0)).toBe('0°');
     expect(valueText('wind', 0)).toBe('0 km/h');
