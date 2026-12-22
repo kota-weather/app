@@ -21,15 +21,20 @@ export function findWarnings(parsed, start) {
     add(id, peak * sign >= severe * sign ? 3 : 2, series.map(([i]) => i), peak);
   };
 
-  // Thunder and ice depend on how many models forecast them at all.
+  // Thunder and ice depend on what share of the models forecast them: 2 in 5 is possible, 3 in 5 likely.
   const codes = (id, match) => {
     let most = 0;
+    let top = 0;
     const hit = hours.filter((i) => {
-      const n = codesAt(parsed, i).filter(match).length;
+      const all = codesAt(parsed, i);
+      const n = all.filter(match).length;
+      const share = n / Math.max(all.length, 1);
+      if (n < 2 || share < 0.4) return false;
       most = Math.max(most, n);
-      return n >= 2;
+      top = Math.max(top, share);
+      return true;
     });
-    if (hit.length) add(id, most >= 3 ? 3 : 2, hit, most);
+    if (hit.length) add(id, top >= 0.6 ? 3 : 2, hit, most);
   };
 
   // Totals over the worst 24 hours in the window.

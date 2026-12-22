@@ -1,9 +1,16 @@
+// Separate models with worldwide data. The Dutch, Danish and Norwegian feeds are left out on purpose:
+// outside their own region they return ECMWF's numbers, which would count one model several times.
 export const MODELS = [
   'ecmwf_ifs025',
+  'ecmwf_aifs025_single',
   'gfs_seamless',
+  'ncep_aigfs025',
   'icon_seamless',
   'meteofrance_seamless',
+  'ukmo_seamless',
   'gem_seamless',
+  'jma_seamless',
+  'cma_grapes_global',
 ];
 
 const HOURLY = [
@@ -84,12 +91,13 @@ export function consensusAt(parsed, variable, index, scope = 'hourly') {
   };
 }
 
-// Five steps, by how many models stray: none, one, two, three, four.
+// Five steps by the share of models that agree: all, 4 in 5, 3 in 5, 2 in 5, fewer.
 export function agreement(variable, values) {
   const total = values.length;
   const med = median(values);
   const agree = values.filter((v) => Math.abs(v - med) <= TOLERANCE[variable]).length;
-  const level = total < 2 ? 'unknown' : ['green', 'lime', 'yellow', 'orange', 'red'][Math.min(total - agree, 4)];
+  const share = agree / total;
+  const level = total < 2 ? 'unknown' : share === 1 ? 'green' : share >= 0.8 ? 'lime' : share >= 0.6 ? 'yellow' : share >= 0.4 ? 'orange' : 'red';
   return { agree, total, level };
 }
 
@@ -106,8 +114,8 @@ export async function fetchForecast(lat, lon, elevation, fetchImpl = fetch) {
   return parseForecast(await res.json());
 }
 
-// Terrain queries return 0 (or null) until elevation tiles load. North Macedonia's lowest point is
-// about 50 m, so anything under 30 m is treated as "unknown" and the weather service supplies it instead.
+// Terrain queries return 0 (or null) until elevation tiles load, so anything under 30 m is treated
+// as "unknown" and the weather service supplies the height instead.
 export function usableElevation(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 30 ? value : null;
 }

@@ -2,10 +2,15 @@ import { prefs, t } from './i18n.js';
 
 export const MODEL_LABEL = {
   ecmwf_ifs025: 'ECMWF',
+  ecmwf_aifs025_single: 'ECMWF AI',
   gfs_seamless: 'GFS',
+  ncep_aigfs025: 'GFS AI',
   icon_seamless: 'ICON',
   meteofrance_seamless: 'Météo-France',
+  ukmo_seamless: 'UK Met Office',
   gem_seamless: 'GEM',
+  jma_seamless: 'JMA',
+  cma_grapes_global: 'CMA',
   best_match: 'Best match',
 };
 
@@ -38,8 +43,8 @@ export function elevationLabel(m) {
 }
 
 export function coordLabel(lat, lon) {
-  const [n, e] = prefs.lang === 'mk' ? ['С', 'И'] : ['N', 'E'];
-  return `${lat.toFixed(3)}°${n}, ${lon.toFixed(3)}°${e}`;
+  const [n, s, e, w] = prefs.lang === 'mk' ? ['С', 'Ј', 'И', 'З'] : ['N', 'S', 'E', 'W'];
+  return `${Math.abs(lat).toFixed(3)}°${lat < 0 ? s : n}, ${Math.abs(lon).toFixed(3)}°${lon < 0 ? w : e}`;
 }
 
 export function dayName(dateStr, index) {

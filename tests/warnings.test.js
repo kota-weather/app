@@ -18,10 +18,10 @@ describe('findWarnings', () => {
   it('is empty in calm weather', () => {
     expect(ids(parsed())).toEqual([]);
   });
-  it('calls thunder possible with two models and likely with three', () => {
-    expect(ids(parsed({ weather_code: (k, i) => (k < 2 && i === 5 ? 95 : null) }))).toEqual(['thunder:2']);
-    expect(ids(parsed({ weather_code: (k, i) => (k < 3 && i === 5 ? 95 : null) }))).toEqual(['thunder:3']);
-    expect(ids(parsed({ weather_code: (k, i) => (k < 1 && i === 5 ? 95 : null) }))).toEqual([]);
+  it('calls thunder possible when 2 in 5 models have it and likely from 3 in 5', () => {
+    expect(ids(parsed({ weather_code: (k, i) => (k < 4 && i === 5 ? 95 : null) }))).toEqual(['thunder:2']);
+    expect(ids(parsed({ weather_code: (k, i) => (k < 6 && i === 5 ? 95 : null) }))).toEqual(['thunder:3']);
+    expect(ids(parsed({ weather_code: (k, i) => (k < 3 && i === 5 ? 95 : null) }))).toEqual([]);
   });
   it('reports strong gusts with the hours they span', () => {
     const [w] = findWarnings(parsed({ wind_gusts_10m: (_, i) => (i >= 6 && i <= 9 ? 95 : null) }), 0);
