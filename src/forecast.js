@@ -56,8 +56,6 @@ function collect(block, names) {
       const arr = block?.[`${v}_${m}`];
       if (Array.isArray(arr)) out[v][m] = arr;
     }
-    // Single-model responses come back without a model suffix.
-    if (Object.keys(out[v]).length === 0 && Array.isArray(block?.[v])) out[v].best_match = block[v];
   }
   return out;
 }
