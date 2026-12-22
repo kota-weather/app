@@ -6,7 +6,7 @@ import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
 import { fetchForecast } from './forecast.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, hourSlice, hourReadout, skyWeather,
+  SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, hourSlice, hourReadout, skyWeather,
 } from './render.js';
 import { fetchRuns } from './runs.js';
 import { createOverlay } from './overlay.js';
@@ -18,8 +18,8 @@ import { roll, slideIn } from './motion.js';
 import { STEP } from './charts.js';
 import { searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
+import { findNear } from './places.js';
 import { inCountry } from './country.js';
-import { elevationLabel } from './format.js';
 import { t, prefs, setPrefs } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -105,9 +105,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
   if (direction && seg) {
     seg.style.setProperty('--at', SPOT_TABS.indexOf(tab));
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
-  } else {
-    headEl.innerHTML = renderHead({ ...pick, elevation: pick.elevation ?? parsed?.elevation ?? null }, parsed ? spots.has(pick) : null, tab);
-  }
+  } else drawHead();
   contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(t(failed)) : renderLoading();
   if (!parsed) return;
   if (tab === 'now') {
@@ -118,6 +116,17 @@ function draw({ fresh = false, direction = 0 } = {}) {
     drawRuns(false);
   }
   if (direction) slideIn(contentEl, direction);
+}
+
+function drawHead() {
+  headEl.innerHTML = renderHead({ ...pick, elevation: pick.elevation ?? parsed?.elevation ?? null }, parsed ? spots.has(pick) : null, tab);
+}
+
+// Extra: without an answer the title stays "Selected location".
+async function nameSpot(spot) {
+  if (spot.name || spot.mine) return;
+  spot.near = await findNear(spot, view.onlyCountry).catch(() => null);
+  if (spot === pick && !showSaved && sheet.getState() !== 'hidden') drawHead();
 }
 
 function drawRuns(fresh) {
@@ -137,6 +146,7 @@ async function loadFor(next) {
   contentEl.scrollTop = 0;
   if (sheet.getState() === 'hidden') sheet.setState(sheet.opening());
   draw();
+  nameSpot(next);
   try {
     if (navigator.onLine === false) throw new Error('offline');
     const answer = await fetchForecast(pick.lat, pick.lon, pick.elevation);
@@ -164,8 +174,7 @@ headEl.addEventListener('click', (e) => {
   if (!button) return;
   if (button.classList.contains('close')) return close();
   if (button.classList.contains('save')) {
-    const elevation = pick.elevation ?? parsed?.elevation;
-    spots.toggle({ name: pick.name ?? `${t('spotAt')} ${elevationLabel(elevation)}`, lat: pick.lat, lon: pick.lon });
+    spots.toggle({ name: spotTitle(pick), lat: pick.lat, lon: pick.lon });
     const saved = spots.has(pick);
     button.setAttribute('aria-pressed', String(saved));
     button.textContent = saved ? `★ ${t('saved')}` : `☆ ${t('save')}`;
@@ -432,6 +441,7 @@ $('settings').addEventListener('click', (e) => {
     // Not remembered, still applied.
   }
   applyPrefs();
+  if (pref === 'lang' && pick) nameSpot(pick);
   if (pref === 'label' || !overlay.getMode()) {
     labels.draw().then((written) => pref === 'label' && value === 'rain' && written === 0 && showHint(t('labelDry'), 4000));
   }

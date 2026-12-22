@@ -19,7 +19,7 @@ npm run build    # production build in dist/
 - Country outline: OpenStreetMap contributors (ODbL).
 - Place search: [Photon](https://photon.komoot.io) over OpenStreetMap data. What you type in the search box is sent to it.
 - Warnings are worked out from the models. They are not official warnings.
-- The spot you tap is sent to Open-Meteo to get its forecast. The app has no server and keeps saved spots only on your device.
+- The spot you tap is sent to Open-Meteo to get its forecast and to Photon to find its name. The app has no server and keeps saved spots only on your device.
 - A planning aid, not a safety tool. Mountain weather can change fast.
 
 ## Guardrails against leaking private information

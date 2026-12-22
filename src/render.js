@@ -20,11 +20,15 @@ export const SPOT_TABS = ['now', 'hours', 'week', 'models'];
 const TAB_TEXT = { now: 'tabNow', hours: 'tabHours', week: 'tabWeek', models: 'tabModels' };
 
 // The fixed top of the panel: which spot this is, and its four views.
-export function renderHead({ lat, lon, elevation, name, mine }, saved, tab) {
-  const label = mine ? t('locate') : name;
+export function spotTitle({ name, mine, near }) {
+  if (mine) return t('locate');
+  return name ?? (near ? (near.at ? near.name : t('nearPlace', { place: near.name })) : t('spot'));
+}
+
+export function renderHead({ lat, lon, elevation, ...spot }, saved, tab) {
   const known = elevation !== null && elevation !== undefined;
-  const title = label ?? (known ? elevationLabel(elevation) : t('spot'));
-  const under = label && known ? `${elevationLabel(elevation)}, ${coordLabel(lat, lon)}` : coordLabel(lat, lon);
+  const title = spotTitle(spot);
+  const under = known ? `${elevationLabel(elevation)}, ${coordLabel(lat, lon)}` : coordLabel(lat, lon);
   return (
     `<header class="where"><div class="place"><span class="elev">${escapeHtml(title)}</span><span class="coords">${escapeHtml(under)}</span></div>` +
     (saved === null ? '' : `<button class="save" type="button" aria-pressed="${saved}">${saved ? `★ ${t('saved')}` : `☆ ${t('save')}`}</button>`) +
