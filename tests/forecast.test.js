@@ -120,7 +120,7 @@ describe('real moments', () => {
 
 describe('request limit', () => {
   it('is reported as busy, not as a broken connection', async () => {
-    await expect(fetchForecast(41, 21, null, async () => ({ ok: false, status: 429 }))).rejects.toThrow('busy');
+    await expect(fetchForecast(41, 21, null, { fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) }) })).rejects.toThrow('busy');
   });
 });
 

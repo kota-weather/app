@@ -50,7 +50,7 @@ describe('changing the layer', () => {
   it('lets go of the old numbers when the new ones do not arrive', async () => {
     const { overlay, parts, paint, images } = setup(async (measure) => {
       if (measure === 'chance') return grid(15);
-      throw new Error('busy');
+      throw Object.assign(new Error('busy'), { pause: { ms: 61000, limit: 'minute' } });
     });
     await overlay.setMode('chance');
     expect(overlay.getField()).not.toBeNull();

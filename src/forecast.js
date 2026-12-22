@@ -1,3 +1,4 @@
+import { ask } from './ask.js';
 import { wallTime } from './clock.js';
 
 // Separate models with worldwide data. The Dutch, Danish and Norwegian feeds are left out on purpose:
@@ -144,12 +145,7 @@ export function nowIndex(parsed, now = new Date()) {
 // Index of today at the place itself, or -1.
 export const todayIndex = (parsed, now = new Date()) => parsed.dailyTimes.indexOf(placeTime(parsed, now.getTime()).slice(0, 10));
 
-export async function fetchForecast(lat, lon, elevation, fetchImpl = fetch) {
-  const res = await fetchImpl(buildUrl(lat, lon, elevation));
-  if (res.status === 429) throw new Error('busy');
-  if (!res.ok) throw new Error(`Forecast service answered ${res.status}`);
-  return parseForecast(await res.json());
-}
+export const fetchForecast = async (lat, lon, elevation, options) => parseForecast(await ask(buildUrl(lat, lon, elevation), options));
 
 // Terrain queries return 0 (or null) until elevation tiles load, so anything under 30 m is treated
 // as "unknown" and the weather service supplies the height instead.

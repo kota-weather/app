@@ -1,4 +1,5 @@
 // Place search through Photon, a free search over OpenStreetMap data.
+import { ask } from './ask.js';
 import { BOUNDS } from './bounds.js';
 import { inCountry } from './country.js';
 import { prefs } from './i18n.js';
@@ -41,13 +42,9 @@ export function toPlaces(features, onlyCountry = true) {
   return places.sort((a, b) => big(a) - big(b)).slice(0, 8);
 }
 
-export async function searchPlaces(query, onlyCountry = true, fetchImpl = fetch) {
+export async function searchPlaces(query, onlyCountry = true, options) {
   const answers = await Promise.all(
-    searchUrls(query, onlyCountry).map(async (url) => {
-      const res = await fetchImpl(url);
-      if (!res.ok) throw new Error(`Search answered ${res.status}`);
-      return (await res.json()).features ?? [];
-    }),
+    searchUrls(query, onlyCountry).map(async (url) => (await ask(url, options)).features ?? []),
   );
   return toPlaces((onlyCountry ? answers : answers.reverse()).flat(), onlyCountry);
 }

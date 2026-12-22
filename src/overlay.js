@@ -4,14 +4,13 @@ import { WIDTH, groundUnder, heightFor } from './ground.js';
 import { corners } from './mapStyle.js';
 import { dayName, num, rainDigits, temp, toRain } from './format.js';
 import { calm } from './motion.js';
-import { t, prefs } from './i18n.js';
+import { busyText, t, prefs } from './i18n.js';
 import { wallTime, zoneName } from './clock.js';
 
 // Further out than this, twelve columns are too few to mean anything.
 const MIN_ZOOM = 4;
 // Closer in, the models have no more detail to give, so the same grid keeps serving.
 const MAX_ZOOM = 7.5;
-const RETRY_MS = 61 * 1000;
 const LEGEND = { rain: [0.3, 1, 2.5, 10], chance: [20, 40, 60, 80, 100], temp: [-10, 0, 10, 20, 30] };
 const LAYER_NAME = { rain: 'layerRain', chance: 'layerChance', temp: 'layerTemp' };
 const LAYER_NOTE = { rain: 'noteRain', chance: 'noteChance', temp: 'noteTemp' };
@@ -94,9 +93,9 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
       if (id === loadId) {
         const busy = err.message === 'busy';
         status('–');
-        onProblem(t(busy ? 'mapBusy' : 'mapFailed'));
+        onProblem(busy ? busyText('mapBusy', err) : t('mapFailed'));
         clearTimeout(retry);
-        if (busy) retry = setTimeout(async () => mode && (await load()) && draw(), RETRY_MS);
+        if (busy) retry = setTimeout(async () => mode && (await load()) && draw(), err.pause.ms + 1000);
       }
       return false;
     } finally {

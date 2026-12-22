@@ -40,8 +40,9 @@ export const STRINGS = {
     temperatureUnit: 'Temperature', windUnit: 'Wind speed', heightUnit: 'Elevation', rainUnit: 'Precipitation', snowUnit: 'Snow', pressureUnit: 'Air pressure', distanceUnit: 'Visibility', elevationUnknown: 'Elevation unknown',
     fetching: 'Loading the forecast from ten weather models', retry: 'Try again',
     offline: 'You are offline. Connect to the internet to get a forecast.',
-    busy: 'The free weather service allows only so many requests a minute. Try again in a minute.',
-    mapBusy: 'The free weather service needs a short break. The map loads again in a minute.',
+    busy: 'The free weather service has reached its limit of requests. {wait}', mapBusy: 'The free weather service has reached its limit of requests, so the map is not shown. {wait}',
+    wait_minute: 'Try again in a few minutes.', wait_hour: 'Try again in about an hour.', wait_day: 'Try again tomorrow.',
+    slow: 'The weather service did not answer in time. Try again.',
     clock: 'This forecast does not cover the present time. Load it again, and check the date and time of this device if it happens again.',
     failed: 'The forecast could not be loaded. Check your connection and try again.',
     feels: 'Feels like', acrossModels: 'across models', gusts: 'gusts', from: 'from',
@@ -98,8 +99,9 @@ export const STRINGS = {
     temperatureUnit: 'Температура', windUnit: 'Брзина на ветерот', heightUnit: 'Надморска височина', rainUnit: 'Врнежи', snowUnit: 'Снег', pressureUnit: 'Воздушен притисок', distanceUnit: 'Видливост', elevationUnknown: 'Непозната надморска височина',
     fetching: 'Се вчитува прогнозата од десет метеоролошки модели', retry: 'Обидете се повторно',
     offline: 'Немате интернет-врска. Поврзете се за да добиете прогноза.',
-    busy: 'Бесплатната метеоролошка услуга дозволува ограничен број барања во минута. Обидете се повторно за една минута.',
-    mapBusy: 'На бесплатната метеоролошка услуга ѝ треба кратка пауза. Картата повторно ќе се вчита за една минута.',
+    busy: 'Бесплатната метеоролошка услуга го достигна ограничувањето на бројот барања. {wait}', mapBusy: 'Бесплатната метеоролошка услуга го достигна ограничувањето на бројот барања, па картата не е прикажана. {wait}',
+    wait_minute: 'Обидете се повторно за неколку минути.', wait_hour: 'Обидете се повторно за околу еден час.', wait_day: 'Обидете се повторно утре.',
+    slow: 'Метеоролошката услуга не одговори навреме. Обидете се повторно.',
     clock: 'Оваа прогноза не го опфаќа сегашното време. Вчитајте ја повторно, а ако тоа се повтори, проверете ги датумот и часот на уредот.',
     failed: 'Прогнозата не можеше да се вчита. Проверете ја врската и обидете се повторно.',
     feels: 'Се чувствува како', acrossModels: 'меѓу моделите', gusts: 'удари', from: 'од',
@@ -130,6 +132,9 @@ export const STRINGS = {
     privacyNone: 'Апликацијата нема кориснички сметки, следење ниту сопствен сервер.',
   },
 };
+
+// `key` says what is missing; the error knows which limit was reached.
+export const busyText = (key, err) => t(key, { wait: t(`wait_${err.pause.limit}`) });
 
 export function t(key, values = {}) {
   return STRINGS[prefs.lang][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);

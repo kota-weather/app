@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { FRESH_MS, covers, createFieldStore } from '../src/fieldStore.js';
 import { COLS, ROWS, COUNTRY_BOX, boxAround } from '../src/field.js';
 import { MODELS } from '../src/forecast.js';
@@ -30,10 +30,24 @@ describe('grid store', () => {
     expect(covers(world, { onlyCountry: false, lat: 35, lon: 139, zoom: 6.5 }, 1)).toBe(true);
     expect(covers(world, { onlyCountry: false, lat: 35, lon: 100, zoom: 6.5 }, 1)).toBe(false);
   });
-  it('says when the free limit is reached and can try again', async () => {
-    const store = createFieldStore(memory(), service(429));
-    await expect(store.load('rain', home)).rejects.toThrow('busy');
-    await expect(store.load('rain', home)).rejects.toThrow('busy');
+  it('leaves the service alone after a refusal, and longer after each one', async () => {
+    vi.useFakeTimers();
+    const fetch = service(429);
+    const store = createFieldStore(memory(), fetch);
+    const refused = () => expect(store.load('rain', home)).rejects.toThrow('busy');
+    await refused();
+    await refused();
+    expect(fetch.calls).toHaveLength(1);
+    vi.advanceTimersByTime(61000);
+    await refused();
+    expect(fetch.calls).toHaveLength(2);
+    vi.advanceTimersByTime(61000);
+    await refused();
+    expect(fetch.calls).toHaveLength(2);
+    vi.advanceTimersByTime(61000);
+    await refused();
+    expect(fetch.calls).toHaveLength(3);
+    vi.useRealTimers();
   });
   it('ignores broken stored data', () => {
     expect(createFieldStore(memory({ 'grid-3-rain': '{"values":[1]}' })).get('rain', home)).toBeNull();

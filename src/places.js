@@ -1,4 +1,5 @@
 // Names a spot that was only tapped: "Near Veles". Uses Photon, the same free service as the search.
+import { ask } from './ask.js';
 import { inCountry } from './country.js';
 import { prefs } from './i18n.js';
 import { inScript } from './latin.js';
@@ -35,11 +36,7 @@ export function namePlace(features, spot, onlyCountry) {
   return best ? { name: best.name, at: Boolean(here) } : null;
 }
 
-export async function findNear(spot, onlyCountry, fetchImpl = fetch) {
-  const answers = await Promise.all(nearUrls(spot.lat, spot.lon).map(async (url) => {
-    const res = await fetchImpl(url);
-    if (!res.ok) throw new Error(`Place names answered ${res.status}`);
-    return (await res.json()).features ?? [];
-  }));
+export async function findNear(spot, onlyCountry, options) {
+  const answers = await Promise.all(nearUrls(spot.lat, spot.lon).map(async (url) => (await ask(url, options)).features ?? []));
   return namePlace(answers.flat(), spot, onlyCountry);
 }

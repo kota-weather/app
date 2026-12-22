@@ -22,7 +22,7 @@ import { searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
 import { findNear } from './places.js';
 import { inCountry } from './country.js';
-import { t, prefs, setPrefs } from './i18n.js';
+import { busyText, t, prefs, setPrefs } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const hint = $('hint');
@@ -119,7 +119,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
     seg.style.setProperty('--at', SPOT_TABS.indexOf(tab));
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
   } else drawHead();
-  contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(t(failed)) : renderLoading();
+  contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(failed()) : renderLoading();
   drawnHour = parsed ? hourNow() : '';
   const current = parsed && nowIndex(parsed) >= 0;
   $('sheet').dataset.sky = current ? mood(parsed) : '';
@@ -169,6 +169,14 @@ document.addEventListener('visibilitychange', () => keepUp(true));
 window.addEventListener('pageshow', (e) => e.persisted && keepUp(true));
 setInterval(keepUp, 60 * 1000);
 
+// Only the latest spot matters, so asking for it calls off what is still on its way.
+let request = new AbortController();
+function newRequest() {
+  request.abort();
+  request = new AbortController();
+  return request.signal;
+}
+
 async function loadFor(next, { quiet = false } = {}) {
   if (quiet) return refresh(next);
   const id = ++requestId;
@@ -184,7 +192,7 @@ async function loadFor(next, { quiet = false } = {}) {
   nameSpot(next);
   try {
     if (navigator.onLine === false) throw new Error('offline');
-    const answer = await fetchForecast(pick.lat, pick.lon, pick.elevation);
+    const answer = await fetchForecast(pick.lat, pick.lon, pick.elevation, { signal: newRequest() });
     if (id !== requestId) return;
     parsed = answer;
     loading = false;
@@ -193,7 +201,7 @@ async function loadFor(next, { quiet = false } = {}) {
   } catch (err) {
     if (id !== requestId) return;
     loading = false;
-    failed = ['offline', 'busy'].includes(err.message) ? err.message : 'failed';
+    failed = () => err.pause ? busyText('busy', err) : t(['offline', 'slow'].includes(err.message) ? err.message : 'failed');
     draw();
     return;
   }
@@ -202,7 +210,7 @@ async function loadFor(next, { quiet = false } = {}) {
 
 // Extra: the forecast is complete without it, so a failure here stays silent.
 async function loadRuns(next, id) {
-  const totals = await fetchRuns(next.lat, next.lon).catch(() => null);
+  const totals = await fetchRuns(next.lat, next.lon, { signal: request.signal }).catch(() => null);
   if (id !== requestId || !totals) return;
   runs = totals;
   drawRuns(true);
@@ -212,7 +220,7 @@ async function loadRuns(next, id) {
 async function refresh(spot) {
   const id = ++requestId;
   loading = true;
-  const answer = await fetchForecast(spot.lat, spot.lon, spot.elevation).catch(() => null);
+  const answer = await fetchForecast(spot.lat, spot.lon, spot.elevation, { signal: newRequest() }).catch(() => null);
   if (id !== requestId) return;
   loading = false;
   loadedAt = Date.now();
@@ -334,7 +342,7 @@ const overlay = createOverlay({
     $('layer-note').hidden = !overlay.explain();
   },
 });
-const labels = createLabels({ map, view, store, overlay, onProblem: (busy) => problem(t(busy ? 'mapBusy' : 'mapFailed')) });
+const labels = createLabels({ map, view, store, overlay, onProblem: (err) => problem(err.pause ? busyText('mapBusy', err) : t('mapFailed')) });
 $('field').querySelector('[data-part="off"]').addEventListener('click', () => setLayer(null));
 
 // The line above the country, written from the same grid as the layer that is on.

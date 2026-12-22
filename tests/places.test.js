@@ -24,7 +24,7 @@ describe('naming a tapped spot', () => {
   });
   it('asks for towns and for small places separately', async () => {
     const urls = [];
-    await findNear({ lat: 41.7, lon: 21.7 }, true, async (url) => (urls.push(url), { ok: true, json: async () => ({ features: [] }) }));
+    await findNear({ lat: 41.7, lon: 21.7 }, true, { fetchImpl: async (url) => (urls.push(url), { ok: true, json: async () => ({ features: [] }) }) });
     expect(urls).toEqual(nearUrls(41.7, 21.7));
     expect(new URL(urls[0]).searchParams.getAll('osm_tag')).toEqual(['place:city', 'place:town']);
   });

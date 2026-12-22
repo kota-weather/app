@@ -2,6 +2,7 @@
 //
 // How the service counts: variables x models / 10, at least 1, for every grid point. One measure from
 // all ten models is therefore exactly 1 call per point, and asking per measure never wastes any.
+import { ask } from './ask.js';
 import { COUNTRY_BOX, fieldUrl, mercY, parseField } from './field.js';
 
 // The models themselves renew every 1 to 12 hours, so an hour-old grid is still current.
@@ -18,9 +19,13 @@ export function covers(field, area, now = Date.now()) {
   return u > 0.25 && u < 0.75 && v > 0.25 && v < 0.75 && Math.abs(area.zoom - field.zoom) < 1.2;
 }
 
-export function createFieldStore(storage, fetchImpl = (...a) => fetch(...a)) {
+export function createFieldStore(storage, fetchImpl) {
   const fields = {};
   const pending = {};
+  // After a refusal nothing is asked until the pause is over, and the pause doubles while it keeps refusing.
+  let resting = { until: 0, limit: 'minute' };
+  let refusals = 0;
+  const refused = () => Object.assign(new Error('busy'), { pause: { ms: resting.until - Date.now(), limit: resting.limit } });
 
   // Country grids also survive a restart; world grids belong to one place and are not worth keeping.
   function remembered(measure) {
@@ -41,13 +46,18 @@ export function createFieldStore(storage, fetchImpl = (...a) => fetch(...a)) {
   async function load(measure, area) {
     const have = get(measure, area);
     if (have) return have;
+    if (Date.now() < resting.until) throw refused();
     const key = `${measure}|${JSON.stringify(area.onlyCountry ? true : area.box)}`;
     pending[key] ??= (async () => {
       const box = area.onlyCountry ? COUNTRY_BOX : area.box;
-      const res = await fetchImpl(fieldUrl(box, measure));
-      if (res.status === 429) throw new Error('busy');
-      if (!res.ok) throw new Error(`Forecast service answered ${res.status}`);
-      const field = Object.assign(parseField(await res.json(), box, measure), {
+      const answers = await ask(fieldUrl(box, measure), { fetchImpl }).catch((err) => {
+        if (err.message !== 'busy') throw err;
+        const { ms, limit } = err.pause;
+        resting = { until: Date.now() + (limit === 'minute' ? Math.min(ms * 2 ** refusals++, 60 * 60 * 1000) : ms), limit };
+        throw refused();
+      });
+      refusals = 0;
+      const field = Object.assign(parseField(answers, box, measure), {
         loadedAt: Date.now(), onlyCountry: area.onlyCountry, zoom: area.zoom,
       });
       fields[measure] = field;

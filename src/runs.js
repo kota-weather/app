@@ -1,3 +1,5 @@
+import { ask } from './ask.js';
+
 // Weather centres run their model many times with slightly different starts. Counting how many of
 // those runs bring rain gives an honest chance of rain, instead of trusting one answer.
 const CENTRES = [
@@ -27,8 +29,4 @@ export function runTotals(json) {
     .sort((a, b) => a - b);
 }
 
-export async function fetchRuns(lat, lon, fetchImpl = fetch) {
-  const res = await fetchImpl(runsUrl(lat, lon));
-  if (!res.ok) throw new Error(`Ensemble service answered ${res.status}`);
-  return runTotals(await res.json());
-}
+export const fetchRuns = async (lat, lon, options) => runTotals(await ask(runsUrl(lat, lon), options));

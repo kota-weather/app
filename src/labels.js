@@ -68,7 +68,7 @@ export function createLabels({ map, view, store, overlay, onProblem }) {
   let drawn = '';
   let turn = 0;
   let names = null;
-  let failedAt = 0;
+  let waitUntil = 0;
 
   // One spelling per town, also where the tiles write it another way.
   const ownTown = (lat, lon) => TOWNS.find((town) => Math.abs(town[2] - lat) < 0.03 && Math.abs(town[3] - lon) < 0.03);
@@ -144,13 +144,13 @@ export function createLabels({ map, view, store, overlay, onProblem }) {
       // The names never wait for the weather.
       const plain = places();
       show((view.onlyCountry ? plain : plain.filter((p) => p.foreign)).map((p) => feature(p, '', camera)), !view.onlyCountry);
-      // The layer reports its own loading; and a service that just refused is left alone for a minute.
-      if (!measure || measure === overlay.getMode() || Date.now() - failedAt < 60000) return null;
+      // The layer reports its own loading; and a service that just refused is left alone for a while.
+      if (!measure || measure === overlay.getMode() || Date.now() < waitUntil) return null;
       try {
         field = await store.load(measure, area);
       } catch (err) {
-        failedAt = Date.now();
-        onProblem(err.message === 'busy');
+        waitUntil = Date.now() + (err.pause?.ms ?? 60000);
+        onProblem(err);
         return null;
       }
     }
