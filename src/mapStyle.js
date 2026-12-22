@@ -53,6 +53,8 @@ export const contourTiles = (unit) => [
   demSource.contourProtocolUrl({ ...CONTOURS[unit], elevationKey: 'ele', levelKey: 'level', contourLayer: 'contours' }),
 ];
 
+const TERRAIN_CREDIT = 'Terrain: <a href="./licences.txt" target="_blank" rel="noopener">Mapzen, European Union (Copernicus EU-DEM), USGS, NOAA and others</a>';
+
 export function buildStyle() {
   demSource = new mlcontour.DemSource({
     url: DEM_URL,
@@ -91,7 +93,7 @@ export function buildStyle() {
         encoding: 'terrarium',
         tileSize: 256,
         maxzoom: 12,
-        attribution: 'Terrain: <a href="./licences.txt" target="_blank" rel="noopener">Mapzen, European Union (Copernicus EU-DEM), USGS, NOAA and others</a>',
+        attribution: TERRAIN_CREDIT,
       },
       'dem-terrain': {
         type: 'raster-dem',
@@ -99,6 +101,8 @@ export function buildStyle() {
         encoding: 'terrarium',
         tileSize: 256,
         maxzoom: 12,
+        // Said here as well: in the satellite view only the relief uses the heights.
+        attribution: TERRAIN_CREDIT,
       },
       satellite: {
         type: 'raster',

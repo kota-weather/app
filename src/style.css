@@ -116,8 +116,8 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #field :disabled { opacity: .45; cursor: default; }
 .when { grid-column: 2; grid-row: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; line-height: 18px; color: var(--muted); }
 .when b { flex: none; max-width: 100%; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.when span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; }
-.when a { flex: none; color: inherit; }
+.when span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#field .key a { flex: none; color: inherit; font-size: 11px; }
 .privacy { grid-column: 1 / -1; font-size: 13px; line-height: 1.45; }
 .privacy summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; }
 .privacy p { margin: 0 0 8px; color: var(--muted); }
