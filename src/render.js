@@ -317,7 +317,7 @@ function hoursTab(parsed) {
         return { i, text: shortDay(h.time.slice(0, 10), dayAt(parsed, h.time)), day: true };
       }
       // The hours next to midnight would run into the day name.
-      return i % 3 === 0 && clock !== '23' && clock !== '01' ? { i, text: clock } : null;
+      return i % 3 === 0 && clock !== '23' && clock !== '01' ? { i, text: escapeHtml(clock) } : null;
     })
     .filter(Boolean);
   const skies = hours
