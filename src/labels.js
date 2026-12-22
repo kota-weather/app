@@ -111,6 +111,13 @@ export function createLabels({ map, view, store, overlay, onProblem }) {
 
   let playing = false;
   map.on('idle', () => !playing && draw());
+  // The map is idle only after its slowest terrain tile, so do not wait for that: the names are enough.
+  let soon;
+  map.on('sourcedata', (e) => {
+    if (e.sourceId !== 'omt' || !e.isSourceLoaded || playing) return;
+    clearTimeout(soon);
+    soon = setTimeout(() => !playing && draw(), 300);
+  });
   return {
     draw(isPlaying) {
       if (isPlaying && !playing) names = null;

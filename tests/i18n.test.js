@@ -35,9 +35,10 @@ describe('units', () => {
   });
   it('converts height, rain, snow, pressure and distance', () => {
     const all = () => [elevationLabel(1000), rainWithUnit(25.4), snowWithUnit(2.54), pressureWithUnit(1013.25), distanceWithUnit(16093.44)];
-    expect(all()).toEqual(['1,000 m', '25.4 mm', '2.5 cm', '1013 hPa', '16.1 km']);
+    expect(all()).toEqual(['1000 m', '25.4 mm', '2.5 cm', '1013 hPa', '16.1 km']);
     setPrefs({ height: 'ft', rain: 'in', snow: 'in', pressure: 'inhg', distance: 'mi' });
-    expect(all()).toEqual(['3,281 ft', '1.00 in', '1.0 in', '29.92 inHg', '10.0 mi']);
+    expect(all()).toEqual(['3281 ft', '1.00 in', '1.0 in', '29.92 inHg', '10.0 mi']);
+    expect(elevationLabel(4000)).toBe('13\u202f123 ft');
     setPrefs({ pressure: 'mmhg' });
     expect(pressureWithUnit(1013.25)).toBe('760 mmHg');
     expect(rainWithUnit(null)).toBe('– in');

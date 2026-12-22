@@ -58,8 +58,12 @@ export function windWithUnit(v) {
   return `${wind(v)} ${t(prefs.wind)}`;
 }
 
+// A comma means thousands in English but decimals in Macedonian, so heights use neither:
+// four digits stand together, as on the map, and longer numbers get a thin space.
 export function elevationLabel(m) {
-  return missing(m) ? t('elevationUnknown') : `${Math.round(convert('height')(m)).toLocaleString(prefs.lang)} ${t(prefs.height)}`;
+  if (missing(m)) return t('elevationUnknown');
+  const whole = String(Math.round(convert('height')(m)));
+  return `${whole.length > 4 ? whole.replace(/(?=(\d{3})+$)/g, '\u202f') : whole} ${t(prefs.height)}`;
 }
 
 export function coordLabel(lat, lon) {

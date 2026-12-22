@@ -58,7 +58,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .pop > .layers { --n: 2; }
 .pop > .note { margin: -8px 0 8px; }
 /* Settings with two choices sit beside their name, longer ones below it. */
-#settings { grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; width: 300px; }
+#settings { grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; width: 300px; overflow-x: hidden; }
 #settings > * { grid-column: 1 / -1; }
 #settings > .short { grid-column: auto; margin: 0; }
 #settings > div:not(.short) { margin-bottom: 4px; }
