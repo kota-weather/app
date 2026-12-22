@@ -24,3 +24,14 @@ export function roll(el, from, to, write) {
   };
   step(start);
 }
+
+// The white marker of a choice slides from the option it was on to the one just chosen.
+export function glide(el, from) {
+  if (calm() || !el || !from.width) return;
+  const to = el.getBoundingClientRect();
+  if (!to.width || (Math.abs(to.left - from.left) < 1 && Math.abs(to.top - from.top) < 1)) return;
+  el.animate(
+    [{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` }, { transform: 'none' }],
+    { duration: 280, easing: EASE, pseudoElement: '::before' },
+  );
+}

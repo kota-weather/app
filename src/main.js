@@ -1,12 +1,11 @@
 import '@fontsource/commissioner/400.css';
-import '@fontsource/commissioner/600.css';
-import '@fontsource/commissioner/700.css';
+import '@fontsource/commissioner/500.css';
 import './style.css';
 import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
 import { fetchForecast } from './forecast.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, hourSlice, hourReadout, skyWeather,
+  SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns } from './runs.js';
 import { createOverlay } from './overlay.js';
@@ -17,7 +16,7 @@ import { groundUnder } from './ground.js';
 import { playOpening } from './opening.js';
 import { createMemory } from './remember.js';
 import { startSky } from './sky.js';
-import { roll, slideIn } from './motion.js';
+import { roll, slideIn, glide } from './motion.js';
 import { STEP } from './charts.js';
 import { searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
@@ -107,6 +106,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
   if (sheet.getState() === 'hidden') return;
   contentEl.classList.toggle('fresh', fresh);
   if (showSaved) {
+    $('sheet').dataset.sky = '';
     headEl.innerHTML = renderSavedHead();
     contentEl.innerHTML = renderSaved(spots.list());
     return;
@@ -119,6 +119,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
   } else drawHead();
   contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(t(failed)) : renderLoading();
+  $('sheet').dataset.sky = parsed ? mood(parsed) : '';
   if (!parsed) return;
   if (tab === 'now') {
     const canvas = contentEl.querySelector('.hero canvas');
@@ -190,7 +191,7 @@ headEl.addEventListener('click', (e) => {
     spots.toggle({ name: spotTitle(pick), lat: pick.lat, lon: pick.lon });
     const saved = spots.has(pick);
     button.setAttribute('aria-pressed', String(saved));
-    button.textContent = saved ? `★ ${t('saved')}` : `☆ ${t('save')}`;
+    button.innerHTML = saveLabel(saved);
     return;
   }
   goToTab(button.dataset.tab);
@@ -432,11 +433,13 @@ for (const [button, pop] of Object.entries(pops)) {
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closePops());
 
 function drawOptions() {
+  const before = [...$('options').querySelectorAll('[aria-pressed="true"]')].map((b) => [b, b.getBoundingClientRect()]);
   for (const b of $('options').querySelectorAll('button')) {
     const { pitch, layer, view: key, value } = b.dataset;
     const on = pitch ? Math.abs(map.getPitch() - Number(pitch)) < 6 : key ? view[key] === Boolean(value) : layer === (overlay.getMode() ?? '');
     b.setAttribute('aria-pressed', String(on));
   }
+  for (const [b, from] of before) glide(b.parentElement.querySelector('[aria-pressed="true"]'), from);
 }
 $('options').addEventListener('click', (e) => {
   const button = e.target.closest('button');
@@ -471,6 +474,7 @@ function applyPrefs() {
 $('settings').addEventListener('click', (e) => {
   const { pref, value } = e.target.closest('button')?.dataset ?? {};
   if (!pref) return;
+  const from = $('settings').querySelector(`[data-pref="${pref}"][aria-pressed="true"]`).getBoundingClientRect();
   setPrefs({ [pref]: value });
   try {
     storage.setItem('prefs', JSON.stringify(prefs));
@@ -478,6 +482,7 @@ $('settings').addEventListener('click', (e) => {
     // Not remembered, still applied.
   }
   applyPrefs();
+  glide($('settings').querySelector(`[data-pref="${pref}"][aria-pressed="true"]`), from);
   if (pref === 'lang' && pick) nameSpot(pick);
   if (pref === 'label' || !overlay.getMode()) {
     labels.draw().then((written) => pref === 'label' && value === 'rain' && written === 0 && showHint(t('labelDry'), 4000));

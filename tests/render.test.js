@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderRuns, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
+import { renderRuns, renderView, wetSpells, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
 import { parseForecast, MODELS } from '../src/forecast.js';
 
 const times = Array.from({ length: 72 }, (_, i) => `2026-12-${22 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`);
@@ -39,14 +39,22 @@ describe('moving sky', () => {
 });
 
 describe('ensemble runs', () => {
-  it('shows the chance as ten drops and in plain words', () => {
+  it('shows the chance as a number and in plain words', () => {
     const html = renderRuns([0, 0.1, 2, 9]);
     expect(html).toContain('50%');
     expect(html).toContain('About 5 in 10 forecasts');
-    expect(html.match(/<i /g)).toHaveLength(10);
-    expect(html.match(/class="on"/g)).toHaveLength(5);
     expect(renderRuns([0, 0, 0])).toContain('Hardly any');
     expect(renderRuns([])).toBe('');
+  });
+});
+
+describe('wet spells', () => {
+  it('joins wet hours over a short pause and adds up their rain', () => {
+    const spells = wetSpells([null, 0.5, 0, 0, 1, 0, 0, 0, 0.2, 0.02]);
+    expect(spells.map(({ from, to }) => [from, to])).toEqual([[1, 4], [8, 8]]);
+    expect(spells[0].total).toBeCloseTo(1.5);
+    expect(spells[0].peak).toBe(1);
+    expect(wetSpells([0, null, 0.04])).toEqual([]);
   });
 });
 
