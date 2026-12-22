@@ -1,5 +1,5 @@
 // Layers that draw the "whiteboard" map and would cover or clutter the satellite image.
-const DRAWN = ['hillshade', 'water', 'waterway', 'roads', 'contour-minor', 'contour-major', 'contour-labels'];
+const DRAWN = ['heights', 'hillshade', 'water', 'waterway', 'roads', 'contour-minor', 'contour-major', 'contour-labels'];
 
 export function viewVisibility({ satellite, onlyCountry }) {
   const show = (on) => (on ? 'visible' : 'none');

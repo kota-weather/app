@@ -15,12 +15,15 @@ export const PALETTE = {
   orange: '#E2622B',
 };
 
-// From far away true-scale mountains look flat, so they are drawn taller. The height shown for a
-// spot is always the real one: map.js divides this back out.
-export function reliefAt(zoom) {
-  // 8 times for the whole country, close to true up close.
-  return Math.min(8, Math.max(1.3, 8 / 2 ** ((zoom - 6.6) * 0.55)));
-}
+// Mountains are drawn this many times taller than they are, the same at every zoom, so they never
+// change while zooming. The height shown for a spot is always the real one: map.js divides this out.
+export const RELIEF = 2.5;
+
+// Soft height colours, metres to colour: green valleys, dry slopes, bare rock, snow.
+export const HEIGHT_COLOURS = [
+  [-50, '#c3dcc0'], [150, '#cbe0bf'], [500, '#dce7c3'], [900, '#ebe8c9'], [1300, '#e9dcbf'],
+  [1700, '#ddcdb8'], [2100, '#dcd6cf'], [2500, '#f3f2f0'], [3000, '#ffffff'],
+];
 
 export const corners = (b) => [[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south]];
 
@@ -103,12 +106,18 @@ export function buildStyle() {
       { id: 'paper', type: 'background', paint: { 'background-color': PALETTE.paper } },
       { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: 'none' } },
       {
+        id: 'heights',
+        type: 'color-relief',
+        source: 'dem-hillshade',
+        paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], ...HEIGHT_COLOURS.flat()] },
+      },
+      {
         id: 'hillshade',
         type: 'hillshade',
         source: 'dem-hillshade',
         paint: {
-          'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 6, 0.75, 11, 0.45],
-          'hillshade-shadow-color': '#71858E',
+          'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 11, 0.4],
+          'hillshade-shadow-color': '#5C6F66',
           'hillshade-highlight-color': '#FFFFFF',
           'hillshade-accent-color': PALETTE.shade,
         },
@@ -180,6 +189,14 @@ export function buildStyle() {
         },
         paint: { 'text-color': '#5E7078', 'text-halo-color': PALETTE.paper, 'text-halo-width': 1.5 },
       },
+      // Covers everything drawn outside the country, but not the names, so none is cut at the border.
+      { id: 'outside-mask', type: 'fill', source: 'outside-mask', paint: { 'fill-color': PALETTE.paper } },
+      {
+        id: 'country-outline',
+        type: 'line',
+        source: 'country-outline',
+        paint: { 'line-color': PALETTE.ink, 'line-width': 1.6 },
+      },
       {
         id: 'peaks',
         type: 'symbol',
@@ -227,14 +244,6 @@ export function buildStyle() {
         maxzoom: 8.5,
         layout: { 'text-field': ['get', 'en'], 'text-font': FONT, 'text-size': 12, 'text-padding': 4 },
         paint: { 'text-color': PALETTE.ink, 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
-      },
-      // Above the names, so it also covers names and lines outside the country.
-      { id: 'outside-mask', type: 'fill', source: 'outside-mask', paint: { 'fill-color': PALETTE.paper } },
-      {
-        id: 'country-outline',
-        type: 'line',
-        source: 'country-outline',
-        paint: { 'line-color': PALETTE.ink, 'line-width': 1.6 },
       },
       {
         id: 'field-values',
