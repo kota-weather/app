@@ -1,8 +1,8 @@
 // The rain and temperature map: a grid of real forecasts, blended between grid points.
-import { median } from './forecast.js';
+import { MODELS, median } from './forecast.js';
 
-// Five of the ten models, to stay well inside the free service's limits for a whole grid.
-export const FIELD_MODELS = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'ukmo_seamless', 'gem_seamless'];
+// What the maps can show, and the service's name for it.
+export const MEASURES = { rain: 'precipitation', chance: 'precipitation_probability', temp: 'temperature_2m', wind: 'wind_speed_10m' };
 export const COLS = 12;
 export const ROWS = 8;
 const HOURS = 48;
@@ -37,34 +37,34 @@ export function gridPoints(box) {
   return points;
 }
 
-export function fieldUrl(box) {
+export function fieldUrl(box, measure) {
   const points = gridPoints(box);
   const p = new URLSearchParams({
     latitude: points.map((x) => x.lat.toFixed(3)).join(','),
     longitude: points.map((x) => x.lon.toFixed(3)).join(','),
-    hourly: 'temperature_2m,precipitation,precipitation_probability',
-    models: FIELD_MODELS.join(','), forecast_hours: String(HOURS), timezone: 'GMT',
+    hourly: MEASURES[measure],
+    models: MODELS.join(','), forecast_hours: String(HOURS), timezone: 'GMT',
   });
   return `https://api.open-meteo.com/v1/forecast?${p}`;
 }
 
-// One array per hour and measure, holding the middle model at every grid point.
-export function parseField(answers, box) {
+// One array per hour, holding the median of the models at every grid point.
+export function parseField(answers, box, measure) {
   if (!Array.isArray(answers) || answers.length !== COLS * ROWS) throw new Error('Unexpected grid answer');
   const times = answers[0].hourly.time.map((t) => Date.parse(`${t}Z`));
-  const frames = (name, adjust = (v) => v) =>
-    times.map((_, h) => answers.map((a) => {
-      const v = median(FIELD_MODELS.map((m) => a.hourly[`${name}_${m}`]?.[h]));
-      return v === null ? null : adjust(v, a);
-    }));
+  const at = (a, m, h) => a.hourly[`${MEASURES[measure]}_${m}`]?.[h];
+  // Stored as if at sea level, so every pixel can be cooled to its own height.
+  const adjust = measure === 'temp' ? (v, a) => v + LAPSE * (a.elevation ?? 0) : (v) => v;
   return {
     box,
     times,
     ground: answers.map((a) => a.elevation ?? 0),
-    // Stored as if at sea level, so every pixel can be cooled to its own height.
-    temp: frames('temperature_2m', (v, a) => v + LAPSE * (a.elevation ?? 0)),
-    rain: frames('precipitation'),
-    chance: frames('precipitation_probability'),
+    values: times.map((_, h) => answers.map((a) => {
+      const v = median(MODELS.map((m) => at(a, m, h)));
+      return v === null ? null : adjust(v, a);
+    })),
+    // How many models really have data for each hour, because not all of them give everything.
+    models: times.map((_, h) => MODELS.filter((m) => answers.some((a) => typeof at(a, m, h) === 'number')).length),
   };
 }
 

@@ -1,15 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
-  COLS, ROWS, FIELD_MODELS, COUNTRY_BOX, LAPSE, boxAround, colour, fieldUrl, gridPoints, mercLat, mercY, paint, parseField, sample, sampleAt,
+  COLS, ROWS, COUNTRY_BOX, LAPSE, boxAround, colour, fieldUrl, gridPoints, mercLat, mercY, paint, parseField, sample, sampleAt,
 } from '../src/field.js';
+import { MODELS } from '../src/forecast.js';
 import { tilesFor } from '../src/heights.js';
 
 const answer = (temp, elevation) => ({
   elevation,
   hourly: {
     time: ['2026-12-22T12:00'],
-    ...Object.fromEntries(FIELD_MODELS.flatMap((m, i) => [
-      [`temperature_2m_${m}`, [temp + i - 2]], [`precipitation_${m}`, [i]], [`precipitation_probability_${m}`, [null]],
+    ...Object.fromEntries(MODELS.flatMap((m, i) => [
+      [`temperature_2m_${m}`, [temp + i - 4.5]], [`precipitation_${m}`, [i]], [`precipitation_probability_${m}`, [i < 3 ? 40 : null]],
     ])),
   },
 });
@@ -23,7 +24,7 @@ describe('grid', () => {
     expect(p[0].lon).toBeCloseTo(COUNTRY_BOX.west);
     expect(p.at(-1).lat).toBeCloseTo(COUNTRY_BOX.south);
     expect(p.at(-1).lon).toBeCloseTo(COUNTRY_BOX.east);
-    expect(new URL(fieldUrl(COUNTRY_BOX)).searchParams.get('latitude').split(',')).toHaveLength(COLS * ROWS);
+    expect(new URL(fieldUrl(COUNTRY_BOX, 'rain')).searchParams.get('latitude').split(',')).toHaveLength(COLS * ROWS);
   });
   it('converts latitude to map position and back', () => {
     expect(mercLat(mercY(41.6))).toBeCloseTo(41.6);
@@ -38,16 +39,27 @@ describe('grid', () => {
 });
 
 describe('field', () => {
-  const field = parseField(answers, COUNTRY_BOX);
-  it('takes the middle model and moves temperature to sea level', () => {
-    expect(field.rain[0][0]).toBe(2);
-    expect(field.temp[0][0]).toBeCloseTo(10 + 1000 * LAPSE);
-    expect(field.chance[0][0]).toBeNull();
+  const field = parseField(answers, COUNTRY_BOX, 'rain');
+  const warm = parseField(answers, COUNTRY_BOX, 'temp');
+  it('takes the median of ten models and moves temperature to sea level', () => {
+    expect(MODELS).toHaveLength(10);
+    expect(field.values[0][0]).toBe(4.5);
+    expect(warm.values[0][0]).toBeCloseTo(10 + 1000 * LAPSE);
     expect(field.times[0]).toBe(Date.UTC(2026, 11, 22, 12));
   });
+  it('counts the models that really have data', () => {
+    expect(field.models).toEqual([10]);
+    expect(parseField(answers, COUNTRY_BOX, 'chance').models).toEqual([3]);
+    expect(parseField(answers, COUNTRY_BOX, 'wind').models).toEqual([0]);
+  });
+  it('asks for one measure at a time, which costs one call per point', () => {
+    const p = new URL(fieldUrl(COUNTRY_BOX, 'temp')).searchParams;
+    const perPoint = (p.get('hourly').split(',').length * p.get('models').split(',').length) / 10;
+    expect(perPoint * COLS * ROWS).toBe(96);
+  });
   it('refuses an answer that does not match the grid', () => {
-    expect(() => parseField([], COUNTRY_BOX)).toThrow();
-    expect(() => parseField({ error: true }, COUNTRY_BOX)).toThrow();
+    expect(() => parseField([], COUNTRY_BOX, 'rain')).toThrow();
+    expect(() => parseField({ error: true }, COUNTRY_BOX, 'rain')).toThrow();
   });
   it('blends between points and skips missing ones', () => {
     const frame = Array.from({ length: COLS * ROWS }, (_, i) => i % COLS);
@@ -58,12 +70,12 @@ describe('field', () => {
     expect(sample(Array(COLS * ROWS).fill(null), 0.5, 0.5)).toBeNull();
   });
   it('knows nothing outside its box', () => {
-    expect(sampleAt(field, field.rain[0], 41.5, 21.5)).toBeCloseTo(2);
-    expect(sampleAt(field, field.rain[0], 45, 21.5)).toBeNull();
+    expect(sampleAt(field, field.values[0], 41.5, 21.5)).toBeCloseTo(4.5);
+    expect(sampleAt(field, field.values[0], 45, 21.5)).toBeNull();
   });
   it('paints high ground colder than low ground', () => {
     const pixels = new Uint8ClampedArray(4 * 4);
-    paint(pixels, 2, 2, 'temp', field.temp[0], [0, 3200, 0, 3200]);
+    paint(pixels, 2, 2, 'temp', warm.values[0], [0, 3200, 0, 3200]);
     const [low, high] = [[...pixels.slice(0, 3)], [...pixels.slice(4, 7)]];
     expect(low[0]).toBeGreaterThan(low[2]); // warm
     expect(high[2]).toBeGreaterThan(high[0]); // frost

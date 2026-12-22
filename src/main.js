@@ -10,6 +10,7 @@ import {
 } from './render.js';
 import { fetchRuns } from './runs.js';
 import { createOverlay } from './overlay.js';
+import { createFieldStore } from './fieldStore.js';
 import { playOpening } from './opening.js';
 import { startSky } from './sky.js';
 import { roll, slideIn } from './motion.js';
@@ -264,7 +265,7 @@ const { map, set, setPitch, show, follow, dropPin, setLanguage, clearPin, rise }
   },
   onOutside: () => closePops() || showHint(t('outside'), 3500),
 });
-const overlay = createOverlay({ map, el: $('field'), view, onProblem: (text) => showHint(text, 4000) });
+const overlay = createOverlay({ map, el: $('field'), view, store: createFieldStore(storage), onProblem: (text) => showHint(text, 4000) });
 playOpening(map, $('map'), rise);
 
 // Closing an open menu by tapping the map should not also choose a spot.

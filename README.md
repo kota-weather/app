@@ -1,6 +1,6 @@
 # Macedonia weather
 
-A free, installable web app. Tap any point on a tilted 3D terrain map of North Macedonia and get a forecast for that exact spot and elevation. Five independent weather models are combined: the app shows the median and how many models agree.
+A free, installable web app. Tap any point on a tilted 3D terrain map of North Macedonia and get a forecast for that exact spot and elevation. Ten weather models are combined: the app shows the median and how many models agree.
 
 ## Run it
 
@@ -13,7 +13,7 @@ npm run build    # production build in dist/
 
 ## Data and credits
 
-- Forecasts: [Open-Meteo](https://open-meteo.com) (CC BY 4.0, non-commercial use). Models: ECMWF, GFS, ICON, Météo-France, GEM.
+- Forecasts: [Open-Meteo](https://open-meteo.com) (CC BY 4.0, non-commercial use). Models: ECMWF, ECMWF AI, GFS, GFS AI, ICON, Météo-France, UK Met Office, GEM, JMA, CMA.
 - Map data: OpenStreetMap contributors via OpenFreeMap. Elevation: Mapzen terrain tiles (NASA SRTM, ESA and others).
 - Satellite view: [Sentinel-2 cloudless](https://s2maps.eu) by EOX (modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0, non-commercial use.
 - Country outline: OpenStreetMap contributors (ODbL).
