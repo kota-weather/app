@@ -287,7 +287,7 @@ const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, ap
 const store = createFieldStore(storage);
 const problem = (text) => showHint(text, 4000);
 const overlay = createOverlay({
-  map, el: $('field'), view, store, onProblem: problem,
+  map, el: $('field'), scale: $('scale'), view, store, onProblem: problem,
   onDraw(playing) {
     labels.draw(playing);
     summarise();
@@ -441,7 +441,11 @@ function drawOptions() {
 $('options').addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button?.dataset.pitch) return setPitch(Number(button.dataset.pitch));
-  if (button?.dataset.layer !== undefined) return setLayer(button.dataset.layer || null);
+  if (button?.dataset.layer !== undefined) {
+    // A tall panel would hide the timeline that belongs to the layer.
+    if (button.dataset.layer && !sheet.beside() && ['half', 'full'].includes(sheet.getState())) sheet.setState('peek');
+    return setLayer(button.dataset.layer || null);
+  }
   if (button) setView(button.dataset.view, Boolean(button.dataset.value));
 });
 map.on('pitchend', drawOptions);

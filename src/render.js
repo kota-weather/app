@@ -1,3 +1,4 @@
+import { inScript } from './latin.js';
 import { consensusAt, agreement, nowIndex, MODELS } from './forecast.js';
 import { skyAt, kindOf, compass } from './weather.js';
 import { findWarnings, outlook } from './warnings.js';
@@ -22,7 +23,7 @@ const TAB_TEXT = { now: 'tabNow', hours: 'tabHours', week: 'tabWeek', models: 't
 // The fixed top of the panel: which spot this is, and its four views.
 export function spotTitle({ name, mine, near }) {
   if (mine) return t('locate');
-  return name ?? (near ? (near.at ? near.name : t('nearPlace', { place: near.name })) : t('spot'));
+  return (name && inScript(name, prefs.lang)) ?? (near ? (near.at ? near.name : t('nearPlace', { place: near.name })) : t('spot'));
 }
 
 export function renderHead({ lat, lon, elevation, ...spot }, saved, tab) {
@@ -117,17 +118,22 @@ function comingBlock(parsed, start) {
   );
 }
 
-// One dot per ensemble run, driest first: the share of dark dots is the chance of rain.
+// The chance of rain or snow as ten drops, each standing for one in ten forecasts.
 export function renderRuns(totals) {
   if (!totals?.length) return '';
   const wet = totals.filter((mm) => mm >= WET_MM);
-  const step = (mm) => (mm < WET_MM ? 0 : mm < 1 ? 1 : mm < 3 ? 2 : mm < 8 ? 3 : 4);
+  const share = wet.length / totals.length;
+  const tens = Math.round(share * 10);
+  const drop = '<svg viewBox="0 0 16 20"><path d="M8 1C8 1 1.5 8.6 1.5 13a6.5 6.5 0 0 0 13 0C14.5 8.6 8 1 8 1Z"/></svg>';
   return (
-    `<h2>${t('runsTitle')}</h2><p class="runs-line"><b>${Math.round((wet.length / totals.length) * 100)}%</b> ${t('runsLine', { wet: wet.length, total: totals.length })}</p>` +
-    `<div class="dots" aria-hidden="true">${totals.map((mm, i) => `<i class="d${step(mm)}" style="--n:${i}"></i>`).join('')}</div>` +
-    `<p class="note">${wet.length ? `${t('runsAmount', { value: rainWithUnit(wet[Math.floor(wet.length / 2)]) })}. ` : ''}${t('runsNote')}</p>`
+    `<h2>${t('runsTitle')}</h2><div class="runs-line"><b>${Math.round(share * 100)}%</b>` +
+    `<span class="drops" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i${i < tens ? ' class="on"' : ''} style="--n:${i}">${drop}</i>`).join('')}</span></div>` +
+    `<p>${t(tens === 0 ? 'runsNone' : tens === 10 ? 'runsAll' : 'runsLine', { n: tens })}${tens ? ` ${t('runsAmount', { value: rainWithUnit(wet[Math.floor(wet.length / 2)]) })}` : ''}</p>`
   );
 }
+
+// Set aside for now, to keep the panel short. Turn on to bring the drawing back.
+const SHOW_FREEZING = false;
 
 // Your height and the freezing level on one mountain, drawn to scale.
 function freezingBlock(level, elevation) {
@@ -233,7 +239,7 @@ function nowTab(parsed, elevation) {
     warningsBlock(parsed, i) +
     comingBlock(parsed, i) +
     `<section class="runs"></section>` +
-    freezingBlock(at('freezing_level_height').value, elevation) +
+    (SHOW_FREEZING ? freezingBlock(at('freezing_level_height').value, elevation) : '') +
     sunBlock(sunPlace(parsed)) +
     `<section><h2>${t('details')}</h2><dl class="facts-list">` +
     rows

@@ -35,7 +35,7 @@ export function timeText(ms, now = new Date()) {
 }
 
 // `onDraw` runs after every drawn step, with whether the timeline is playing.
-export function createOverlay({ map, el, view, store, onProblem, onDraw }) {
+export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }) {
   const $ = (name) => el.querySelector(`[data-part="${name}"]`);
   const slider = $('slider');
   const canvas = document.createElement('canvas');
@@ -141,10 +141,18 @@ export function createOverlay({ map, el, view, store, onProblem, onDraw }) {
     // The numbers stand inside the colours, dark on light and light on dark.
     const dark = (v) => rgb(v).reduce((sum, c, i) => sum + c * [0.3, 0.59, 0.11][i], 0) < 140;
     $('name').textContent = t(LAYER_NAME[mode]);
-    $('ramp').style.background = `linear-gradient(90deg, ${points.map((v) => `${css(v)} ${place(v).toFixed(1)}%`).join(', ')})`;
-    $('ramp').innerHTML = LEGEND[mode]
+    const background = `linear-gradient(90deg, ${points.map((v) => `${css(v)} ${place(v).toFixed(1)}%`).join(', ')})`;
+    const marks = LEGEND[mode]
       .map((v, i, all) => `<span${dark(v) ? ' class="on-dark"' : ''} style="left:${place(v).toFixed(1)}%">${write(v)}${i === all.length - 1 ? unit : ''}</span>`)
       .join('');
+    // The same key stands under the timeline and in the menu where the layer is chosen.
+    for (const ramp of [$('ramp'), scale.querySelector('.ramp')]) {
+      ramp.style.background = background;
+      ramp.innerHTML = marks;
+    }
+    const [low, high] = scale.querySelectorAll('figcaption span');
+    low.textContent = t(`${mode}Low`);
+    high.textContent = t(`${mode}High`);
   }
 
   function pause() {
@@ -174,6 +182,7 @@ export function createOverlay({ map, el, view, store, onProblem, onDraw }) {
     pause();
     clearTimeout(retry);
     el.hidden = !mode;
+    scale.hidden = !mode;
     document.body.classList.toggle('layered', Boolean(mode));
     if (!mode) {
       loadId++;

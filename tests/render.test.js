@@ -39,11 +39,13 @@ describe('moving sky', () => {
 });
 
 describe('ensemble runs', () => {
-  it('counts wet runs and draws one dot each', () => {
+  it('shows the chance as ten drops and in plain words', () => {
     const html = renderRuns([0, 0.1, 2, 9]);
     expect(html).toContain('50%');
-    expect(html).toContain('2 of 4');
-    expect(html.match(/<i /g)).toHaveLength(4);
+    expect(html).toContain('About 5 in 10 forecasts');
+    expect(html.match(/<i /g)).toHaveLength(10);
+    expect(html.match(/class="on"/g)).toHaveLength(5);
+    expect(renderRuns([0, 0, 0])).toContain('Hardly any');
     expect(renderRuns([])).toBe('');
   });
 });
