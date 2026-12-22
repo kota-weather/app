@@ -5,6 +5,12 @@ import { COUNTRY_BOX } from './field.js';
 import { DEM_URL } from './heights.js';
 import { prefs } from './i18n.js';
 import { townPoints } from './towns.js';
+import latin from '@fontsource/commissioner/files/commissioner-latin-400-normal.woff2?url';
+import latinExt from '@fontsource/commissioner/files/commissioner-latin-ext-400-normal.woff2?url';
+import cyrillic from '@fontsource/commissioner/files/commissioner-cyrillic-400-normal.woff2?url';
+import latinBold from '@fontsource/commissioner/files/commissioner-latin-700-normal.woff2?url';
+import latinExtBold from '@fontsource/commissioner/files/commissioner-latin-ext-700-normal.woff2?url';
+import cyrillicBold from '@fontsource/commissioner/files/commissioner-cyrillic-700-normal.woff2?url';
 
 export const PALETTE = {
   paper: '#EEF1F0',
@@ -30,6 +36,12 @@ export const corners = (b) => [[b.west, b.north], [b.east, b.north], [b.east, b.
 
 const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
 const FONT = ['Noto Sans Regular'];
+// The interface font also draws the map names. Noto Sans, from the map tiles, fills in for other scripts.
+const faces = (latin, latinExt, cyrillic) => [
+  { url: latin, 'unicode-range': ['U+0020-00FF', 'U+2000-206F', 'U+2212'] },
+  { url: latinExt, 'unicode-range': ['U+0100-024F'] },
+  { url: cyrillic, 'unicode-range': ['U+0400-045F'] },
+];
 
 // Contour lines at round numbers of the chosen unit. Keys are zooms: [every line, every bold line].
 const CONTOURS = {
@@ -47,11 +59,16 @@ export function buildStyle() {
     encoding: 'terrarium',
     maxzoom: 12,
     worker: false,
+    timeoutMs: 30000,
   });
   demSource.setupMaplibre(maplibregl);
 
   return {
     version: 8,
+    'font-faces': {
+      'Noto Sans Regular': faces(latin, latinExt, cyrillic),
+      'Noto Sans Bold': faces(latinBold, latinExtBold, cyrillicBold),
+    },
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sky: {
       'sky-color': '#DDE5E8',

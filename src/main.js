@@ -1,6 +1,6 @@
-import '@fontsource/atkinson-hyperlegible-next/400.css';
-import '@fontsource/atkinson-hyperlegible-next/600.css';
-import '@fontsource/atkinson-hyperlegible-next/700.css';
+import '@fontsource/commissioner/400.css';
+import '@fontsource/commissioner/600.css';
+import '@fontsource/commissioner/700.css';
 import './style.css';
 import { createMap } from './map.js';
 import { createSheet } from './sheet.js';

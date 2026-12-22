@@ -48,7 +48,7 @@ The owner wants a personal mobile app that gives a trustworthy forecast for any 
 ## Visual direction (added after design research)
 Principle: it should look like a survey map, not a dashboard. One memorable element (the model dot strip); everything else quiet.
 - Palette: Paper #EEF1F0 (map ground), Ink #1F2A33 (text, numbers), Contour #A9B7BD (contour lines, dividers), Shade #C9D2D5 (hillshade), Survey orange #E2622B (the selected point and the confidence marker only).
-- Type: one family, Atkinson Hyperlegible Next (free, built for legibility in glare), self-hosted so it works offline. Large tabular numerals for temperature and wind. Sentence case, no all-caps labels.
+- Type: one family, Commissioner (free, SIL Open Font License, full Macedonian alphabet), self-hosted for the interface and the map names. It replaced Atkinson Hyperlegible Next on 2026-12-22 after a comparison in the running app. Large tabular numerals for temperature and wind. Sentence case, no all-caps labels.
 - Map: light background, soft hillshade, thin contour lines with elevation numbers, 3D terrain with default 60 degree tilt, restrained labels (peaks, villages, rivers). No satellite. No decorative gradients or glass effects.
 - Layout: map fills the screen. A non-modal bottom sheet (the Google Maps pattern) with three heights: peek (temperature, wind, confidence in words), half (next 48 hours), full (7 days and model details). Pan the map with the sheet open.
 - Uncertainty: each model's value is one dot on a horizontal strip, with the median marked. Tight dots mean high confidence, scattered dots mean low. A short word label sits beside it ("models agree" / "models disagree"). Dot strips are easier to read than ranges or percentages.

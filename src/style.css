@@ -12,7 +12,7 @@
   --left: calc(12px + env(safe-area-inset-left));
   --right: calc(12px + env(safe-area-inset-right));
   --lift: 0 2px 10px rgba(31, 42, 51, 0.16);
-  --font: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font: 'Commissioner', system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
