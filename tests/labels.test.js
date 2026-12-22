@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { measureShown, sideFor, valueText } from '../src/labels.js';
 import { TOWNS } from '../src/towns.js';
 import { inCountry } from '../src/country.js';
-import { hourAt, timeText } from '../src/overlay.js';
+import { hourAt, timeParts, timeText } from '../src/overlay.js';
 import { renderSettings } from '../src/render.js';
 import { setPrefs } from '../src/i18n.js';
 
@@ -41,15 +41,25 @@ describe('value under a name', () => {
 });
 
 describe('timeline', () => {
-  it('finds the hour closest to a moment', () => {
+  it('finds the hour a moment falls in', () => {
     const field = { times: [0, 1, 2].map((h) => h * 3600000) };
-    expect(hourAt(field, 1.4 * 3600000)).toBe(1);
+    expect(hourAt(field, 1.9 * 3600000)).toBe(1);
+    expect(hourAt(field, -5)).toBe(0);
     expect(hourAt(field, 99 * 3600000)).toBe(2);
   });
   it('names the day', () => {
-    const now = new Date(2026, 11, 22, 18);
-    expect(timeText(new Date(2026, 11, 23, 16).getTime(), now)).toBe('Tomorrow 16:00');
-    expect(timeText(new Date(2026, 11, 24, 5).getTime(), now)).toBe('Thursday 05:00');
+    const now = Date.parse('2026-12-22T17:00Z');
+    expect(timeText(Date.parse('2026-12-23T15:00Z'), true, now, 'Europe/Skopje')).toBe('Tomorrow 16:00');
+    expect(timeText(Date.parse('2026-12-24T04:00Z'), true, now, 'Europe/Skopje')).toBe('Thursday 05:00');
+  });
+  it('shows Macedonia in its own time and says so on a device set to another', () => {
+    const now = Date.parse('2026-12-22T17:00Z');
+    expect(timeText(Date.parse('2026-12-22T23:00Z'), true, now, 'Europe/London')).toBe('Tomorrow 00:00 GMT+1');
+  });
+  it('keeps the minutes and the zone in the world view', () => {
+    const now = Date.parse('2026-12-22T17:00Z');
+    expect(timeParts(Date.parse('2026-12-23T00:00Z'), false, now, 'Asia/Kolkata')).toEqual({ day: 'Tomorrow', time: '05:30', zone: 'GMT+5:30' });
+    expect(timeText(Date.parse('2026-12-22T20:00Z'), false, now, 'Europe/Skopje')).toBe('Today 21:00 GMT+1');
   });
 });
 

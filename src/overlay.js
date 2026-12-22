@@ -5,6 +5,7 @@ import { corners } from './mapStyle.js';
 import { dayName, num, rainDigits, temp, toRain } from './format.js';
 import { calm } from './motion.js';
 import { t, prefs } from './i18n.js';
+import { wallTime, zoneName } from './clock.js';
 
 // Further out than this, twelve columns are too few to mean anything.
 const MIN_ZOOM = 4;
@@ -27,11 +28,19 @@ export const tooFar = (map, onlyCountry) => !onlyCountry && map.getZoom() < MIN_
 // The hour in a grid that a moment falls in, the same way as in the panel.
 export const hourAt = (field, ms) => Math.max(0, field.times.findLastIndex((from) => from <= ms));
 
-export function timeText(ms, now = new Date()) {
-  const d = new Date(ms);
-  const key = (x) => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const day = Math.round((Date.parse(key(d)) - Date.parse(key(now))) / 86400000);
-  return `${dayName(key(d), day)} ${String(d.getHours()).padStart(2, '0')}:00`;
+const HOME_ZONE = 'Europe/Skopje';
+// Macedonia is shown in its own time and the world in the time of this device. The zone is written
+// whenever it could be mistaken: abroad always, at home only on a device set to another time.
+export function timeParts(ms, onlyCountry, now = Date.now(), device) {
+  const zone = onlyCountry ? HOME_ZONE : device;
+  const [date, time] = wallTime(ms, zone).split('T');
+  const days = Math.round((Date.parse(date) - Date.parse(wallTime(now, zone).slice(0, 10))) / 86400000);
+  const plain = onlyCountry && wallTime(ms, device) === `${date}T${time}`;
+  return { day: dayName(date, days), time, zone: plain ? '' : zoneName(ms, zone) };
+}
+export function timeText(...args) {
+  const { day, time, zone } = timeParts(...args);
+  return `${day} ${time}${zone && ` ${zone}`}`;
 }
 
 // `onDraw` runs after every drawn step, with whether the timeline is playing.
@@ -134,8 +143,9 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
     map.getSource('field').updateImage({ image: bitmap, coordinates: corners(f.box) });
     map.setPaintProperty('field', 'raster-opacity', 0.82);
     const hour = Math.round(at);
-    status(timeText(f.times[hour]));
-    slider.setAttribute('aria-valuetext', timeText(f.times[hour]));
+    const text = timeText(f.times[hour], view.onlyCountry);
+    status(text);
+    slider.setAttribute('aria-valuetext', text);
     // Counted from the answer, because not every model gives every value.
     $('note').textContent = t('nModels', { n: f.models[hour] });
     onDraw(Boolean(timer));

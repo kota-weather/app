@@ -2,7 +2,7 @@
 import { LAPSE, gridPoints, sampleAt } from './field.js';
 import { BOUNDS } from './bounds.js';
 import { inCountry } from './country.js';
-import { hourAt, timeText } from './overlay.js';
+import { hourAt, timeParts } from './overlay.js';
 import { TOWNS } from './towns.js';
 import { groundAt } from './ground.js';
 import { num, temp } from './format.js';
@@ -49,12 +49,11 @@ const where = (regions) => {
 };
 // "tomorrow around 16:00", small letters inside a sentence.
 function moment(ms, until = false) {
-  const text = timeText(ms);
-  const cut = text.lastIndexOf(' ');
-  const day = text.slice(0, cut);
+  // The line is only written for Macedonia, so in its time.
+  const { day, time, zone } = timeParts(ms, true);
   const known = [t('today'), t('tomorrow')].includes(day);
   const word = known || prefs.lang === 'mk' ? day.toLowerCase() : day;
-  return t('around', { day: known || until ? word : t('onDay', { day: word }), time: text.slice(cut + 1) });
+  return t('around', { day: known || until ? word : t('onDay', { day: word }), time: zone ? `${time} ${zone}` : time });
 }
 
 export function summaryText(measure, field, ground, now = Date.now()) {
