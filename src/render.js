@@ -1,13 +1,13 @@
 import { inScript } from './latin.js';
 import { consensusAt, agreement, nowIndex, MODELS } from './forecast.js';
-import { skyAt, kindOf, compass } from './weather.js';
-import { findWarnings, outlook } from './warnings.js';
+import { skyAt, kindOf, isWet, compass } from './weather.js';
+import { findWarnings, outlook, wetSpells } from './warnings.js';
 import { lineChart, numberRow } from './charts.js';
 import { colour } from './field.js';
 import { icon, glyph } from './icons.js';
 import { WET_MM } from './runs.js';
 import {
-  MODEL_LABEL, agreementText, temp, num, wind, windWithUnit, toTemp, toWind, toRain, rainDigits, rainWithUnit, snowWithUnit, pressureWithUnit, distanceWithUnit,
+  MODEL_LABEL, agreementText, temp, num, wind, windWithUnit, toTemp, toWind, toRain, rainDigits, rainWithUnit, rainAmount, snowWithUnit, pressureWithUnit, distanceWithUnit,
   elevationLabel, coordLabel, dayName, shortDay, escapeHtml,
 } from './format.js';
 import { t, prefs, CHOICES } from './i18n.js';
@@ -106,7 +106,7 @@ function warningsBlock(parsed, start) {
 // The next 24 hours in three short lines.
 function comingBlock(parsed, start) {
   const o = outlook(parsed, start);
-  const what = o.wet.snow ? 'snow' : 'rain';
+  const what = o.wet.snow ? 'snow' : o.wet.light ? 'drizzle' : 'rain';
   const wet = o.wet.time
     ? t(`${what}${o.wet.now ? 'Until' : 'From'}`, { time: whenInText(parsed, o.wet.time) })
     : t(o.wet.now ? `${what}On` : 'dry');
@@ -230,7 +230,7 @@ function nowTab(parsed, elevation) {
   };
   const percent = (v) => `${num(v)}%`;
   const rows = [
-    [t('next3'), rainWithUnit(rain3)],
+    [t('next3'), rainAmount(rain3, wetSpells(parsed, i, 3).length > 0)],
     row(t('chance'), 'precipitation_probability', percent),
     row(t('humidity'), 'relative_humidity_2m', percent),
     row(t('cloud'), 'cloud_cover', percent),
@@ -272,31 +272,18 @@ export function hourReadout(parsed, hour) {
   const sky = skyAt(parsed, hour.i);
   return (
     `<b>${when(parsed, hour.time)}</b> ${sky ? skyWord(sky.kind) : ''} · ${temp(m('temperature_2m'))} (${t('feelsShort')} ${temp(m('apparent_temperature'))}) · ` +
-    `${rainWithUnit(m('precipitation'))}, ${num(m('precipitation_probability'))}% · ${t('wind').toLowerCase()} ${wind(m('wind_speed_10m'))}, ${t('gusts')} ${windWithUnit(m('wind_gusts_10m'))}`
+    `${rainAmount(m('precipitation'), sky !== null && isWet(sky.kind))}, ${num(m('precipitation_probability'))}% · ${t('wind').toLowerCase()} ${wind(m('wind_speed_10m'))}, ${t('gusts')} ${windWithUnit(m('wind_gusts_10m'))}`
   );
 }
 
-// Wet hours joined into spells. A pause of up to two dry hours does not split one.
-export function wetSpells(mm) {
-  const spells = [];
-  mm.forEach((v, i) => {
-    if (!(v >= 0.05)) return;
-    const last = spells.at(-1);
-    if (last && i - last.to <= 3) Object.assign(last, { to: i, total: last.total + v, peak: Math.max(last.peak, v) });
-    else spells.push({ from: i, to: i, total: v, peak: v });
-  });
-  return spells;
-}
-
 // When it rains and how much, in words and numbers, with the blue of the map for how hard.
-function spellsBlock(parsed, hours) {
-  // Each value is the rain of the hour before its time, so the first one is already past.
-  const spells = wetSpells(hours.map((h, k) => (k ? consensusAt(parsed, 'precipitation', h.i).value : null)));
+function spellsBlock(parsed, start) {
+  const spells = wetSpells(parsed, start);
   const rows = spells.map(({ from, to, total, peak }) => {
     const [r, g, b] = colour('rain', Math.max(0.3, peak)).map(Math.round);
-    const [start, end] = [hours[from - 1].time, hours[to].time];
-    const until = start.slice(0, 10) === end.slice(0, 10) ? hhmm(end) : when(parsed, end);
-    return `<li><i style="background:rgb(${r} ${g} ${b})"></i><span>${when(parsed, start)} ${t('to')} ${until}</span><b>${rainWithUnit(total)}</b></li>`;
+    const [begin, end] = [parsed.times[from], parsed.times[to]];
+    const until = begin.slice(0, 10) === end.slice(0, 10) ? hhmm(end) : when(parsed, end);
+    return `<li><i style="background:rgb(${r} ${g} ${b})"></i><span>${when(parsed, begin)} ${t('to')} ${until}</span><b>${rainAmount(total, true)}</b></li>`;
   });
   return `<section class="spells"><h2>${t('layerRain')}</h2>${rows.length ? `<ul>${rows.join('')}</ul>` : `<p>${t('sumDry', { h: HOURS_SHOWN })}</p>`}</section>`;
 }
@@ -334,7 +321,7 @@ function hoursTab(parsed) {
     `<h3 class="temp-h">${t('cTemp')} °${prefs.temp.toUpperCase()} <small>${t('cTempKey')}</small></h3>` +
     lineChart({ night: hours.map((h) => consensusAt(parsed, 'is_day', h.i).value === 0), values: med('temperature_2m', toTemp), low: edge('temperature_2m', Math.min), high: edge('temperature_2m', Math.max), labels, unit: '°', height: 176 }) +
     `<h3>${t('cWind')} ${t(prefs.wind)}</h3>${numberRow(med('wind_speed_10m', toWind))}<h3 class="sub">${t('gusts')}</h3>${numberRow(med('wind_gusts_10m', toWind))}` +
-    `</div>${spellsBlock(parsed, hours)}`
+    `</div>${spellsBlock(parsed, hours[0].i)}`
   );
 }
 

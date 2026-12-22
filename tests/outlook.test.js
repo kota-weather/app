@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { outlook } from '../src/warnings.js';
+import { outlook, wetSpells } from '../src/warnings.js';
 import { parseForecast, MODELS } from '../src/forecast.js';
 
 const times = Array.from({ length: 30 }, (_, i) => `t${i}`);
@@ -11,21 +11,42 @@ function parsed(over = {}) {
   return parseForecast({ hourly });
 }
 
+describe('wet spells', () => {
+  const amounts = [0, 0.5, 0, 0, 1, 0, 0, 0, 0.2, 0.02];
+  it('joins wet hours over a short pause and adds up their rain', () => {
+    const spells = wetSpells(parsed({ precipitation: (i) => amounts[i] ?? 0 }), 0);
+    expect(spells.map(({ from, to }) => [from, to])).toEqual([[0, 4], [7, 8]]);
+    expect(spells[0].total).toBeCloseTo(1.5);
+    expect(spells[0].peak).toBe(1);
+  });
+  it('lists drizzle that is too light to measure, up to the hour the outlook names', () => {
+    const p = parsed();
+    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 4 ? 51 : 3))]));
+    expect(wetSpells(p, 0)).toEqual([{ from: 0, to: 4, total: 0, peak: 0, light: true }]);
+    expect(outlook(p, 0).wet.time).toBe('t4');
+  });
+});
+
 describe('outlook', () => {
   it('says when rain starts', () => {
-    expect(outlook(parsed({ precipitation: (i) => (i >= 7 ? 1 : 0) }), 0).wet).toEqual({ now: false, time: 't7', snow: false });
+    expect(outlook(parsed({ precipitation: (i) => (i >= 7 ? 1 : 0) }), 0).wet).toEqual({ now: false, time: 't6', snow: false, light: false });
   });
   it('says when current snow stops', () => {
     const p = parsed({ precipitation: (i) => (i < 3 ? 1 : 0), snowfall: (i) => (i < 3 ? 1 : 0) });
-    expect(outlook(p, 0).wet).toEqual({ now: true, time: 't3', snow: true });
+    expect(outlook(p, 0).wet).toEqual({ now: true, time: 't2', snow: true, light: false });
   });
   it('has no time when it stays dry', () => {
-    expect(outlook(parsed(), 0).wet).toEqual({ now: false, time: null, snow: false });
+    expect(outlook(parsed(), 0).wet).toEqual({ now: false, time: null, snow: false, light: false });
   });
   it('agrees with the sky at the top: drizzle now is never dry', () => {
     const p = parsed();
     p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 4 ? 51 : 3))]));
-    expect(outlook(p, 0).wet).toMatchObject({ now: true, time: 't4' });
+    expect(outlook(p, 0).wet).toMatchObject({ now: true, time: 't4', light: true });
+  });
+  it('calls it snow when the sky does, even before the amount can be measured', () => {
+    const p = parsed();
+    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i >= 5 ? 71 : 3))]));
+    expect(outlook(p, 0).wet).toMatchObject({ now: false, time: 't5', snow: true });
   });
   it('finds the strongest gust and the lowest temperature of the next 24 hours', () => {
     const p = parsed({ wind_gusts_10m: (i) => (i === 5 ? 45 : 20), temperature_2m: (i) => (i === 9 ? -3 : i === 28 ? -20 : 10) });

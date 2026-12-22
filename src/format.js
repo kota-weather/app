@@ -36,6 +36,11 @@ const withUnit = (what, digits) => (v) => `${num(convert(what)(v), digits())} ${
 // Inches are 25 times larger than millimetres, so they need one more decimal.
 export const rainDigits = () => (prefs.rain === 'in' ? 2 : 1);
 export const rainWithUnit = withUnit('rain', rainDigits);
+// Rain that is forecast but too little to measure is not written as zero.
+export const rainAmount = (mm, wet) => {
+  const least = 10 ** -rainDigits();
+  return wet && !missing(mm) && toRain(mm) < least / 2 ? t('under', { value: `${num(least, rainDigits())} ${t(prefs.rain)}` }) : rainWithUnit(mm);
+};
 export const snowWithUnit = withUnit('snow', () => 1);
 export const pressureWithUnit = withUnit('pressure', () => (prefs.pressure === 'inhg' ? 2 : 0));
 export const distanceWithUnit = withUnit('distance', () => 1);

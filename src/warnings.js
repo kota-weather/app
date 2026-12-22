@@ -63,25 +63,46 @@ export function findWarnings(parsed, start) {
   return found.sort((a, b) => b.level - a.level);
 }
 
+// Wet hours joined into spells: the one answer to when it rains, used everywhere in the panel.
+// An hour is wet when most models show rain or snow at its start, or when the median amount can be measured.
+// The current hour follows the sky shown at the top. A pause of up to two dry hours does not split a spell.
+export function wetSpells(parsed, start, count = AHEAD) {
+  const spells = [];
+  for (let i = start; i < Math.min(parsed.times.length - 1, start + count); i++) {
+    const sky = skyAt(parsed, i);
+    // Each hourly amount belongs to the hour before its time, so the rain of this hour stands at the next one.
+    const mm = consensusAt(parsed, 'precipitation', i + 1).value ?? 0;
+    const wetSky = sky !== null && isWet(sky.kind);
+    if (!(wetSky || (mm >= 0.05 && (i > start || !sky)))) continue;
+    const last = spells.at(-1);
+    const light = wetSky ? sky.kind === 'drizzle' : null;
+    if (last && i - last.to <= 2) {
+      Object.assign(last, { to: i + 1, total: last.total + mm, peak: Math.max(last.peak, mm), light: light === null ? last.light : light && last.light !== false });
+    } else spells.push({ from: i, to: i + 1, total: mm, peak: mm, light });
+  }
+  return spells;
+}
+
 // What changes in the next 24 hours, for when there is nothing to warn about.
 export function outlook(parsed, start) {
   const hours = [];
   for (let i = start; i < Math.min(parsed.times.length, start + 24); i++) hours.push(i);
   const med = (name, i) => consensusAt(parsed, name, i).value;
-  // Same rule as the sky shown at the top, so the two can never contradict each other.
-  const wetAt = (i) => {
-    const sky = skyAt(parsed, i);
-    return sky ? isWet(sky.kind) : (med('precipitation', i) ?? 0) >= 0.1;
-  };
-  const now = hours.length > 0 && wetAt(hours[0]);
-  const change = hours.find((i) => wetAt(i) !== now);
-  const wetHour = now ? hours[0] : change;
+  const spell = wetSpells(parsed, start).find((s) => s.from < start + 24);
+  const now = spell?.from === start;
+  const change = now ? spell.to : spell?.from;
   const best = (name, sign) => hours.reduce((found, i) => {
     const value = med(name, i);
     return value !== null && (!found || value * sign > found.value * sign) ? { value, time: parsed.times[i] } : found;
   }, null);
   return {
-    wet: { now, time: parsed.times[change] ?? null, snow: wetHour !== undefined && (med('snowfall', wetHour) ?? 0) > 0 },
+    wet: {
+      now,
+      time: change < start + 24 ? parsed.times[change] : null,
+      // The sky decides first: light snow can be too little to measure.
+      snow: spell !== undefined && (skyAt(parsed, spell.from)?.kind === 'snow' || (med('snowfall', spell.from + 1) ?? 0) > 0),
+      light: spell?.light === true,
+    },
     gust: best('wind_gusts_10m', 1),
     low: best('temperature_2m', -1),
   };

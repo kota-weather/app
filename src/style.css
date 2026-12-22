@@ -186,7 +186,6 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .runs-line { display: flex; align-items: center; gap: 14px; }
 .runs-line b { font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
 .runs p { margin: 8px 0 0; font-size: 14px; }
-@keyframes dot { from { transform: scale(0); } }
 
 .freeze svg, .sunpath svg { display: block; width: 100%; max-width: 440px; overflow: visible; }
 .freeze text, .sunpath text { font-size: 12px; fill: var(--ink); }
