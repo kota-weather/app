@@ -7,7 +7,7 @@ import { colour } from './field.js';
 import { icon, glyph } from './icons.js';
 import { WET_MM } from './runs.js';
 import {
-  MODEL_LABEL, agreementText, temp, num, wind, windWithUnit, toTemp, toWind, toRain, rainDigits, rainWithUnit, rainAmount, snowWithUnit, pressureWithUnit, distanceWithUnit,
+  MODEL_LABEL, agreementText, temp, num, wind, windWithUnit, toTemp, toWind, rainWithUnit, rainAmount, rainNumber, snowWithUnit, pressureWithUnit, distanceWithUnit,
   elevationLabel, coordLabel, dayName, shortDay, escapeHtml,
 } from './format.js';
 import { t, prefs, CHOICES } from './i18n.js';
@@ -140,7 +140,7 @@ export function renderRuns(totals) {
   return (
     `<h2>${t('runsTitle')}</h2><div class="runs-line"><b>${Math.round(share * 100)}%</b>` +
     `</div>` +
-    `<p>${t(tens === 0 ? 'runsNone' : tens === 10 ? 'runsAll' : 'runsLine', { n: tens })}${tens ? ` ${t('runsAmount', { value: rainWithUnit(wet[Math.floor(wet.length / 2)]) })}` : ''}</p>`
+    `<p>${t(tens === 0 ? 'runsNone' : tens === 10 ? 'runsAll' : 'runsLine', { n: tens })}${tens ? ` ${t('runsAmount', { value: rainAmount(wet[Math.floor(wet.length / 2)]) })}` : ''}</p>`
   );
 }
 
@@ -358,7 +358,7 @@ function weekTab(parsed) {
       `<span class="dn">${shortDay(date, d - today)}</span>${sky ? icon(sky.kind) : '<span></span>'}<span class="pop">${chance === null ? '' : `${num(chance)}%`}</span>` +
       `<span class="lo">${temp(lo.value)}</span><span class="track"><span style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%"></span></span><span class="hi">${temp(hi.value)}</span></button>` +
       `<div class="more" id="day${d}" inert><div><p class="cw">${dayName(date, d - today)}${sky ? `: ${skyWord(sky.kind).toLowerCase()}` : ''}</p><dl class="facts-list">` +
-      fact(t('rain'), rainWithUnit(day('precipitation_sum', d).value)) +
+      fact(t('rain'), rainAmount(day('precipitation_sum', d).value)) +
       (snow >= 0.1 ? fact(t('snow'), snowWithUnit(snow)) : '') +
       fact(t('wind'), windWithUnit(day('wind_speed_10m_max', d).value)) +
       fact(t('gusts'), windWithUnit(day('wind_gusts_10m_max', d).value)) +
@@ -381,7 +381,7 @@ function modelsTab(parsed) {
     const code = of('weather_code', m);
     return (
       `<tr><th>${MODEL_LABEL[m]}</th><td>${typeof code === 'number' ? skyWord(kindOf(code)) : '–'}</td>` +
-      `<td>${cell(temp(of('temperature_2m', m)))}</td><td>${cell(wind(of('wind_speed_10m', m)))}</td><td>${cell(num(toRain(of('precipitation', m)), rainDigits()))}</td></tr>`
+      `<td>${cell(temp(of('temperature_2m', m)))}</td><td>${cell(wind(of('wind_speed_10m', m)))}</td><td>${cell(rainNumber(of('precipitation', m)))}</td></tr>`
     );
   }).join('');
   const today = todayIndex(parsed);

@@ -37,10 +37,11 @@ const withUnit = (what, digits) => (v) => `${num(convert(what)(v), digits())} ${
 export const rainDigits = () => (prefs.rain === 'in' ? 2 : 1);
 export const rainWithUnit = withUnit('rain', rainDigits);
 // Rain that is forecast but too little to measure is not written as zero.
-export const rainAmount = (mm, wet) => {
-  const least = 10 ** -rainDigits();
-  return wet && !missing(mm) && toRain(mm) < least / 2 ? t('under', { value: `${num(least, rainDigits())} ${t(prefs.rain)}` }) : rainWithUnit(mm);
-};
+const least = () => 10 ** -rainDigits();
+const tooLittle = (mm) => !missing(mm) && toRain(mm) < least() / 2;
+export const rainAmount = (mm, wet = mm > 0) => (wet && tooLittle(mm) ? t('under', { value: `${num(least(), rainDigits())} ${t(prefs.rain)}` }) : rainWithUnit(mm));
+// The same for a narrow table, where the unit stands in the heading.
+export const rainNumber = (mm) => (mm > 0 && tooLittle(mm) ? `&lt;${num(least(), rainDigits())}` : num(toRain(mm), rainDigits()));
 export const snowWithUnit = withUnit('snow', () => 1);
 export const pressureWithUnit = withUnit('pressure', () => (prefs.pressure === 'inhg' ? 2 : 0));
 export const distanceWithUnit = withUnit('distance', () => 1);

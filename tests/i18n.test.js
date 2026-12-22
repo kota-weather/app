@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { CHOICES, STRINGS, t, setPrefs } from '../src/i18n.js';
 import {
-  temp, wind, windWithUnit, agreementText, dayName, num, elevationLabel, rainWithUnit, snowWithUnit, pressureWithUnit, distanceWithUnit,
+  temp, wind, windWithUnit, agreementText, dayName, num, elevationLabel, rainAmount, rainNumber, rainWithUnit, snowWithUnit, pressureWithUnit, distanceWithUnit,
 } from '../src/format.js';
 
 const defaults = Object.fromEntries(Object.entries(CHOICES).map(([k, [first]]) => [k, first]));
@@ -42,6 +42,13 @@ describe('units', () => {
     setPrefs({ pressure: 'mmhg' });
     expect(pressureWithUnit(1013.25)).toBe('760 mmHg');
     expect(rainWithUnit(null)).toBe('– in');
+  });
+  it('never writes a trace of rain as zero', () => {
+    setPrefs({ rain: 'in' });
+    expect([rainNumber(0.1), rainNumber(0), rainNumber(1), rainNumber(null)]).toEqual(['&lt;0.01', '0.00', '0.04', '–']);
+    expect([rainAmount(0.1), rainAmount(0)]).toEqual(['under 0.01 in', '0.00 in']);
+    setPrefs({ rain: 'mm' });
+    expect([rainNumber(0.04), rainNumber(0.1)]).toEqual(['&lt;0.1', '0.1']);
   });
   it('knows every wind unit, Beaufort by its official limits', () => {
     const as = (unit, kmh) => (setPrefs({ wind: unit }), windWithUnit(kmh));
