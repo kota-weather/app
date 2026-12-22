@@ -1,7 +1,7 @@
 // Interface texts in English and literary Macedonian, plus the display choices.
 export const CHOICES = {
   lang: ['en', 'mk'], temp: ['c', 'f'], wind: ['kmh', 'ms', 'mph', 'kn', 'bft'], height: ['m', 'ft'],
-  rain: ['mm', 'in'], snow: ['cm', 'in'], pressure: ['hpa', 'mmhg', 'inhg'], distance: ['km', 'mi'],
+  label: ['none', 'temp', 'wind', 'rain', 'chance'], rain: ['mm', 'in'], snow: ['cm', 'in'], pressure: ['hpa', 'mmhg', 'inhg'], distance: ['km', 'mi'],
 };
 // The first choice is the default. Units change only what is shown, never what is asked or stored.
 export const prefs = Object.fromEntries(Object.entries(CHOICES).map(([key, [first]]) => [key, first]));
@@ -24,9 +24,11 @@ export const STRINGS = {
     needSecure: 'My location needs the secure (https) link, which comes with publishing.',
     finding: 'Finding you…', noLocation: 'Location was not shared.',
     tabNow: 'Now', tabHours: '48 hours', tabWeek: '7 days', tabModels: 'Models', tabSaved: 'Saved',
-    barMap: 'Map', barRain: 'Rain', barTemp: 'Temperature', spot: 'Chosen spot',
+    weatherLayer: 'Weather layer', layerNone: 'None', layerRain: 'Precipitation', layerChance: 'Probability', layerTemp: 'Temperature', layerWindShort: 'Wind', valueNone: 'None',
+    layerOff: 'Turn off the weather layer', timeline: 'Timeline', nModels: '{n} models', labelUnit: 'Value under place names', labelDry: 'No precipitation at this hour, so no values are shown.',
+    barMap: 'Map', spot: 'Chosen spot',
     mapLoading: 'Loading', mapFailed: 'The forecast map could not be loaded. Try again in a minute.', zoomIn: 'Zoom in to see the forecast map',
-    play: 'Play the next 48 hours', pause: 'Pause', timeSlider: 'Hour shown on the map', kindRain: 'Amount', kindChance: 'Chance',
+    play: 'Play the next 48 hours', pause: 'Pause', timeSlider: 'Hour shown on the map',
     noteRain: 'Rain and snow in one hour, middle of {n} models', noteChance: 'Chance of rain or snow in that hour, middle of {n} models', noteTemp: 'Middle of {n} models, adjusted to the height of the ground',
     runsTitle: 'Rain in the next 24 hours', runsLine: '{wet} of {total} forecast runs bring rain or snow', runsAmount: 'Typical amount if it comes: {value}', runsNote: 'One dot is one run, from six weather centres. Darker means more.',
     freezeAbove: 'Freezing level is {value} above you', freezeBelow: 'You are {value} above the freezing level', you: 'You', daylight: '{h} h {m} min of daylight', details: 'Details',
@@ -71,9 +73,11 @@ export const STRINGS = {
     needSecure: 'За „Моја локација“ е потребна безбедна (https) врска, која доаѓа со објавувањето.',
     finding: 'Ве бараме…', noLocation: 'Локацијата не беше споделена.',
     tabNow: 'Сега', tabHours: '48 часа', tabWeek: '7 дена', tabModels: 'Модели', tabSaved: 'Зачувани',
-    barMap: 'Карта', barRain: 'Врнежи', barTemp: 'Температура', spot: 'Избрано место',
+    weatherLayer: 'Метеоролошки слој', layerNone: 'Без слој', layerRain: 'Врнежи', layerChance: 'Веројатност', layerTemp: 'Температура', layerWindShort: 'Ветер', valueNone: 'Ништо',
+    layerOff: 'Исклучи го метеоролошкиот слој', timeline: 'Временска оска', nModels: '{n} модели', labelUnit: 'Вредност под имињата', labelDry: 'Нема врнежи во овој час, па не се прикажани вредности.',
+    barMap: 'Карта', spot: 'Избрано место',
     mapLoading: 'Се вчитува', mapFailed: 'Прогнозната карта не можеше да се вчита. Обидете се повторно за една минута.', zoomIn: 'Приближете за да ја видите прогнозната карта',
-    play: 'Пушти ги следните 48 часа', pause: 'Пауза', timeSlider: 'Час прикажан на картата', kindRain: 'Количина', kindChance: 'Веројатност',
+    play: 'Пушти ги следните 48 часа', pause: 'Пауза', timeSlider: 'Час прикажан на картата',
     noteRain: 'Дожд и снег за еден час, средина од {n} модели', noteChance: 'Веројатност за врнежи во тој час, средина од {n} модели', noteTemp: 'Средина од {n} модели, прилагодено на висината на теренот',
     runsTitle: 'Врнежи во следните 24 часа', runsLine: '{wet} од {total} пресметки носат дожд или снег', runsAmount: 'Вообичаена количина ако заврне: {value}', runsNote: 'Една точка е една пресметка, од шест метеоролошки центри. Потемно значи повеќе.',
     freezeAbove: 'Границата на мрзнење е {value} над вас', freezeBelow: 'Вие сте {value} над границата на мрзнење', you: 'Вие', daylight: '{h} ч {m} мин дневна светлина', details: 'Детали',

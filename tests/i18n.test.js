@@ -48,7 +48,7 @@ describe('units', () => {
     expect([0, 1, 38.9, 39, 117, 118].map((v) => as('bft', v))).toEqual(['0 Bft', '1 Bft', '5 Bft', '6 Bft', '11 Bft', '12 Bft']);
   });
   it('has a name for every unit in both languages', () => {
-    for (const [key, values] of Object.entries(CHOICES)) if (!['lang', 'temp'].includes(key)) for (const v of values) for (const lang of ['en', 'mk']) expect(STRINGS[lang][v]).toBeTruthy();
+    for (const [key, values] of Object.entries(CHOICES)) if (!['lang', 'temp', 'label'].includes(key)) for (const v of values) for (const lang of ['en', 'mk']) expect(STRINGS[lang][v]).toBeTruthy();
   });
   it('ignores stored values it does not know', () => {
     setPrefs({ lang: 'xx', temp: 'k', wind: 5 });

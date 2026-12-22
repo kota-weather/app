@@ -11,6 +11,7 @@ import {
 import { fetchRuns } from './runs.js';
 import { createOverlay } from './overlay.js';
 import { createFieldStore } from './fieldStore.js';
+import { createLabels } from './labels.js';
 import { playOpening } from './opening.js';
 import { startSky } from './sky.js';
 import { roll, slideIn } from './motion.js';
@@ -44,8 +45,6 @@ try {
 // What the panel shows: one of the spot's four views, or the saved list.
 let tab = 'now';
 let showSaved = false;
-// What the map shows: 'map', 'rain' or 'temp'.
-let mode = 'map';
 let pick = null;
 let parsed = null;
 let runs = null;
@@ -83,7 +82,7 @@ function reopen() {
 }
 
 function drawBar() {
-  const at = showSaved ? 'saved' : mode;
+  const at = showSaved ? 'saved' : 'map';
   const buttons = [...$('bar').children];
   $('bar').style.setProperty('--at', buttons.findIndex((b) => b.dataset.mode === at));
   for (const b of buttons) b.setAttribute('aria-current', String(b.dataset.mode === at));
@@ -236,15 +235,12 @@ $('bar').addEventListener('click', (e) => {
   }
   const leftSaved = showSaved;
   showSaved = false;
-  const reopening = next === 'map' && pick && sheet.getState() === 'hidden';
-  mode = next;
-  if (reopening) reopen();
-  else if (!pick || sheet.getState() === 'hidden') sheet.setState('hidden');
+  if (pick && sheet.getState() === 'hidden') reopen();
+  else if (!pick) sheet.setState('hidden');
   else if (!sheet.beside()) sheet.setState('peek');
   if (leftSaved) draw();
   drawBar();
   hint.hidden = true;
-  overlay.setMode(mode === 'map' ? null : mode);
 });
 
 // The map choices, remembered on this device.
@@ -265,7 +261,24 @@ const { map, set, setPitch, show, follow, dropPin, applyTexts, clearPin, rise } 
   },
   onOutside: () => closePops() || showHint(t('outside'), 3500),
 });
-const overlay = createOverlay({ map, el: $('field'), view, store: createFieldStore(storage), onProblem: (text) => showHint(text, 4000) });
+const store = createFieldStore(storage);
+const problem = (text) => showHint(text, 4000);
+const overlay = createOverlay({
+  map, el: $('field'), view, store, onProblem: problem,
+  onDraw(playing) {
+    labels.draw(playing);
+    $('layer-note').textContent = overlay.explain();
+    $('layer-note').hidden = !overlay.explain();
+  },
+});
+const labels = createLabels({ map, view, store, overlay, onProblem: (busy) => problem(t(busy ? 'mapBusy' : 'mapFailed')) });
+$('field').querySelector('[data-part="off"]').addEventListener('click', () => setLayer(null));
+
+function setLayer(layer) {
+  hint.hidden = true;
+  overlay.setMode(layer);
+  drawOptions();
+}
 playOpening(map, $('map'), rise);
 
 // Closing an open menu by tapping the map should not also choose a spot.
@@ -278,7 +291,7 @@ function setView(key, value) {
   set(key, value);
   drawOptions();
   if (key === 'onlyCountry') applyTexts();
-  if (key === 'onlyCountry' && mode !== 'map') overlay.setMode(overlay.getMode());
+  if (key === 'onlyCountry' && overlay.getMode()) overlay.setMode(overlay.getMode());
   try {
     storage.setItem('view', JSON.stringify(view));
   } catch {
@@ -378,13 +391,15 @@ document.addEventListener('keydown', (e) => e.key === 'Escape' && closePops());
 
 function drawOptions() {
   for (const b of $('options').querySelectorAll('button')) {
-    const on = b.dataset.pitch ? Math.abs(map.getPitch() - Number(b.dataset.pitch)) < 6 : view[b.dataset.view] === Boolean(b.dataset.value);
+    const { pitch, layer, view: key, value } = b.dataset;
+    const on = pitch ? Math.abs(map.getPitch() - Number(pitch)) < 6 : key ? view[key] === Boolean(value) : layer === (overlay.getMode() ?? '');
     b.setAttribute('aria-pressed', String(on));
   }
 }
 $('options').addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button?.dataset.pitch) return setPitch(Number(button.dataset.pitch));
+  if (button?.dataset.layer !== undefined) return setLayer(button.dataset.layer || null);
   if (button) setView(button.dataset.view, Boolean(button.dataset.value));
 });
 map.on('pitchend', drawOptions);
@@ -417,6 +432,9 @@ $('settings').addEventListener('click', (e) => {
     // Not remembered, still applied.
   }
   applyPrefs();
+  if (pref === 'label' || !overlay.getMode()) {
+    labels.draw().then((written) => pref === 'label' && value === 'rain' && written === 0 && showHint(t('labelDry'), 4000));
+  }
 });
 applyPrefs();
 

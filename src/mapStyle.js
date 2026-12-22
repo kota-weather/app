@@ -4,6 +4,7 @@ import { border, outsideMask } from './country.js';
 import { COUNTRY_BOX } from './field.js';
 import { DEM_URL } from './heights.js';
 import { prefs } from './i18n.js';
+import { townPoints } from './towns.js';
 
 export const PALETTE = {
   paper: '#EEF1F0',
@@ -89,6 +90,7 @@ export function buildStyle() {
       'outside-mask': { type: 'geojson', data: outsideMask() },
       'country-outline': { type: 'geojson', data: border, attribution: 'Border © OpenStreetMap contributors' },
       field: { type: 'image', coordinates: corners(COUNTRY_BOX) },
+      towns: { type: 'geojson', data: townPoints() },
       'field-values': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       contours: {
         type: 'vector',
@@ -217,6 +219,15 @@ export function buildStyle() {
         },
         paint: { 'text-color': PALETTE.ink, 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
       },
+      // Our own towns, for the distance at which the tiles carry only the largest cities.
+      {
+        id: 'towns',
+        type: 'symbol',
+        source: 'towns',
+        maxzoom: 8.5,
+        layout: { 'text-field': ['get', 'en'], 'text-font': FONT, 'text-size': 12, 'text-padding': 4 },
+        paint: { 'text-color': PALETTE.ink, 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
+      },
       // Above the names, so it also covers names and lines outside the country.
       { id: 'outside-mask', type: 'fill', source: 'outside-mask', paint: { 'fill-color': PALETTE.paper } },
       {
@@ -230,11 +241,12 @@ export function buildStyle() {
         type: 'symbol',
         source: 'field-values',
         layout: {
-          'text-field': ['format', ['get', 'name'], { 'font-scale': 0.85 }, '\n', {}, ['get', 'text'], { 'text-font': ['literal', ['Noto Sans Bold']] }],
-          'text-font': FONT, 'text-size': 14, 'text-line-height': 1.1, 'text-padding': 1,
+          'text-field': ['format', ['get', 'name'], {}, ['get', 'sub'], { 'font-scale': 0.9 }, ['get', 'text'], { 'text-font': ['literal', ['Noto Sans Bold']], 'font-scale': 1.05 }],
+          'text-font': FONT, 'text-line-height': 1.15, 'text-padding': 2,
+          'text-size': ['match', ['get', 'kind'], 'large', 13, 11],
           'symbol-sort-key': ['get', 'rank'],
         },
-        paint: { 'text-color': PALETTE.ink, 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
+        paint: { 'text-color': ['match', ['get', 'kind'], 'small', '#4A5A63', PALETTE.ink], 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
       },
     ],
   };

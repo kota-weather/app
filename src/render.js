@@ -370,20 +370,21 @@ export function renderSaved(spots) {
 }
 
 const SETTINGS = {
-  lang: 'language', temp: 'temperatureUnit', wind: 'windUnit', height: 'heightUnit',
+  lang: 'language', label: 'labelUnit', temp: 'temperatureUnit', wind: 'windUnit', height: 'heightUnit',
   rain: 'rainUnit', snow: 'snowUnit', pressure: 'pressureUnit', distance: 'distanceUnit',
 };
 const CHOICE_TEXT = { lang: { en: 'English', mk: 'Македонски' }, temp: { c: '°C', f: '°F' } };
+const LABEL_TEXT = { none: 'valueNone', temp: 'layerTemp', wind: 'layerWindShort', rain: 'layerRain', chance: 'layerChance' };
 
-const short = (pref) => (pref !== 'lang' && CHOICES[pref].length === 2 ? ' class="short"' : '');
+const kindOfRow = (pref) => (pref === 'label' ? ' class="words"' : pref !== 'lang' && CHOICES[pref].length === 2 ? ' class="short"' : '');
 
 // Every setting as a row of buttons, the chosen one pressed.
 export function renderSettings() {
   return Object.entries(SETTINGS)
     .map(([pref, title]) =>
-      `<span id="set-${pref}"${short(pref)}>${t(title)}</span><div${short(pref)} role="group" aria-labelledby="set-${pref}" style="--n:${CHOICES[pref].length}">` +
+      `<span id="set-${pref}"${kindOfRow(pref)}>${t(title)}</span><div${kindOfRow(pref)} role="group" aria-labelledby="set-${pref}" style="--n:${CHOICES[pref].length}">` +
       CHOICES[pref]
-        .map((v) => `<button type="button" data-pref="${pref}" data-value="${v}" aria-pressed="${prefs[pref] === v}">${CHOICE_TEXT[pref]?.[v] ?? t(v)}</button>`)
+        .map((v) => `<button type="button" data-pref="${pref}" data-value="${v}" aria-pressed="${prefs[pref] === v}">${CHOICE_TEXT[pref]?.[v] ?? t(pref === 'label' ? LABEL_TEXT[v] : v)}</button>`)
         .join('') +
       `</div>`)
     .join('');

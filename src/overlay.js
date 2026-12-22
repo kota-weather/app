@@ -1,10 +1,8 @@
-// Draws the rain or temperature map and runs its time slider.
-import { COUNTRY_BOX, LAPSE, SCALES, boxAround, colour, mercY, paint, sampleAt } from './field.js';
-import { inCountry } from './country.js';
-import { TOWNS } from './towns.js';
-import { loadHeights } from './heights.js';
+// Draws a weather layer on the map and runs its timeline.
+import { COUNTRY_BOX, SCALES, boxAround, colour, paint } from './field.js';
+import { WIDTH, groundUnder, heightFor } from './ground.js';
 import { corners } from './mapStyle.js';
-import { dayName, num, rainDigits, rainWithUnit, temp, toRain } from './format.js';
+import { dayName, num, rainDigits, temp, toRain } from './format.js';
 import { calm } from './motion.js';
 import { t, prefs } from './i18n.js';
 
@@ -14,52 +12,61 @@ const MIN_ZOOM = 4;
 const MAX_ZOOM = 7.5;
 const RETRY_MS = 61 * 1000;
 const LEGEND = { rain: [0.3, 1, 2.5, 5, 10], chance: [20, 40, 60, 80, 100], temp: [-10, 0, 10, 20, 30] };
-const SIZE = { rain: 200, chance: 200, temp: 440 };
+const LAYER_NAME = { rain: 'layerRain', chance: 'layerChance', temp: 'layerTemp' };
+const LAYER_NOTE = { rain: 'noteRain', chance: 'noteChance', temp: 'noteTemp' };
 
-export function createOverlay({ map, el, view, store, onProblem }) {
+// What to ask the forecast store for, given where the map is.
+export function areaOf(map, onlyCountry) {
+  const { lat, lng: lon } = map.getCenter().wrap();
+  const zoom = Math.min(MAX_ZOOM, map.getZoom());
+  const { clientWidth, clientHeight } = map.getContainer();
+  return { onlyCountry, box: onlyCountry ? COUNTRY_BOX : boxAround(lat, lon, zoom, clientWidth, clientHeight), zoom, lat, lon };
+}
+export const tooFar = (map, onlyCountry) => !onlyCountry && map.getZoom() < MIN_ZOOM;
+
+// The hour in a grid that is closest to a moment.
+export const hourAt = (field, ms) => field.times.reduce((best, time, h) => (Math.abs(time - ms) < Math.abs(field.times[best] - ms) ? h : best), 0);
+
+export function timeText(ms, now = new Date()) {
+  const d = new Date(ms);
+  const key = (x) => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const day = Math.round((Date.parse(key(d)) - Date.parse(key(now))) / 86400000);
+  return `${dayName(key(d), day)} ${String(d.getHours()).padStart(2, '0')}:00`;
+}
+
+// `onDraw` runs after every drawn step, with whether the timeline is playing.
+export function createOverlay({ map, el, view, store, onProblem, onDraw }) {
   const $ = (name) => el.querySelector(`[data-part="${name}"]`);
   const slider = $('slider');
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   let mode = null;
   let field = null;
-  const heights = new WeakMap();
   let loadId = 0;
   let paintId = 0;
   let timer = 0;
-  let labels = '';
   let retry = 0;
-  let shownHour = -1;
-  let playTowns = null;
 
-  const gridZoom = () => Math.min(MAX_ZOOM, map.getZoom());
-  function area() {
-    const { lat, lng: lon } = map.getCenter().wrap();
-    const { clientWidth, clientHeight } = map.getContainer();
-    const box = view.onlyCountry ? COUNTRY_BOX : boxAround(lat, lon, gridZoom(), clientWidth, clientHeight);
-    return { onlyCountry: view.onlyCountry, box, zoom: gridZoom(), lat, lon };
-  }
+  const status = (text) => ($('time').textContent = text);
+  const area = () => areaOf(map, view.onlyCountry);
 
   async function load() {
     const id = ++loadId;
     const kept = store.get(mode, area());
-    if (kept) {
-      field = kept;
-      return true;
-    }
-    if (!view.onlyCountry && map.getZoom() < MIN_ZOOM) {
+    if (kept) return adopt(kept);
+    if (tooFar(map, view.onlyCountry)) {
       field = null;
       map.setPaintProperty('field', 'raster-opacity', 0);
       status(t('zoomIn'));
+      $('note').textContent = '';
       return false;
     }
     status(t('mapLoading'));
+    $('note').textContent = '';
     el.setAttribute('aria-busy', 'true');
     try {
       const next = await store.load(mode, area());
-      if (id !== loadId) return false;
-      field = next;
-      return true;
+      return id === loadId && adopt(next);
     } catch (err) {
       if (id === loadId) {
         const busy = err.message === 'busy';
@@ -74,16 +81,15 @@ export function createOverlay({ map, el, view, store, onProblem }) {
     }
   }
 
-  // The number is counted from the answer, because not every model gives every value.
-  const note = (n) => ($('note').textContent = t({ rain: 'noteRain', chance: 'noteChance', temp: 'noteTemp' }[mode], { n }));
-
-  const status = (text) => ($('time').textContent = text);
-
-  function timeText(ms) {
-    const d = new Date(ms);
-    const key = (x) => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    const day = Math.round((Date.parse(key(d)) - Date.parse(key(new Date()))) / 86400000);
-    return `${dayName(key(d), day)} ${String(d.getHours()).padStart(2, '0')}:00`;
+  // Another layer keeps the hour that was shown.
+  function adopt(next) {
+    if (field && field !== next) {
+      const shown = field.times[0] + Number(slider.value) * 3600000;
+      slider.value = Math.max(0, (shown - next.times[0]) / 3600000);
+    } else if (!field) slider.value = hourAt(next, Date.now());
+    slider.max = next.times.length - 1;
+    field = next;
+    return true;
   }
 
   async function draw() {
@@ -91,10 +97,10 @@ export function createOverlay({ map, el, view, store, onProblem }) {
     const id = ++paintId;
     const f = field;
     const m = mode;
-    const width = SIZE[m];
-    const tall = (mercY(f.box.south) - mercY(f.box.north)) / ((f.box.east - f.box.west) / 360);
-    const height = Math.max(2, Math.round(width * tall));
-    if (m === 'temp' && !heights.has(f)) heights.set(f, await loadHeights(f, width, height));
+    // Temperature follows the ground, so it needs finer pixels.
+    const width = m === 'temp' ? WIDTH : 200;
+    const height = heightFor(f.box, width);
+    const ground = m === 'temp' ? await groundUnder(f) : null;
     if (id !== paintId) return;
     // The slider moves in tenths of an hour, so playing it glides instead of jumping.
     const at = Math.min(f.times.length - 1, Number(slider.value));
@@ -105,73 +111,18 @@ export function createOverlay({ map, el, view, store, onProblem }) {
     canvas.width = width;
     canvas.height = height;
     const image = ctx.createImageData(width, height);
-    paint(image.data, width, height, m, frame, heights.get(f));
+    paint(image.data, width, height, m, frame, ground);
     ctx.putImageData(image, 0, 0);
     const bitmap = await createImageBitmap(canvas);
     if (id !== paintId) return;
     map.getSource('field').updateImage({ image: bitmap, coordinates: corners(f.box) });
     map.setPaintProperty('field', 'raster-opacity', 0.82);
-    status(timeText(f.times[Math.round(at)]));
-    note(f.models[Math.round(at)]);
-    slider.setAttribute('aria-valuetext', timeText(f.times[Math.round(at)]));
-    // While playing, the town values change only with the hour.
     const hour = Math.round(at);
-    if (!timer || hour !== shownHour) showValues();
-    shownHour = hour;
-  }
-
-  // Towns known to the loaded map tiles, plus our own list while the whole country is in view.
-  function towns() {
-    const found = new Map();
-    const add = (id, name, lat, lon, rank) => {
-      if (found.has(id) || (view.onlyCountry && !inCountry(lat, lon))) return;
-      found.set(id, { name, lat, lon, rank });
-    };
-    const inTiles = map.querySourceFeatures('omt', { sourceLayer: 'place', filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]] });
-    for (const { geometry, properties: p } of inTiles) {
-      if (geometry.type !== 'Point') continue;
-      const [lon, lat] = geometry.coordinates;
-      const latin = p['name:latin'] ?? p.name;
-      add(`${lat.toFixed(1)}|${lon.toFixed(1)}`, prefs.lang === 'mk' ? p['name:mk'] ?? (view.onlyCountry ? p.name : latin) : latin, lat, lon, p.rank ?? 20);
-    }
-    if (view.onlyCountry && map.getZoom() < 8.5) {
-      const near = (lat, lon) => [...found.values()].some((f) => Math.abs(f.lat - lat) < 0.08 && Math.abs(f.lon - lon) < 0.08);
-      for (const [en, mk, lat, lon] of TOWNS) if (!near(lat, lon)) add(en, prefs.lang === 'mk' ? mk : en, lat, lon, 15);
-    }
-    return found.values();
-  }
-
-  // Town names with their value for the hour on the slider.
-  function showValues() {
-    const source = map.getSource('field-values');
-    if (!source) return;
-    const features = [];
-    if (mode && field) {
-      const hour = Math.min(field.times.length - 1, Math.round(Number(slider.value)));
-      for (const { name, lat, lon, rank } of playTowns ?? towns()) {
-        let value = sampleAt(field, field.values[hour], lat, lon);
-        if (value === null) continue;
-        if (mode === 'temp') value -= LAPSE * heightAt(lat, lon);
-        const text = mode === 'temp' ? temp(value) : mode === 'chance' ? `${num(value)}%` : rainWithUnit(value);
-        features.push({ type: 'Feature', properties: { name, text, rank }, geometry: { type: 'Point', coordinates: [lon, lat] } });
-      }
-    }
-    map.setLayoutProperty('places-large', 'visibility', features.length ? 'none' : 'visible');
-    const signature = JSON.stringify(features);
-    if (signature === labels) return;
-    labels = signature;
-    source.setData({ type: 'FeatureCollection', features });
-  }
-
-  function heightAt(lat, lon) {
-    const { box: b } = field;
-    const metres = heights.get(field);
-    if (!metres) return 0;
-    const width = SIZE.temp;
-    const height = metres.length / width;
-    const x = Math.round(((lon - b.west) / (b.east - b.west)) * (width - 1));
-    const y = Math.round(((mercY(lat) - mercY(b.north)) / (mercY(b.south) - mercY(b.north))) * (height - 1));
-    return metres[y * width + x] ?? 0;
+    status(timeText(f.times[hour]));
+    slider.setAttribute('aria-valuetext', timeText(f.times[hour]));
+    // Counted from the answer, because not every model gives every value.
+    $('note').textContent = t('nModels', { n: f.models[hour] });
+    onDraw(Boolean(timer));
   }
 
   function legend() {
@@ -182,21 +133,23 @@ export function createOverlay({ map, el, view, store, onProblem }) {
       if (mode !== 'rain') return ((v - min) / (max - min)) * 100;
       return (stops.findIndex(([s]) => s === v) / (stops.length - 1)) * 100;
     };
-    const css = (v) => `rgb(${colour(mode, v).slice(0, 3).map(Math.round).join(' ')})`;
+    const rgb = (v) => colour(mode, v).slice(0, 3).map(Math.round);
+    const css = (v) => `rgb(${rgb(v).join(' ')})`;
     const points = stops.map(([v]) => v).filter((v) => v >= min && v <= max);
-    $('ramp').style.background = `linear-gradient(90deg, ${points.map((v) => `${css(v)} ${place(v).toFixed(1)}%`).join(', ')})`;
     const unit = { rain: ` ${t(prefs.rain)}`, chance: '%', temp: '' }[mode];
-    $('ticks').innerHTML = LEGEND[mode]
-      .map((v, i, all) => `<span style="left:${place(v).toFixed(1)}%">${mode === 'temp' ? temp(v) : mode === 'rain' ? num(toRain(v), prefs.rain === 'in' ? rainDigits() : v % 1 ? 1 : 0) : num(v)}${i === all.length - 1 ? unit : ''}</span>`)
+    const write = (v) => (mode === 'temp' ? temp(v) : mode === 'rain' ? num(toRain(v), prefs.rain === 'in' ? rainDigits() : v % 1 ? 1 : 0) : num(v));
+    // The numbers stand inside the colours, dark on light and light on dark.
+    const dark = (v) => rgb(v).reduce((sum, c, i) => sum + c * [0.3, 0.59, 0.11][i], 0) < 140;
+    $('name').textContent = t(LAYER_NAME[mode]);
+    $('ramp').style.background = `linear-gradient(90deg, ${points.map((v) => `${css(v)} ${place(v).toFixed(1)}%`).join(', ')})`;
+    $('ramp').innerHTML = LEGEND[mode]
+      .map((v, i, all) => `<span${dark(v) ? ' class="on-dark"' : ''} style="left:${place(v).toFixed(1)}%">${write(v)}${i === all.length - 1 ? unit : ''}</span>`)
       .join('');
-    $('kind').hidden = mode === 'temp';
-    for (const b of $('kind').children) b.setAttribute('aria-pressed', String(b.dataset.kind === mode));
   }
 
   function pause() {
     clearInterval(timer);
     timer = 0;
-    playTowns = null;
     $('play').setAttribute('aria-pressed', 'false');
     $('play').setAttribute('aria-label', t('play'));
   }
@@ -205,11 +158,12 @@ export function createOverlay({ map, el, view, store, onProblem }) {
     $('play').setAttribute('aria-pressed', 'true');
     $('play').setAttribute('aria-label', t('pause'));
     if (Number(slider.value) >= Number(slider.max)) slider.value = 0;
-    // Searching the map tiles is slow, so the towns are looked up once per play.
-    playTowns = [...towns()];
     timer = setInterval(() => {
       if (document.hidden) return;
-      if (Number(slider.value) >= Number(slider.max)) return pause();
+      if (Number(slider.value) >= Number(slider.max)) {
+        pause();
+        return onDraw(false);
+      }
       slider.value = Number(slider.value) + (smooth ? 0.25 : 1);
       draw();
     }, smooth ? 120 : 600);
@@ -218,12 +172,15 @@ export function createOverlay({ map, el, view, store, onProblem }) {
   async function setMode(next) {
     mode = next;
     pause();
+    clearTimeout(retry);
     el.hidden = !mode;
+    document.body.classList.toggle('layered', Boolean(mode));
     if (!mode) {
       loadId++;
       paintId++;
+      field = null;
       map.setPaintProperty('field', 'raster-opacity', 0);
-      showValues();
+      onDraw(false);
       return;
     }
     legend();
@@ -235,31 +192,28 @@ export function createOverlay({ map, el, view, store, onProblem }) {
     draw();
   });
   $('play').addEventListener('click', () => (timer ? pause() : field && play()));
-  $('kind').addEventListener('click', (e) => {
-    const kind = e.target.closest('button')?.dataset.kind;
-    if (kind) setMode(kind);
-  });
   let moved = 0;
   map.on('moveend', () => {
     if (!mode) return;
     clearTimeout(moved);
     moved = setTimeout(async () => {
-      if (timer) playTowns = [...towns()];
       if (mode && !store.get(mode, area()) && (await load())) draw();
     }, 700);
   });
-  map.on('idle', () => mode && !timer && showValues());
 
   return {
     setMode,
     getMode: () => mode,
-    pause,
+    // The moment on the timeline, or null when no layer is on.
+    getTime: () => (mode && field ? field.times[Math.round(Number(slider.value))] : null),
+    // The full explanation, for the menu.
+    explain: () => (mode && field ? t(LAYER_NOTE[mode], { n: field.models[Math.round(Number(slider.value))] }) : ''),
     // Language or units changed.
     refresh() {
+      $('play').setAttribute('aria-label', t(timer ? 'pause' : 'play'));
       if (!mode) return;
       legend();
       if (field) draw();
-      el.lang = prefs.lang;
     },
   };
 }

@@ -117,6 +117,7 @@ export function createMap(container, { view, onPick, onOutside }) {
     const high = (key) => ['concat', ['to-string', ['get', key]], ` ${t(height)}`];
     map.setLayoutProperty('places-small', 'text-field', name);
     map.setLayoutProperty('places-large', 'text-field', name);
+    map.setLayoutProperty('towns', 'text-field', ['get', lang]);
     map.setLayoutProperty('peaks', 'text-field', ['concat', name, '\n', high(height === 'ft' ? 'ele_ft' : 'ele')]);
     map.setLayoutProperty('contour-labels', 'text-field', high('ele'));
     if (contourUnit !== height) map.getSource('contours').setTiles(contourTiles(height));
