@@ -128,6 +128,9 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .ramp span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .ramp span:last-child { transform: translateX(-100%); padding-right: 6px; }
 .ramp .on-dark { color: #fff; }
+/* Every second number, where a phone has no room for all. The menu shows the whole scale. */
+@media (max-width: 479px) { .key .ramp:has(span:nth-child(5)) span:nth-last-child(even) { display: none; } }
+@media (max-width: 359px) { .key .ramp span:nth-last-child(even) { display: none; } }
 
 /* The panel for one spot */
 #sheet { position: fixed; left: 0; right: 0; bottom: var(--bar); z-index: 4; border-radius: 20px 20px 0 0; box-shadow: 0 -4px 24px rgba(31, 42, 51, 0.16); display: flex; flex-direction: column; will-change: transform; }
