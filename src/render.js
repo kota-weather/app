@@ -1,5 +1,5 @@
 import { inScript } from './latin.js';
-import { consensusAt, agreement, nowIndex, MODELS } from './forecast.js';
+import { consensusAt, agreement, nowIndex, placeTime, todayIndex, MODELS } from './forecast.js';
 import { skyAt, kindOf, isWet, compass } from './weather.js';
 import { findWarnings, hoursKnown, outlook, wetSpells } from './warnings.js';
 import { lineChart, numberRow } from './charts.js';
@@ -60,14 +60,20 @@ function agreeLine(a) {
 const range = (values) => (values.length > 1 ? `${temp(Math.min(...values))} ${t('to')} ${temp(Math.max(...values))}` : '');
 const hhmm = (iso) => escapeHtml(String(iso ?? '').slice(11, 16) || '–');
 
-function when(parsed, iso) {
+// Days from today at the place, or null for a day the forecast does not have.
+function dayAt(parsed, iso, now) {
   const d = parsed.dailyTimes.indexOf(iso.slice(0, 10));
-  return `${d < 0 ? '' : dayName(iso.slice(0, 10), d)} ${hhmm(iso)}`;
+  return d < 0 ? null : d - todayIndex(parsed, now);
+}
+
+function when(parsed, iso) {
+  const d = dayAt(parsed, iso);
+  return `${d === null ? '' : dayName(iso.slice(0, 10), d)} ${hhmm(iso)}`;
 }
 
 // The same inside a sentence, always with the day, so tomorrow's 16:00 is never read as today's.
 export function whenInText(parsed, iso) {
-  const d = parsed.dailyTimes.indexOf(iso.slice(0, 10));
+  const d = dayAt(parsed, iso);
   return d === 0 || d === 1 ? t(d ? 'tomorrowAt' : 'todayAt', { time: hhmm(iso) }) : hhmm(iso);
 }
 
@@ -165,11 +171,11 @@ function freezingBlock(level, elevation) {
 }
 
 const minutes = (iso) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
-const localMinutes = (parsed, now) => minutes(new Date(now.getTime() + parsed.utcOffsetSeconds * 1000).toISOString());
+const localMinutes = (parsed, now) => minutes(placeTime(parsed, now.getTime()));
 
 // Where the sun is between rising (0) and setting (1), or null when it is down.
 export function sunPlace(parsed, now = new Date()) {
-  const [rise, set] = ['sunrise', 'sunset'].map((v) => MODELS.map((m) => parsed.daily[v]?.[m]?.[0]).find(Boolean));
+  const [rise, set] = ['sunrise', 'sunset'].map((v) => MODELS.map((m) => parsed.daily[v]?.[m]?.[todayIndex(parsed, now)]).find(Boolean));
   if (!rise || !set) return null;
   const k = (localMinutes(parsed, now) - minutes(rise)) / (minutes(set) - minutes(rise));
   return { rise, set, length: minutes(set) - minutes(rise), at: k >= 0 && k <= 1 ? k : null, now: localMinutes(parsed, now) };
@@ -230,7 +236,7 @@ function nowTab(parsed, elevation) {
   // Each hourly value is the rain of the hour before it, so the next three hours start one step on.
   const next3 = [1, 2, 3].map((k) => consensusAt(parsed, 'precipitation', i + k).value);
   const rain3 = next3.includes(null) ? null : next3.reduce((s, mm) => s + mm, 0);
-  const day = (v) => consensusAt(parsed, v, 0, 'daily').value;
+  const day = (v) => consensusAt(parsed, v, todayIndex(parsed), 'daily').value;
   const row = (label, v, write) => {
     const c = at(v);
     return [label, c.value === null ? '–' : write(c.value), c.count];
@@ -309,8 +315,7 @@ function hoursTab(parsed) {
       const newDay = clock === '00';
       if (i === 0) return { i, text: t('nowShort') };
       if (newDay) {
-        const d = parsed.dailyTimes.indexOf(h.time.slice(0, 10));
-        return { i, text: shortDay(h.time.slice(0, 10), d), day: true };
+        return { i, text: shortDay(h.time.slice(0, 10), dayAt(parsed, h.time)), day: true };
       }
       // The hours next to midnight would run into the day name.
       return i % 3 === 0 && clock !== '23' && clock !== '01' ? { i, text: clock } : null;
@@ -335,7 +340,8 @@ function hoursTab(parsed) {
 
 function weekTab(parsed) {
   const day = (v, d) => consensusAt(parsed, v, d, 'daily');
-  const days = parsed.dailyTimes.map((date, d) => ({ date, d, hi: day('temperature_2m_max', d), lo: day('temperature_2m_min', d) }));
+  const today = todayIndex(parsed);
+  const days = parsed.dailyTimes.map((date, d) => ({ date, d, hi: day('temperature_2m_max', d), lo: day('temperature_2m_min', d) })).filter(({ d }) => d >= today);
   const temps = days.flatMap((x) => [x.hi.value, x.lo.value]).filter((v) => v !== null);
   const min = Math.min(...temps);
   const span = Math.max(...temps) - min || 1;
@@ -350,9 +356,9 @@ function weekTab(parsed) {
     const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
     return (
       `<li><button type="button" class="day" aria-expanded="false" aria-controls="day${d}">` +
-      `<span class="dn">${shortDay(date, d)}</span>${sky ? icon(sky.kind) : '<span></span>'}<span class="pop">${chance === null ? '' : `${num(chance)}%`}</span>` +
+      `<span class="dn">${shortDay(date, d - today)}</span>${sky ? icon(sky.kind) : '<span></span>'}<span class="pop">${chance === null ? '' : `${num(chance)}%`}</span>` +
       `<span class="lo">${temp(lo.value)}</span><span class="track"><span style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%"></span></span><span class="hi">${temp(hi.value)}</span></button>` +
-      `<div class="more" id="day${d}" inert><div><p class="cw">${dayName(date, d)}${sky ? `: ${skyWord(sky.kind).toLowerCase()}` : ''}</p><dl class="facts-list">` +
+      `<div class="more" id="day${d}" inert><div><p class="cw">${dayName(date, d - today)}${sky ? `: ${skyWord(sky.kind).toLowerCase()}` : ''}</p><dl class="facts-list">` +
       fact(t('rain'), rainWithUnit(day('precipitation_sum', d).value)) +
       (snow >= 0.1 ? fact(t('snow'), snowWithUnit(snow)) : '') +
       fact(t('wind'), windWithUnit(day('wind_speed_10m_max', d).value)) +
@@ -379,9 +385,11 @@ function modelsTab(parsed) {
       `<td>${cell(temp(of('temperature_2m', m)))}</td><td>${cell(wind(of('wind_speed_10m', m)))}</td><td>${cell(num(toRain(of('precipitation', m)), rainDigits()))}</td></tr>`
     );
   }).join('');
-  const heads = parsed.dailyTimes.map((date, d) => `<th>${shortDay(date, d)}</th>`).join('');
+  const today = todayIndex(parsed);
+  const days = parsed.dailyTimes.map((date, d) => ({ date, d })).filter(({ d }) => d >= today);
+  const heads = days.map(({ date, d }) => `<th>${shortDay(date, d - today)}</th>`).join('');
   const highs = MODELS.map(
-    (m) => `<tr><th>${MODEL_LABEL[m]}</th>${parsed.dailyTimes.map((_, d) => `<td>${cell(temp(of('temperature_2m_max', m, d, 'daily')))}</td>`).join('')}</tr>`,
+    (m) => `<tr><th>${MODEL_LABEL[m]}</th>${days.map(({ d }) => `<td>${cell(temp(of('temperature_2m_max', m, d, 'daily')))}</td>`).join('')}</tr>`,
   ).join('');
   return (
     `<h2>${t('eachNow')}</h2><div class="scroll"><table class="each"><thead><tr><th>${t('thModel')}</th><th>${t('thSky')}</th><th>${t('thTemp')}<small>°${prefs.temp.toUpperCase()}</small></th><th>${t('wind')}<small>${t(prefs.wind)}</small></th><th>${t('rain')}<small>${t(prefs.rain)}</small></th></tr></thead><tbody>${rows}</tbody></table></div>` +
@@ -392,6 +400,7 @@ function modelsTab(parsed) {
 const TABS = { now: nowTab, hours: hoursTab, week: weekTab, models: modelsTab };
 
 export function renderView(tab, parsed, ctx) {
+  if (nowIndex(parsed) < 0 || todayIndex(parsed) < 0) return renderError(t('clock'));
   const elevation = ctx.elevation ?? parsed.elevation;
   const source = '<a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a>';
   const licence = '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';

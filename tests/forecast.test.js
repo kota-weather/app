@@ -6,6 +6,7 @@ import {
   median,
   consensusAt,
   nowIndex,
+  todayIndex,
   usableElevation,
   fetchForecast,
 } from '../src/forecast.js';
@@ -83,9 +84,37 @@ describe('nowIndex', () => {
     // 19:30 UTC = 20:30 local (offset +3600)
     expect(nowIndex(parsed, new Date('2026-12-21T19:30:00Z'))).toBe(1);
   });
-  it('clamps to the first step when now is before the data', () => {
+  it('does not pass another hour off as now', () => {
     const parsed = parseForecast(fixture());
-    expect(nowIndex(parsed, new Date('2026-12-20T00:00:00Z'))).toBe(0);
+    expect(nowIndex(parsed, new Date('2026-12-20T00:00:00Z'))).toBe(-1);
+    expect(nowIndex(parsed, new Date('2026-12-30T00:00:00Z'))).toBe(-1);
+  });
+});
+
+describe('real moments', () => {
+  const at = (iso) => Date.parse(iso) / 1000;
+  // The clocks in Skopje go forward on 28 March 2027 at 01:00 GMT. The service keeps one distance from GMT.
+  const spring = parseForecast({
+    timezone: 'Europe/Skopje', utc_offset_seconds: 3600,
+    hourly: { time: Array.from({ length: 48 }, (_, h) => at('2027-03-26T23:00Z') + h * 3600) },
+    daily: { time: [at('2027-03-26T23:00Z'), at('2027-03-27T23:00Z')], sunrise_ecmwf_ifs025: [at('2027-03-27T04:31Z'), at('2027-03-28T04:29Z')], sunset_ecmwf_ifs025: [0, null] },
+  });
+  it('follow the change of the clocks', () => {
+    expect(spring.times[0]).toBe('2027-03-27T00:00');
+    expect(spring.times.slice(25, 27)).toEqual(['2027-03-28T01:00', '2027-03-28T03:00']);
+    expect(spring.daily.sunrise.ecmwf_ifs025).toEqual(['2027-03-27T05:31', '2027-03-28T06:29']);
+    expect(spring.daily.sunset.ecmwf_ifs025).toEqual([null, null]);
+    expect(spring.times[nowIndex(spring, new Date('2027-03-28T10:30Z'))]).toBe('2027-03-28T12:00');
+  });
+  it('name today by the date at the place', () => {
+    expect(spring.dailyTimes).toEqual(['2027-03-27', '2027-03-28']);
+    expect(todayIndex(spring, new Date('2027-03-27T22:59Z'))).toBe(0);
+    expect(todayIndex(spring, new Date('2027-03-27T23:00Z'))).toBe(1);
+    expect(todayIndex(spring, new Date('2027-04-09T12:00Z'))).toBe(-1);
+  });
+  it('fall back to the distance from GMT for an unknown zone', () => {
+    const p = parseForecast({ timezone: 'Mars/Base', utc_offset_seconds: 7200, hourly: { time: [at('2026-12-22T10:00Z')] } });
+    expect(p.times).toEqual(['2026-12-22T12:00']);
   });
 });
 

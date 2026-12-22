@@ -1,3 +1,5 @@
+import { wallTime } from './clock.js';
+
 // Separate models with worldwide data. The Dutch, Danish and Norwegian feeds are left out on purpose:
 // outside their own region they return ECMWF's numbers, which would count one model several times.
 export const MODELS = [
@@ -34,6 +36,8 @@ export function buildUrl(lat, lon, elevation) {
     daily: DAILY.join(','),
     models: MODELS.join(','),
     timezone: 'auto',
+    // Real moments, because the written times ignore a change of the clocks during the week.
+    timeformat: 'unixtime',
     forecast_days: '7',
     wind_speed_unit: 'kmh',
   });
@@ -57,15 +61,37 @@ function collect(block, names) {
   return out;
 }
 
+// The clock of the forecast's place, at any moment.
+export function placeTime(parsed, ms) {
+  try {
+    if (parsed.timeZone) return wallTime(ms, parsed.timeZone);
+  } catch {
+    // A zone this device does not know: its present distance from GMT is close enough.
+  }
+  return new Date(ms + parsed.utcOffsetSeconds * 1000).toISOString().slice(0, 16);
+}
+
 export function parseForecast(json) {
-  return {
+  const parsed = {
     elevation: json?.elevation ?? null,
+    timeZone: json?.timezone ?? null,
     utcOffsetSeconds: json?.utc_offset_seconds ?? 0,
+    moments: [],
     times: json?.hourly?.time ?? [],
     dailyTimes: json?.daily?.time ?? [],
     hourly: collect(json?.hourly, HOURLY),
     daily: collect(json?.daily, DAILY),
   };
+  if (typeof parsed.times[0] === 'number') {
+    parsed.moments = parsed.times.map((s) => s * 1000);
+    parsed.times = parsed.moments.map((ms) => placeTime(parsed, ms));
+    // The service counts its days with one distance from GMT for the whole week.
+    parsed.dailyTimes = parsed.dailyTimes.map((s) => new Date((s + parsed.utcOffsetSeconds) * 1000).toISOString().slice(0, 10));
+    for (const name of ['sunrise', 'sunset']) {
+      for (const [model, days] of Object.entries(parsed.daily[name])) parsed.daily[name][model] = days.map((s) => (s ? placeTime(parsed, s * 1000) : null));
+    }
+  }
+  return parsed;
 }
 
 export function median(values) {
@@ -101,12 +127,16 @@ export function agreement(variable, values) {
   return { agree, total, level };
 }
 
-// Index of the current hour, using the place's own clock (the API returns local times).
+// Index of the current hour, or -1 when the forecast does not reach it.
 export function nowIndex(parsed, now = new Date()) {
-  const local = new Date(now.getTime() + parsed.utcOffsetSeconds * 1000).toISOString().slice(0, 13);
-  const i = parsed.times.findIndex((t) => t.slice(0, 13) === local);
-  return i < 0 ? 0 : i;
+  const ms = now.getTime();
+  if (parsed.moments.length) return parsed.moments.findIndex((from) => from <= ms && ms < from + 3600000);
+  const local = placeTime(parsed, ms).slice(0, 13);
+  return parsed.times.findIndex((t) => t.slice(0, 13) === local);
 }
+
+// Index of today at the place itself, or -1.
+export const todayIndex = (parsed, now = new Date()) => parsed.dailyTimes.indexOf(placeTime(parsed, now.getTime()).slice(0, 10));
 
 export async function fetchForecast(lat, lon, elevation, fetchImpl = fetch) {
   const res = await fetchImpl(buildUrl(lat, lon, elevation));

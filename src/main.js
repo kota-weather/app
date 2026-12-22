@@ -3,7 +3,7 @@ import '@fontsource/commissioner/500.css';
 import './style.css';
 import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
-import { fetchForecast } from './forecast.js';
+import { fetchForecast, nowIndex, placeTime } from './forecast.js';
 import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
@@ -55,6 +55,7 @@ let failed = null;
 let requestId = 0;
 let loading = false;
 let loadedAt = 0;
+let drawnHour = '';
 const STALE_MS = 30 * 60 * 1000;
 let hintTimer = 0;
 let stopSky = () => {};
@@ -119,8 +120,10 @@ function draw({ fresh = false, direction = 0 } = {}) {
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
   } else drawHead();
   contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(t(failed)) : renderLoading();
-  $('sheet').dataset.sky = parsed ? mood(parsed) : '';
-  if (!parsed) return;
+  drawnHour = parsed ? hourNow() : '';
+  const current = parsed && nowIndex(parsed) >= 0;
+  $('sheet').dataset.sky = current ? mood(parsed) : '';
+  if (!current) return;
   if (tab === 'now') {
     const canvas = contentEl.querySelector('.hero canvas');
     stopSky = startSky(canvas, skyWeather(parsed));
@@ -149,7 +152,25 @@ function drawRuns(fresh) {
   box.innerHTML = renderRuns(runs);
 }
 
-async function loadFor(next) {
+// The date and hour at the place of the forecast.
+const hourNow = () => placeTime(parsed, Date.now()).slice(0, 13);
+
+// Keeps an open forecast true to the clock: a new hour moves it on, and a new day, or coming back
+// after a while, brings a new forecast. The old one stays on screen until the new one is there.
+function keepUp(back = false) {
+  if (document.hidden) return;
+  if (back) overlay.renew();
+  if (!parsed || loading) return;
+  const newDay = hourNow().slice(0, 10) !== placeTime(parsed, loadedAt).slice(0, 10);
+  if (newDay || (back && Date.now() - loadedAt > STALE_MS)) return loadFor(pick, { quiet: true });
+  if (hourNow() !== drawnHour && !showSaved) draw();
+}
+document.addEventListener('visibilitychange', () => keepUp(true));
+window.addEventListener('pageshow', (e) => e.persisted && keepUp(true));
+setInterval(keepUp, 60 * 1000);
+
+async function loadFor(next, { quiet = false } = {}) {
+  if (quiet) return refresh(next);
   const id = ++requestId;
   loading = true;
   pick = next;
@@ -176,11 +197,28 @@ async function loadFor(next) {
     draw();
     return;
   }
-  // Extra: the forecast is complete without it, so a failure here stays silent.
+  loadRuns(next, id);
+}
+
+// Extra: the forecast is complete without it, so a failure here stays silent.
+async function loadRuns(next, id) {
   const totals = await fetchRuns(next.lat, next.lon).catch(() => null);
   if (id !== requestId || !totals) return;
   runs = totals;
   drawRuns(true);
+}
+
+// A new forecast for the same spot, without emptying the panel. When it fails, the next try is a while away.
+async function refresh(spot) {
+  const id = ++requestId;
+  loading = true;
+  const answer = await fetchForecast(spot.lat, spot.lon, spot.elevation).catch(() => null);
+  if (id !== requestId) return;
+  loading = false;
+  loadedAt = Date.now();
+  if (answer) [parsed, runs] = [answer, null];
+  if (!showSaved) draw();
+  if (answer) loadRuns(spot, id);
 }
 
 headEl.addEventListener('click', (e) => {

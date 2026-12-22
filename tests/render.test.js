@@ -1,6 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderRuns, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
 import { parseForecast, MODELS } from '../src/forecast.js';
+
+beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-22T11:30:00Z') }));
+afterEach(() => vi.useRealTimers());
 
 const times = Array.from({ length: 72 }, (_, i) => `2026-12-${22 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`);
 const all = (block, name, value) => MODELS.forEach((m) => (block[`${name}_${m}`] = value));
@@ -21,6 +24,22 @@ describe('times in sentences', () => {
   it('always names the day, so tomorrow is never read as today', () => {
     expect(whenInText(forecast(), '2026-12-22T18:00')).toBe('today 18:00');
     expect(whenInText(forecast(), '2026-12-23T16:00')).toBe('tomorrow 16:00');
+  });
+});
+
+describe('a forecast that is still open after midnight', () => {
+  it('moves today on, with its sun, and leaves yesterday out', () => {
+    const p = forecast();
+    p.daily.sunrise = { [MODELS[0]]: ['2026-12-22T07:00', '2026-12-23T07:09', '2026-12-24T07:10'] };
+    vi.setSystemTime(new Date('2026-12-22T23:30:00Z'));
+    expect(whenInText(p, '2026-12-23T16:00')).toBe('today 16:00');
+    expect(sunPlace(p).rise).toBe('2026-12-23T07:09');
+    const week = renderView('week', p, { elevation: 300 });
+    expect(week.match(/class="dn">[^<]+/g)).toEqual(['class="dn">Today', 'class="dn">Tomorrow']);
+  });
+  it('says so when it no longer covers the present', () => {
+    vi.setSystemTime(new Date('2027-01-05T12:00:00Z'));
+    for (const tab of SPOT_TABS) expect(renderView(tab, forecast(), {})).toContain('does not cover the present time');
   });
 });
 

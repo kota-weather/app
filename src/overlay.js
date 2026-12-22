@@ -218,17 +218,20 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
     draw();
   });
   $('play').addEventListener('click', () => (timer ? pause() : field && play()));
+  // Another part of the map came into view, or the grid has aged.
+  async function renew() {
+    if (mode && !store.get(mode, area()) && (await load())) draw();
+  }
   let moved = 0;
   map.on('moveend', () => {
     if (!mode) return;
     clearTimeout(moved);
-    moved = setTimeout(async () => {
-      if (mode && !store.get(mode, area()) && (await load())) draw();
-    }, 700);
+    moved = setTimeout(renew, 700);
   });
 
   return {
     setMode,
+    renew,
     getMode: () => mode,
     getField: () => (mode ? field : null),
     // The moment on the timeline, or null when no layer is on.

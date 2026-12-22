@@ -76,6 +76,7 @@ export function coordLabel(lat, lon) {
   return `${Math.abs(lat).toFixed(3)}°${lat < 0 ? s : n}, ${Math.abs(lon).toFixed(3)}°${lon < 0 ? w : e}`;
 }
 
+// `index` counts from today: 0 is today, 1 tomorrow, anything else is named by its weekday.
 export function dayName(dateStr, index) {
   if (index === 0) return t('today');
   if (index === 1) return t('tomorrow');
@@ -83,7 +84,7 @@ export function dayName(dateStr, index) {
 }
 
 export function shortDay(dateStr, index) {
-  return index < 2 ? dayName(dateStr, index) : dayName(dateStr, index).slice(0, 3);
+  return index === 0 || index === 1 ? dayName(dateStr, index) : dayName(dateStr, index).slice(0, 3);
 }
 
 export function hourLabel(iso) {
