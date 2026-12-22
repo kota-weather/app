@@ -2,16 +2,30 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 runs its tile work in a separate file that the bundler must be told to include.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { buildStyle, contourTiles, RELIEF } from './mapStyle.js';
+import { buildStyle, contourTiles, PALETTE, RELIEF } from './mapStyle.js';
 import { prefs, t } from './i18n.js';
 import { BOUNDS } from './bounds.js';
 import { usableElevation } from './forecast.js';
 import { border, inCountry } from './country.js';
 import { viewVisibility } from './views.js';
 import { calm } from './motion.js';
+import { NAME_IS_LATIN } from './labels.js';
 import { frame, freeArea, homePitch } from './camera.js';
 
 maplibregl.setWorkerUrl(workerUrl);
+
+// A small ringed dot. As an icon it comes and goes together with its name.
+function townDot() {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 24, height: 24 });
+  const c = canvas.getContext('2d');
+  c.arc(12, 12, 8.5, 0, 7);
+  c.fillStyle = '#fff';
+  c.strokeStyle = PALETTE.ink;
+  c.lineWidth = 4.5;
+  c.fill();
+  c.stroke();
+  return c.getImageData(0, 0, 24, 24);
+}
 
 const AROUND = [[BOUNDS.west - 1.5, BOUNDS.south - 4], [BOUNDS.east + 1.5, BOUNDS.north + 4]];
 // Below this zoom the terrain tiles are too coarse to read a spot's height from.
@@ -127,10 +141,14 @@ export function createMap(container, { view, left, onPick, onOutside }) {
 
   function applyView() {
     for (const [id, visibility] of Object.entries(viewVisibility(view))) map.setLayoutProperty(id, 'visibility', visibility);
-    // Names from abroad would stick out over the border half cut off.
-    for (const [id, own] of Object.entries(NAMES)) map.setFilter(id, view.onlyCountry ? ['all', own, ['within', border]] : own);
+    filterNames();
+  }
+  let readable = [];
+  function filterNames() {
+    for (const [id, own] of Object.entries(NAMES)) map.setFilter(id, ['all', own, ...readable]);
   }
   map.once('style.load', applyView);
+  map.once('style.load', () => map.addImage('town', townDot(), { pixelRatio: 3 }));
 
   // Names and heights on the map in the chosen language and unit.
   let contourUnit = prefs.height;
@@ -141,6 +159,9 @@ export function createMap(container, { view, left, onPick, onOutside }) {
     const local = view.onlyCountry ? ['name', 'name:latin'] : ['name:latin', 'name'];
     const keys = lang === 'mk' ? ['name:mk', ...local] : ['name:en', 'name:latin', 'name'];
     const name = ['coalesce', ...keys.map((key) => ['get', key])];
+    // Abroad, names known only in Cyrillic are left to labels.js, which spells them in Latin letters.
+    readable = lang === 'en' && !view.onlyCountry ? [NAME_IS_LATIN] : [];
+    filterNames();
     const high = (key) => ['concat', ['to-string', ['get', key]], ` ${t(height)}`];
     map.setLayoutProperty('places-small', 'text-field', name);
     map.setLayoutProperty('places-large', 'text-field', name);

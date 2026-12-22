@@ -1,5 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { measureShown, valueText } from '../src/labels.js';
+import { measureShown, sideFor, valueText } from '../src/labels.js';
+import { TOWNS } from '../src/towns.js';
+import { inCountry } from '../src/country.js';
 import { hourAt, timeText } from '../src/overlay.js';
 import { renderSettings } from '../src/render.js';
 import { setPrefs } from '../src/i18n.js';
@@ -46,5 +48,28 @@ describe('timeline', () => {
     const now = new Date(2026, 11, 22, 18);
     expect(timeText(new Date(2026, 11, 23, 16).getTime(), now)).toBe('Tomorrow 16:00');
     expect(timeText(new Date(2026, 11, 24, 5).getTime(), now)).toBe('Thursday 05:00');
+  });
+});
+
+describe('names near the border', () => {
+  const text = (name, value) => ({ lines: [name, value].filter(Boolean), size: 13, kind: 'large' });
+  const home = { zoom: 6.6, pitch: 35, bearing: 0 };
+  it('stand above their dot in the middle of the country', () => {
+    expect(sideFor({ lat: 41.6, lon: 21.7, ...text('Veles') }, { ...home, zoom: 8 })).toBe('bottom');
+  });
+  it('turn inward beside the border, whichever way the map is turned', () => {
+    // Inside is everything east of 21 degrees.
+    const east = (lat, lon) => lon > 21;
+    const spot = { lat: 41.5, lon: 21.02, ...text('Debar', '6°') };
+    expect(sideFor(spot, home, east)).toBe('left');
+    expect(sideFor(spot, { ...home, bearing: 180 }, east)).toBe('right');
+  });
+  it('keeps every town of the overview inside the real border', () => {
+    for (const [name, , lat, lon] of TOWNS) {
+      const place = { lat, lon, ...text(name) };
+      const probes = [];
+      sideFor(place, home, (a, b) => (probes.push(inCountry(a, b)), probes.at(-1)));
+      expect([name, probes.slice(-15).every(Boolean)]).toEqual([name, true]);
+    }
   });
 });

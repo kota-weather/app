@@ -2,6 +2,7 @@
 import { BOUNDS } from './bounds.js';
 import { inCountry } from './country.js';
 import { prefs } from './i18n.js';
+import { inScript } from './latin.js';
 
 const FIRST = ['city', 'town', 'village', 'hamlet', 'suburb', 'peak', 'saddle', 'valley', 'lake', 'reservoir', 'national_park'];
 
@@ -27,7 +28,8 @@ export function toPlaces(features, onlyCountry = true) {
     if (seen.has(key)) continue;
     seen.add(key);
     const kind = (value.charAt(0).toUpperCase() + value.slice(1)).replace(/_/g, ' ');
-    places.push({ name, kind, area: onlyCountry ? county ?? city ?? state ?? '' : [state ?? county, country].filter(Boolean).join(', '), lat, lon });
+    const area = onlyCountry ? county ?? city ?? state ?? '' : [state ?? county, country].filter(Boolean).join(', ');
+    places.push({ name: inScript(name, prefs.lang), kind, area: inScript(area, prefs.lang), lat, lon });
   }
   const rank = (p) => {
     const i = FIRST.indexOf(p.kind.toLowerCase().replace(/ /g, '_'));

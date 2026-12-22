@@ -1,6 +1,7 @@
 // Names a spot that was only tapped: "Near Veles". Uses Photon, the same free service as the search.
 import { inCountry } from './country.js';
 import { prefs } from './i18n.js';
+import { inScript } from './latin.js';
 
 const TOWNS = ['place:city', 'place:town'];
 const SMALL = ['place:village', 'place:hamlet', 'natural:peak'];
@@ -26,7 +27,7 @@ export function distanceKm(a, b) {
 // The place that names the spot best: the one it stands on, else a town close by, else the closest.
 export function namePlace(features, spot, onlyCountry) {
   const places = features
-    .map(({ geometry: { coordinates: [lon, lat] }, properties: p }) => ({ name: p.name, kind: p.osm_value, km: distanceKm(spot, { lat, lon }), lat, lon }))
+    .map(({ geometry: { coordinates: [lon, lat] }, properties: p }) => ({ name: p.name && inScript(p.name, prefs.lang), kind: p.osm_value, km: distanceKm(spot, { lat, lon }), lat, lon }))
     .filter((p) => p.name && p.km <= REACH.small && (!onlyCountry || inCountry(p.lat, p.lon)))
     .sort((a, b) => a.km - b.km);
   const here = places.find((p) => p.km <= (AT[p.kind] ?? 0));

@@ -38,7 +38,7 @@ const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'na
 const FONT = ['Noto Sans Regular'];
 // The interface font also draws the map names. Noto Sans, from the map tiles, fills in for other scripts.
 const faces = (latin, latinExt, cyrillic) => [
-  { url: latin, 'unicode-range': ['U+0020-00FF', 'U+2000-206F', 'U+2212'] },
+  { url: latin, 'unicode-range': ['U+0000-00FF', 'U+2000-206F', 'U+2212'] },
   { url: latinExt, 'unicode-range': ['U+0100-024F'] },
   { url: cyrillic, 'unicode-range': ['U+0400-045F'] },
 ];
@@ -261,16 +261,18 @@ export function buildStyle() {
         source: 'towns',
         minzoom: 6,
         maxzoom: 8.5,
-        layout: { 'text-field': ['get', 'en'], 'text-font': FONT, 'text-size': 12, 'text-padding': 4, 'text-anchor': ['get', 'anchor'] },
+        layout: { 'text-field': ['get', 'en'], 'text-font': FONT, 'text-size': 12, 'text-padding': 4 },
         paint: { 'text-color': PALETTE.ink, 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
       },
+      // Towns get a dot on the exact place, so the name can stand on whichever side keeps it inside the border.
       {
         id: 'field-values',
         type: 'symbol',
         source: 'field-values',
         layout: {
           'text-field': ['format', ['get', 'name'], {}, ['get', 'sub'], { 'font-scale': 0.9 }, ['get', 'text'], { 'text-font': ['literal', ['Noto Sans Bold']], 'font-scale': 1.05 }],
-          'text-font': FONT, 'text-line-height': 1.15, 'text-padding': 5,
+          'text-font': FONT, 'text-line-height': 1.15, 'text-padding': 1, 'text-radial-offset': ['get', 'off'],
+          'icon-image': ['match', ['get', 'kind'], 'large', 'town', ''], 'icon-padding': 0,
           'text-size': ['match', ['get', 'kind'], 'large', 13, 11],
           'symbol-sort-key': ['get', 'rank'], 'text-anchor': ['get', 'anchor'],
         },
