@@ -19,6 +19,7 @@ const RULES = [
     name: 'hard-coded credential',
     re: /\b(?:api[_-]?key|secret|token|passw(?:or)?d)\b\s*[:=]\s*['"][^'"\s]{8,}['"]/i,
   },
+  { name: 'login inside a web address', re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s\/:@'"]*:[^\s\/@'"]+@/i },
   { name: 'local file path', re: /(?:\/home\/[a-z0-9_.-]+\/|\/Users\/[^/\s]+\/|[A-Za-z]:\\Users\\[^\\\s]+)/ },
 ];
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
@@ -42,7 +43,8 @@ export function scanText(file, text, privateWords = []) {
   return findings;
 }
 
-const SKIP = [/(^|\/)package-lock\.json$/, /\.(png|jpe?g|gif|ico|woff2?|ttf|zip)$/i, /(^|\/)scripts\/check-no-secrets\.mjs$/, /(^|\/)tests\/guardrails\.test\.js$/];
+// Only files that are not text. Everything else is read, this file and its tests included.
+const SKIP = [/\.(png|jpe?g|gif|ico|woff2?|ttf|zip)$/i];
 
 function listFiles(staged) {
   const args = staged ? ['diff', '--cached', '--name-only', '--diff-filter=ACM'] : ['ls-files'];

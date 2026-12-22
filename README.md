@@ -26,7 +26,7 @@ The full credits and licences are in [DATA-CREDITS.md](DATA-CREDITS.md). In shor
 
 ## Guardrails against leaking private information
 
-- `npm run check:secrets` scans every tracked file for keys, tokens, passwords, email addresses and local file paths. It also checks a private word list in `.guardrails.local` (ignored by git, never published).
+- `npm run check:secrets` scans every tracked text file, the lockfile included, for keys, tokens, passwords, logins inside web addresses, email addresses and local file paths. Images and fonts are not read. It also checks a private word list in `.guardrails.local` (ignored by git, never published).
 - `npm run setup-hooks` turns on a pre-commit hook that runs the same scan on staged files and blocks the commit if anything is found.
 - The publish workflow runs the scan before building, so a leak stops the deploy.
 - `.gitignore` excludes `.env` files, keys, certificates and `.guardrails.local`.
