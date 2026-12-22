@@ -13,7 +13,7 @@ export function findWarnings(parsed, start) {
   const add = (id, level, hit, peak) =>
     found.push({ id, level, from: parsed.times[hit[0]], to: parsed.times[hit[hit.length - 1]], peak });
 
-  // Level 2 from `warn`, level 3 from `severe`, judged on the middle model.
+  // Level 2 from `warn`, level 3 from `severe`, judged on the median.
   const limit = (id, value, warn, severe, sign = 1) => {
     const series = hours.map((i) => [i, value(i)]).filter(([, v]) => v !== null && v * sign >= warn * sign);
     if (!series.length) return;

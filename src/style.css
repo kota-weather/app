@@ -308,6 +308,8 @@ thead th { font-size: 11px; font-weight: 400; color: var(--muted); }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   #map .maplibregl-ctrl-top-right { top: var(--top); right: calc(var(--right) + 56px); }
+  #notes { right: calc(var(--right) + 116px); }
+  #summary { margin-top: 0; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
