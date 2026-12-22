@@ -16,9 +16,29 @@ export const MODEL_LABEL = {
 
 const missing = (v) => v === null || v === undefined;
 
-// Numbers arrive in °C and km/h; these convert them for display only.
-export const toTemp = (v) => (missing(v) ? v : prefs.temp === 'f' ? v * 1.8 + 32 : v);
-export const toWind = (v) => (missing(v) ? v : prefs.wind === 'ms' ? v / 3.6 : v);
+// Numbers arrive in °C, km/h, mm, cm, hPa and metres; these convert them for display only.
+const BEAUFORT = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118];
+const TO = {
+  temp: { c: (v) => v, f: (v) => v * 1.8 + 32 },
+  wind: { kmh: (v) => v, ms: (v) => v / 3.6, mph: (v) => v / 1.609344, kn: (v) => v / 1.852, bft: (v) => BEAUFORT.filter((from) => v >= from).length },
+  height: { m: (v) => v, ft: (v) => v / 0.3048 },
+  rain: { mm: (v) => v, in: (v) => v / 25.4 },
+  snow: { cm: (v) => v, in: (v) => v / 2.54 },
+  pressure: { hpa: (v) => v, mmhg: (v) => v * 0.750062, inhg: (v) => v * 0.02953 },
+  distance: { km: (v) => v / 1000, mi: (v) => v / 1609.344 },
+};
+const convert = (what) => (v) => (missing(v) ? v : TO[what][prefs[what]](v));
+export const toTemp = convert('temp');
+export const toWind = convert('wind');
+export const toRain = convert('rain');
+const withUnit = (what, digits) => (v) => `${num(convert(what)(v), digits())} ${t(prefs[what])}`;
+
+// Inches are 25 times larger than millimetres, so they need one more decimal.
+export const rainDigits = () => (prefs.rain === 'in' ? 2 : 1);
+export const rainWithUnit = withUnit('rain', rainDigits);
+export const snowWithUnit = withUnit('snow', () => 1);
+export const pressureWithUnit = withUnit('pressure', () => (prefs.pressure === 'inhg' ? 2 : 0));
+export const distanceWithUnit = withUnit('distance', () => 1);
 
 export function temp(v) {
   return missing(v) ? '–' : `${Math.round(toTemp(v))}°`;
@@ -39,7 +59,7 @@ export function windWithUnit(v) {
 }
 
 export function elevationLabel(m) {
-  return missing(m) ? t('elevationUnknown') : `${Math.round(m).toLocaleString(prefs.lang)} ${t('m')}`;
+  return missing(m) ? t('elevationUnknown') : `${Math.round(convert('height')(m)).toLocaleString(prefs.lang)} ${t(prefs.height)}`;
 }
 
 export function coordLabel(lat, lon) {

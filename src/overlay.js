@@ -4,7 +4,7 @@ import { inCountry } from './country.js';
 import { TOWNS } from './towns.js';
 import { loadHeights } from './heights.js';
 import { corners } from './mapStyle.js';
-import { dayName, num, temp } from './format.js';
+import { dayName, num, rainDigits, rainWithUnit, temp, toRain } from './format.js';
 import { calm } from './motion.js';
 import { t, prefs } from './i18n.js';
 
@@ -152,7 +152,7 @@ export function createOverlay({ map, el, view, store, onProblem }) {
         let value = sampleAt(field, field.values[hour], lat, lon);
         if (value === null) continue;
         if (mode === 'temp') value -= LAPSE * heightAt(lat, lon);
-        const text = mode === 'temp' ? temp(value) : mode === 'chance' ? `${num(value)}%` : `${num(value, value < 0.05 ? 0 : 1)} ${t('mm')}`;
+        const text = mode === 'temp' ? temp(value) : mode === 'chance' ? `${num(value)}%` : rainWithUnit(value);
         features.push({ type: 'Feature', properties: { name, text, rank }, geometry: { type: 'Point', coordinates: [lon, lat] } });
       }
     }
@@ -185,9 +185,9 @@ export function createOverlay({ map, el, view, store, onProblem }) {
     const css = (v) => `rgb(${colour(mode, v).slice(0, 3).map(Math.round).join(' ')})`;
     const points = stops.map(([v]) => v).filter((v) => v >= min && v <= max);
     $('ramp').style.background = `linear-gradient(90deg, ${points.map((v) => `${css(v)} ${place(v).toFixed(1)}%`).join(', ')})`;
-    const unit = { rain: ` ${t('mm')}`, chance: '%', temp: '' }[mode];
+    const unit = { rain: ` ${t(prefs.rain)}`, chance: '%', temp: '' }[mode];
     $('ticks').innerHTML = LEGEND[mode]
-      .map((v, i, all) => `<span style="left:${place(v).toFixed(1)}%">${mode === 'temp' ? temp(v) : num(v, v % 1 ? 1 : 0)}${i === all.length - 1 ? unit : ''}</span>`)
+      .map((v, i, all) => `<span style="left:${place(v).toFixed(1)}%">${mode === 'temp' ? temp(v) : mode === 'rain' ? num(toRain(v), prefs.rain === 'in' ? rainDigits() : v % 1 ? 1 : 0) : num(v)}${i === all.length - 1 ? unit : ''}</span>`)
       .join('');
     $('kind').hidden = mode === 'temp';
     for (const b of $('kind').children) b.setAttribute('aria-pressed', String(b.dataset.kind === mode));

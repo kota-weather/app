@@ -1,6 +1,10 @@
 // Interface texts in English and literary Macedonian, plus the display choices.
-export const prefs = { lang: 'en', temp: 'c', wind: 'kmh' };
-const CHOICES = { lang: ['en', 'mk'], temp: ['c', 'f'], wind: ['kmh', 'ms'] };
+export const CHOICES = {
+  lang: ['en', 'mk'], temp: ['c', 'f'], wind: ['kmh', 'ms', 'mph', 'kn', 'bft'], height: ['m', 'ft'],
+  rain: ['mm', 'in'], snow: ['cm', 'in'], pressure: ['hpa', 'mmhg', 'inhg'], distance: ['km', 'mi'],
+};
+// The first choice is the default. Units change only what is shown, never what is asked or stored.
+export const prefs = Object.fromEntries(Object.entries(CHOICES).map(([key, [first]]) => [key, first]));
 
 export function setPrefs(next) {
   for (const [key, allowed] of Object.entries(CHOICES)) {
@@ -27,7 +31,7 @@ export const STRINGS = {
     runsTitle: 'Rain in the next 24 hours', runsLine: '{wet} of {total} forecast runs bring rain or snow', runsAmount: 'Typical amount if it comes: {value}', runsNote: 'One dot is one run, from six weather centres. Darker means more.',
     freezeAbove: 'Freezing level is {value} above you', freezeBelow: 'You are {value} above the freezing level', you: 'You', daylight: '{h} h {m} min of daylight', details: 'Details',
     save: 'Save', saved: 'Saved', close: 'Close', settings: 'Settings', language: 'Language',
-    temperatureUnit: 'Temperature', windUnit: 'Wind', elevationUnknown: 'Elevation unknown', spotAt: 'Spot at',
+    temperatureUnit: 'Temperature', windUnit: 'Wind speed', heightUnit: 'Elevation', rainUnit: 'Precipitation', snowUnit: 'Snow', pressureUnit: 'Air pressure', distanceUnit: 'Visibility', elevationUnknown: 'Elevation unknown', spotAt: 'Spot at',
     fetching: 'Asking ten weather models about this spot', retry: 'Try again',
     offline: 'You are offline. Connect to the internet to get a forecast.',
     busy: 'The free weather service allows only so many requests a minute. Try again in a minute.',
@@ -46,14 +50,14 @@ export const STRINGS = {
     uv: 'UV', uvNow: 'UV now', uvToday: 'UV today', sunrise: 'Sunrise', sunset: 'Sunset', freezing: 'Freezing level', snowDepth: 'Snow on the ground',
     models: 'models', model: 'model',
     tapChart: 'Tap a chart to read any hour. Swipe for 48 hours.', cTemp: 'Temperature', cTempKey: 'line: middle model · shade: all models',
-    cRain: 'Rain and snow, mm per hour', cWind: 'Wind', cWindKey: 'solid: wind · dashed: gusts', nowShort: 'Now', feelsShort: 'feels',
+    cRain: 'Rain and snow, {unit} per hour', cWind: 'Wind', cWindKey: 'solid: wind · dashed: gusts', nowShort: 'Now', feelsShort: 'feels',
     rain: 'Rain', snow: 'Snow', wind: 'Wind', sunTimes: 'Sun', highAcross: 'High across models',
     eachNow: 'Each model right now', dailyHigh: 'Daily high, model by model', thModel: 'Model', thSky: 'Sky', thTemp: 'Temp',
     savedSpots: 'Saved spots', savedEmpty: 'Nothing saved yet. Pick a spot and tap Save.', remove: 'Remove',
     credit: 'Adjusted to {elevation}. Weather data by {source} (CC BY 4.0). The spot you pick is sent to Open-Meteo to get its forecast, and nothing is stored on any server of ours. A planning aid, not a safety tool: mountain weather can change fast.',
     clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Fog', drizzle: 'Drizzle', skyRain: 'Rain', skySnow: 'Snow', thunder: 'Thunderstorm',
     directions: 'N,NE,E,SE,S,SW,W,NW', days: 'Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday', today: 'Today', tomorrow: 'Tomorrow',
-    kmh: 'km/h', ms: 'm/s', hpa: 'hPa', km: 'km', m: 'm', mm: 'mm', cm: 'cm',
+    kmh: 'km/h', ms: 'm/s', hpa: 'hPa', km: 'km', m: 'm', mm: 'mm', cm: 'cm', mph: 'mph', kn: 'kn', bft: 'Bft', ft: 'ft', in: 'in', mi: 'mi', mmhg: 'mmHg', inhg: 'inHg',
     kinds: '',
   },
   mk: {
@@ -74,7 +78,7 @@ export const STRINGS = {
     runsTitle: 'Врнежи во следните 24 часа', runsLine: '{wet} од {total} пресметки носат дожд или снег', runsAmount: 'Вообичаена количина ако заврне: {value}', runsNote: 'Една точка е една пресметка, од шест метеоролошки центри. Потемно значи повеќе.',
     freezeAbove: 'Границата на мрзнење е {value} над вас', freezeBelow: 'Вие сте {value} над границата на мрзнење', you: 'Вие', daylight: '{h} ч {m} мин дневна светлина', details: 'Детали',
     save: 'Зачувај', saved: 'Зачувано', close: 'Затвори', settings: 'Поставки', language: 'Јазик',
-    temperatureUnit: 'Температура', windUnit: 'Ветер', elevationUnknown: 'Непозната надморска височина', spotAt: 'Место на',
+    temperatureUnit: 'Температура', windUnit: 'Брзина на ветер', heightUnit: 'Надморска височина', rainUnit: 'Врнежи', snowUnit: 'Снег', pressureUnit: 'Воздушен притисок', distanceUnit: 'Видливост', elevationUnknown: 'Непозната надморска височина', spotAt: 'Место на',
     fetching: 'Се прашуваат десет прогнозни модели за ова место', retry: 'Обидете се повторно',
     offline: 'Немате интернет. Поврзете се за да добиете прогноза.',
     busy: 'Бесплатната метеоролошка услуга дозволува ограничен број барања во минута. Обидете се повторно за една минута.',
@@ -93,14 +97,14 @@ export const STRINGS = {
     uv: 'УВ', uvNow: 'УВ сега', uvToday: 'УВ денес', sunrise: 'Изгрејсонце', sunset: 'Зајдисонце', freezing: 'Граница на мрзнење', snowDepth: 'Снежна покривка',
     models: 'модели', model: 'модел',
     tapChart: 'Допрете на дијаграм за да прочитате кој било час. Повлечете за 48 часа.', cTemp: 'Температура', cTempKey: 'линија: среден модел · сенка: сите модели',
-    cRain: 'Дожд и снег, мм на час', cWind: 'Ветер', cWindKey: 'полна: ветер · испрекината: удари', nowShort: 'Сега', feelsShort: 'се чувствува',
+    cRain: 'Дожд и снег, {unit} на час', cWind: 'Ветер', cWindKey: 'полна: ветер · испрекината: удари', nowShort: 'Сега', feelsShort: 'се чувствува',
     rain: 'Дожд', snow: 'Снег', wind: 'Ветер', sunTimes: 'Сонце', highAcross: 'Највисока според моделите',
     eachNow: 'Секој модел во моментов', dailyHigh: 'Највисока дневна температура по модел', thModel: 'Модел', thSky: 'Небо', thTemp: 'Темп.',
     savedSpots: 'Зачувани места', savedEmpty: 'Сè уште нема зачувани места. Изберете место и допрете „Зачувај“.', remove: 'Отстрани',
     credit: 'Прилагодено на {elevation}. Податоци за времето од {source} (CC BY 4.0). Избраното место се испраќа до Open-Meteo за да се добие прогнозата и ништо не се чува на наш сервер. Помош за планирање, а не безбедносна алатка: времето на планина може брзо да се смени.',
     clear: 'Ведро', partly: 'Делумно облачно', cloudy: 'Облачно', fog: 'Магла', drizzle: 'Росење', skyRain: 'Дожд', skySnow: 'Снег', thunder: 'Грмежи',
     directions: 'С,СИ,И,ЈИ,Ј,ЈЗ,З,СЗ', days: 'Недела,Понеделник,Вторник,Среда,Четврток,Петок,Сабота', today: 'Денес', tomorrow: 'Утре',
-    kmh: 'км/ч', ms: 'м/с', hpa: 'хПа', km: 'км', m: 'м', mm: 'мм', cm: 'см',
+    kmh: 'км/ч', ms: 'м/с', hpa: 'хПа', km: 'км', m: 'м', mm: 'мм', cm: 'см', mph: 'mph', kn: 'kn', bft: 'Bft', ft: 'ft', in: 'in', mi: 'mi', mmhg: 'mmHg', inhg: 'inHg',
     kinds: 'City:Град,Town:Градче,Village:Село,Hamlet:Населено место,Suburb:Населба,Peak:Врв,Saddle:Превој,Valley:Долина,Lake:Езеро,Reservoir:Акумулација,National park:Национален парк',
   },
 };

@@ -6,7 +6,7 @@ import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
 import { fetchForecast } from './forecast.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, hourSlice, hourReadout, skyWeather,
+  SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, hourSlice, hourReadout, skyWeather,
 } from './render.js';
 import { fetchRuns } from './runs.js';
 import { createOverlay } from './overlay.js';
@@ -256,7 +256,7 @@ try {
   // The defaults are fine.
 }
 
-const { map, set, setPitch, show, follow, dropPin, setLanguage, clearPin, rise } = createMap($('map'), {
+const { map, set, setPitch, show, follow, dropPin, applyTexts, clearPin, rise } = createMap($('map'), {
   view,
   onPick(spot) {
     if (closePops()) return clearLoosePin();
@@ -277,7 +277,7 @@ function clearLoosePin() {
 function setView(key, value) {
   set(key, value);
   drawOptions();
-  if (key === 'onlyCountry') setLanguage(prefs.lang, t('m'));
+  if (key === 'onlyCountry') applyTexts();
   if (key === 'onlyCountry' && mode !== 'map') overlay.setMode(overlay.getMode());
   try {
     storage.setItem('view', JSON.stringify(view));
@@ -396,10 +396,10 @@ function applyPrefs() {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
   input.placeholder = t('search');
-  for (const button of $('settings').querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(prefs[button.dataset.pref] === button.dataset.value));
-  }
-  setLanguage(prefs.lang, t('m'));
+  const { pref, value } = document.activeElement?.dataset ?? {};
+  $('settings').innerHTML = renderSettings();
+  if (pref) $('settings').querySelector(`[data-pref="${pref}"][data-value="${value}"]`)?.focus();
+  applyTexts();
   results.hidden = true;
   if (!pick && !hint.hidden) showHint(t('tapHint'));
   drawOptions();

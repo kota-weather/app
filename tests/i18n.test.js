@@ -1,8 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { STRINGS, t, setPrefs } from '../src/i18n.js';
-import { temp, wind, agreementText, dayName, num } from '../src/format.js';
+import { CHOICES, STRINGS, t, setPrefs } from '../src/i18n.js';
+import {
+  temp, wind, windWithUnit, agreementText, dayName, num, elevationLabel, rainWithUnit, snowWithUnit, pressureWithUnit, distanceWithUnit,
+} from '../src/format.js';
 
-afterEach(() => setPrefs({ lang: 'en', temp: 'c', wind: 'kmh' }));
+const defaults = Object.fromEntries(Object.entries(CHOICES).map(([k, [first]]) => [k, first]));
+afterEach(() => setPrefs(defaults));
 
 describe('Macedonian', () => {
   it('has every English text', () => {
@@ -29,6 +32,23 @@ describe('units', () => {
     expect(temp(10)).toBe('50°');
     expect(wind(36)).toBe('10');
     expect(temp(null)).toBe('–');
+  });
+  it('converts height, rain, snow, pressure and distance', () => {
+    const all = () => [elevationLabel(1000), rainWithUnit(25.4), snowWithUnit(2.54), pressureWithUnit(1013.25), distanceWithUnit(16093.44)];
+    expect(all()).toEqual(['1,000 m', '25.4 mm', '2.5 cm', '1013 hPa', '16.1 km']);
+    setPrefs({ height: 'ft', rain: 'in', snow: 'in', pressure: 'inhg', distance: 'mi' });
+    expect(all()).toEqual(['3,281 ft', '1.00 in', '1.0 in', '29.92 inHg', '10.0 mi']);
+    setPrefs({ pressure: 'mmhg' });
+    expect(pressureWithUnit(1013.25)).toBe('760 mmHg');
+    expect(rainWithUnit(null)).toBe('– in');
+  });
+  it('knows every wind unit, Beaufort by its official limits', () => {
+    const as = (unit, kmh) => (setPrefs({ wind: unit }), windWithUnit(kmh));
+    expect([as('mph', 100), as('kn', 100), as('ms', 90)]).toEqual(['62 mph', '54 kn', '25 m/s']);
+    expect([0, 1, 38.9, 39, 117, 118].map((v) => as('bft', v))).toEqual(['0 Bft', '1 Bft', '5 Bft', '6 Bft', '11 Bft', '12 Bft']);
+  });
+  it('has a name for every unit in both languages', () => {
+    for (const [key, values] of Object.entries(CHOICES)) if (!['lang', 'temp'].includes(key)) for (const v of values) for (const lang of ['en', 'mk']) expect(STRINGS[lang][v]).toBeTruthy();
   });
   it('ignores stored values it does not know', () => {
     setPrefs({ lang: 'xx', temp: 'k', wind: 5 });

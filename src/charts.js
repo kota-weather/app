@@ -44,15 +44,16 @@ export function lineChart({ values, low, high, second, labels, unit, every = 3 }
   return frame(values.length, labels, body);
 }
 
-export function barChart({ values, labels, floor = 2 }) {
+export function barChart({ values, labels, floor = 2, digits = 1 }) {
   const max = Math.max(floor, ...values.filter(known));
   const body = values
     .map((v, i) => {
-      if (!(v >= 0.05)) return '';
+      // Too little to show even in the last decimal.
+      if (!(v >= 0.5 / 10 ** digits)) return '';
       const h = Math.max(3, (v / max) * (BOTTOM - TOP));
       return (
         `<rect class="bar" x="${x(i) - STEP / 2 + 3}" y="${(BOTTOM - h).toFixed(1)}" width="${STEP - 6}" height="${h.toFixed(1)}" rx="4"/>` +
-        `<text class="value" x="${x(i)}" y="${(BOTTOM - h - 4).toFixed(1)}">${num(v, 1)}</text>`
+        `<text class="value" x="${x(i)}" y="${(BOTTOM - h - 4).toFixed(1)}">${num(v, digits)}</text>`
       );
     })
     .join('');

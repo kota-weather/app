@@ -40,11 +40,18 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #tools button:focus-visible { outline-offset: -3px; }
 #tools svg, #bar svg, #field button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #tools .dot { fill: currentColor; }
-.pop { position: fixed; top: var(--top); right: calc(var(--right) + 56px); z-index: 6; width: 232px; max-width: calc(100vw - 88px); max-height: calc(100dvh - 90px); overflow-y: auto; padding: 14px; display: grid; gap: 6px; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(31, 42, 51, 0.24); font-size: 14px; transform-origin: top right; animation: open 220ms var(--out); }
+.pop { position: fixed; top: var(--top); right: calc(var(--right) + 56px); z-index: 6; width: 280px; max-width: calc(100vw - 88px); max-height: calc(100dvh - 90px); overflow-y: auto; padding: 14px; display: grid; gap: 6px; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(31, 42, 51, 0.24); font-size: 14px; transform-origin: top right; animation: open 220ms var(--out); }
 @keyframes open { from { opacity: 0; transform: scale(.92); } }
-.pop > div { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 8px; padding: 3px; border-radius: 11px; background: var(--paper); }
+.pop > div { display: grid; grid-template-columns: repeat(var(--n, 2), auto); margin-bottom: 8px; padding: 3px; border-radius: 11px; background: var(--paper); }
 .pop > div:last-child { margin-bottom: 0; }
-.pop > .four { grid-template-columns: repeat(4, auto); }
+.pop > .four { --n: 4; }
+/* Settings with two choices sit beside their name, longer ones below it. */
+#settings { grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; width: 300px; }
+#settings > * { grid-column: 1 / -1; }
+#settings > .short { grid-column: auto; margin: 0; }
+#settings > div:not(.short) { margin-bottom: 4px; }
+#settings > .short button { min-width: 44px; }
+#settings button { min-height: 36px; }
 .pop button { min-height: 40px; padding: 0 4px; background: none; border: 0; border-radius: 9px; cursor: pointer; transition: background 160ms, color 160ms; }
 .pop button[aria-pressed='true'] { background: var(--blue); color: #fff; }
 #results { position: fixed; top: calc(var(--top) + 56px); left: var(--left); right: calc(var(--right) + 56px); z-index: 6; margin: 0; padding: 4px; list-style: none; max-height: 50dvh; overflow-y: auto; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(31, 42, 51, 0.24); transform-origin: top; animation: open 220ms var(--out); }

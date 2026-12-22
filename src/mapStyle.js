@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import { border, outsideMask } from './country.js';
 import { COUNTRY_BOX } from './field.js';
 import { DEM_URL } from './heights.js';
+import { prefs } from './i18n.js';
 
 export const PALETTE = {
   paper: '#EEF1F0',
@@ -25,8 +26,18 @@ export const corners = (b) => [[b.west, b.north], [b.east, b.north], [b.east, b.
 const NAME = ['coalesce', ['get', 'name:latin'], ['get', 'name']];
 const FONT = ['Noto Sans Regular'];
 
+// Contour lines at round numbers of the chosen unit. Keys are zooms: [every line, every bold line].
+const CONTOURS = {
+  m: { thresholds: { 8: [500, 1000], 10: [200, 1000], 11: [100, 500], 12: [50, 250], 13: [20, 100] } },
+  ft: { multiplier: 1 / 0.3048, thresholds: { 8: [2000, 4000], 10: [500, 2500], 11: [250, 1000], 12: [100, 500], 13: [50, 250] } },
+};
+let demSource;
+export const contourTiles = (unit) => [
+  demSource.contourProtocolUrl({ ...CONTOURS[unit], elevationKey: 'ele', levelKey: 'level', contourLayer: 'contours' }),
+];
+
 export function buildStyle() {
-  const demSource = new mlcontour.DemSource({
+  demSource = new mlcontour.DemSource({
     url: DEM_URL,
     encoding: 'terrarium',
     maxzoom: 12,
@@ -81,20 +92,7 @@ export function buildStyle() {
       'field-values': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       contours: {
         type: 'vector',
-        tiles: [
-          demSource.contourProtocolUrl({
-            thresholds: {
-              8: [500, 1000],
-              10: [200, 1000],
-              11: [100, 500],
-              12: [50, 250],
-              13: [20, 100],
-            },
-            elevationKey: 'ele',
-            levelKey: 'level',
-            contourLayer: 'contours',
-          }),
-        ],
+        tiles: contourTiles(prefs.height),
         maxzoom: 15,
       },
     },

@@ -2,7 +2,8 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 runs its tile work in a separate file that the bundler must be told to include.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { buildStyle, reliefAt } from './mapStyle.js';
+import { buildStyle, contourTiles, reliefAt } from './mapStyle.js';
+import { prefs, t } from './i18n.js';
 import { BOUNDS } from './bounds.js';
 import { usableElevation } from './forecast.js';
 import { border, inCountry } from './country.js';
@@ -104,26 +105,28 @@ export function createMap(container, { view, onPick, onOutside }) {
   }
   map.once('style.load', applyView);
 
-  // Names on the map in the chosen language.
-  let language = null;
-  function setLanguage(lang, unit) {
-    language = [lang, unit];
+  // Names and heights on the map in the chosen language and unit.
+  let contourUnit = prefs.height;
+  function applyTexts() {
     if (!map.getLayer('peaks')) return;
+    const { lang, height } = prefs;
     // At home the local name is Cyrillic already; abroad it could be in any script.
     const local = view.onlyCountry ? ['name', 'name:latin'] : ['name:latin', 'name'];
     const keys = lang === 'mk' ? ['name:mk', ...local] : ['name:latin', 'name'];
     const name = ['coalesce', ...keys.map((key) => ['get', key])];
-    const metres = ['concat', ['to-string', ['get', 'ele']], ` ${unit}`];
+    const high = (key) => ['concat', ['to-string', ['get', key]], ` ${t(height)}`];
     map.setLayoutProperty('places-small', 'text-field', name);
     map.setLayoutProperty('places-large', 'text-field', name);
-    map.setLayoutProperty('peaks', 'text-field', ['concat', name, '\n', metres]);
-    map.setLayoutProperty('contour-labels', 'text-field', metres);
+    map.setLayoutProperty('peaks', 'text-field', ['concat', name, '\n', high(height === 'ft' ? 'ele_ft' : 'ele')]);
+    map.setLayoutProperty('contour-labels', 'text-field', high('ele'));
+    if (contourUnit !== height) map.getSource('contours').setTiles(contourTiles(height));
+    contourUnit = height;
   }
-  map.once('style.load', () => language && setLanguage(...language));
+  map.once('style.load', applyTexts);
 
   return {
     map,
-    setLanguage,
+    applyTexts,
     clearPin() {
       pin.remove();
       if (before) map.flyTo({ ...before, duration: 1200 });
