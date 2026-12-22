@@ -4,6 +4,7 @@ const CENTRES = [
   'ecmwf_ifs025_ensemble', 'ecmwf_aifs025_ensemble', 'icon_seamless_eps',
   'ncep_gefs_seamless', 'gem_global_ensemble', 'ukmo_global_ensemble_20km',
 ];
+// An amount belongs to the hour before its time. The first one is therefore past, and 24 more are ahead.
 const HOURS = 24;
 // Less than this over a whole day is not worth calling rain.
 export const WET_MM = 0.2;
@@ -11,17 +12,17 @@ export const WET_MM = 0.2;
 export function runsUrl(lat, lon) {
   const p = new URLSearchParams({
     latitude: String(lat), longitude: String(lon), hourly: 'precipitation',
-    models: CENTRES.join(','), forecast_hours: String(HOURS), timezone: 'GMT',
+    models: CENTRES.join(','), forecast_hours: String(HOURS + 1), timezone: 'GMT',
   });
   return `https://ensemble-api.open-meteo.com/v1/ensemble?${p}`;
 }
 
-// Rain over the next 24 hours in every run, driest first.
+// Rain over the next 24 hours in every run, driest first. A run with a gap cannot be called dry, so it is left out.
 export function runTotals(json) {
   return Object.entries(json?.hourly ?? {})
     .filter(([key]) => key.startsWith('precipitation'))
-    .map(([, hours]) => hours.filter((v) => typeof v === 'number'))
-    .filter((hours) => hours.length >= HOURS * 0.75)
+    .map(([, hours]) => hours.slice(1, HOURS + 1))
+    .filter((hours) => hours.length === HOURS && hours.every((v) => typeof v === 'number'))
     .map((hours) => hours.reduce((sum, v) => sum + v, 0))
     .sort((a, b) => a - b);
 }

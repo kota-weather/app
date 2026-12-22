@@ -63,6 +63,15 @@ export function findWarnings(parsed, start) {
   return found.sort((a, b) => b.level - a.level);
 }
 
+// How many hours in a row, from the first, have anything to say about rain: an amount or a sky.
+export function hoursKnown(parsed, start, count) {
+  let n = 0;
+  while (n < count && (skyAt(parsed, start + n) !== null || consensusAt(parsed, 'precipitation', start + n + 1).value !== null)) n++;
+  return n;
+}
+// Adding an unknown amount gives an unknown total.
+const plus = (a, b) => (a === null || b === null ? null : a + b);
+
 // Wet hours joined into spells: the one answer to when it rains, used everywhere in the panel.
 // An hour is wet when most models show rain or snow at its start, or when the median amount can be measured.
 // The current hour follows the sky shown at the top. A pause of up to two dry hours does not split a spell.
@@ -71,14 +80,15 @@ export function wetSpells(parsed, start, count = AHEAD) {
   for (let i = start; i < Math.min(parsed.times.length - 1, start + count); i++) {
     const sky = skyAt(parsed, i);
     // Each hourly amount belongs to the hour before its time, so the rain of this hour stands at the next one.
-    const mm = consensusAt(parsed, 'precipitation', i + 1).value ?? 0;
+    const amount = consensusAt(parsed, 'precipitation', i + 1).value;
+    const mm = amount ?? 0;
     const wetSky = sky !== null && isWet(sky.kind);
     if (!(wetSky || (mm >= 0.05 && (i > start || !sky)))) continue;
     const last = spells.at(-1);
     const light = wetSky ? sky.kind === 'drizzle' : null;
     if (last && i - last.to <= 2) {
-      Object.assign(last, { to: i + 1, total: last.total + mm, peak: Math.max(last.peak, mm), light: light === null ? last.light : light && last.light !== false });
-    } else spells.push({ from: i, to: i + 1, total: mm, peak: mm, light });
+      Object.assign(last, { to: i + 1, total: plus(last.total, amount), peak: Math.max(last.peak, mm), light: light === null ? last.light : light && last.light !== false });
+    } else spells.push({ from: i, to: i + 1, total: amount, peak: mm, light });
   }
   return spells;
 }
@@ -90,12 +100,15 @@ export function outlook(parsed, start) {
   const med = (name, i) => consensusAt(parsed, name, i).value;
   const spell = wetSpells(parsed, start).find((s) => s.from < start + 24);
   const now = spell?.from === start;
+  const known = hoursKnown(parsed, start, 24);
   const change = now ? spell.to : spell?.from;
   const best = (name, sign) => hours.reduce((found, i) => {
     const value = med(name, i);
     return value !== null && (!found || value * sign > found.value * sign) ? { value, time: parsed.times[i] } : found;
   }, null);
   return {
+    // Without data for the hours in question, nothing is said about rain: neither dry, nor when it stops.
+    known: spell ? !now || known >= Math.min(24, change - start + 1) : known === 24,
     wet: {
       now,
       time: change < start + 24 ? parsed.times[change] : null,

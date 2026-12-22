@@ -1,7 +1,7 @@
 import { inScript } from './latin.js';
 import { consensusAt, agreement, nowIndex, MODELS } from './forecast.js';
 import { skyAt, kindOf, isWet, compass } from './weather.js';
-import { findWarnings, outlook, wetSpells } from './warnings.js';
+import { findWarnings, hoursKnown, outlook, wetSpells } from './warnings.js';
 import { lineChart, numberRow } from './charts.js';
 import { colour } from './field.js';
 import { icon, glyph } from './icons.js';
@@ -107,12 +107,12 @@ function warningsBlock(parsed, start) {
 function comingBlock(parsed, start) {
   const o = outlook(parsed, start);
   const what = o.wet.snow ? 'snow' : o.wet.light ? 'drizzle' : 'rain';
-  const wet = o.wet.time
+  const wet = !o.known ? t('rainUnknown') : o.wet.time
     ? t(`${what}${o.wet.now ? 'Until' : 'From'}`, { time: whenInText(parsed, o.wet.time) })
     : t(o.wet.now ? `${what}On` : 'dry');
   return (
     `<section class="coming"><h2>${t('coming')}</h2><ul>` +
-    `<li class="c-rain">${icon(o.wet.time || o.wet.now ? what : 'clear', false, 24)}<span>${wet}</span></li>` +
+    `<li class="c-rain">${o.known || o.wet.now ? icon(o.wet.time || o.wet.now ? what : 'clear', false, 24) : '<i></i>'}<span>${wet}</span></li>` +
     (o.gust ? `<li class="c-wind"><i>${glyph('wind', 20)}</i><span>${t('gustPeak', { value: windWithUnit(o.gust.value), time: whenInText(parsed, o.gust.time) })}</span></li>` : '') +
     (o.low ? `<li class="c-low"><i>${glyph('down', 20)}</i><span>${t('lowest', { value: temp(o.low.value), time: whenInText(parsed, o.low.time) })}</span></li>` : '') +
     `</ul></section>`
@@ -222,7 +222,8 @@ function nowTab(parsed, elevation) {
   const night = at('is_day').value === 0;
   const dir = at('wind_direction_10m').values[0]?.value;
   // Each hourly value is the rain of the hour before it, so the next three hours start one step on.
-  const rain3 = [1, 2, 3].reduce((s, k) => s + (consensusAt(parsed, 'precipitation', i + k).value ?? 0), 0);
+  const next3 = [1, 2, 3].map((k) => consensusAt(parsed, 'precipitation', i + k).value);
+  const rain3 = next3.includes(null) ? null : next3.reduce((s, mm) => s + mm, 0);
   const day = (v) => consensusAt(parsed, v, 0, 'daily').value;
   const row = (label, v, write) => {
     const c = at(v);
@@ -279,13 +280,14 @@ export function hourReadout(parsed, hour) {
 // When it rains and how much, in words and numbers, with the blue of the map for how hard.
 function spellsBlock(parsed, start) {
   const spells = wetSpells(parsed, start);
+  const known = hoursKnown(parsed, start, HOURS_SHOWN) === HOURS_SHOWN;
   const rows = spells.map(({ from, to, total, peak }) => {
     const [r, g, b] = colour('rain', Math.max(0.3, peak)).map(Math.round);
     const [begin, end] = [parsed.times[from], parsed.times[to]];
     const until = begin.slice(0, 10) === end.slice(0, 10) ? hhmm(end) : when(parsed, end);
     return `<li><i style="background:rgb(${r} ${g} ${b})"></i><span>${when(parsed, begin)} ${t('to')} ${until}</span><b>${rainAmount(total, true)}</b></li>`;
   });
-  return `<section class="spells"><h2>${t('layerRain')}</h2>${rows.length ? `<ul>${rows.join('')}</ul>` : `<p>${t('sumDry', { h: HOURS_SHOWN })}</p>`}</section>`;
+  return `<section class="spells"><h2>${t('layerRain')}</h2>${rows.length ? `<ul>${rows.join('')}</ul>` : ''}${known ? (rows.length ? '' : `<p>${t('sumDry', { h: HOURS_SHOWN })}</p>`) : `<p>${t(rows.length ? 'rainGaps' : 'rainUnknown')}</p>`}</section>`;
 }
 
 function hoursTab(parsed) {

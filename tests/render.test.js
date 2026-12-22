@@ -48,6 +48,18 @@ describe('ensemble runs', () => {
   });
 });
 
+describe('missing rain data', () => {
+  it('is written as missing, not as dry or zero', () => {
+    const p = forecast();
+    p.hourly.precipitation = {};
+    p.hourly.weather_code = {};
+    const now = renderView('now', p, { elevation: 300 });
+    expect(now).toContain('Not enough data about rain');
+    expect(now).not.toMatch(/Dry for|0\.0 mm/);
+    expect(renderView('hours', p, { elevation: 300 })).not.toContain('No precipitation expected');
+  });
+});
+
 describe('every view', () => {
   it('copes with full and with missing data', () => {
     for (const p of [forecast(), forecast(true)]) {

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { runTotals } from '../src/runs.js';
+import { runTotals, runsUrl } from '../src/runs.js';
 
-const day = (v) => Array(24).fill(v);
+// 25 values: the hour that has just passed, then the 24 ahead.
+const day = (v, past = 0) => [past, ...Array(24).fill(v)];
 
 describe('runTotals', () => {
   it('adds up the rain of every run, driest first', () => {
@@ -11,5 +12,13 @@ describe('runTotals', () => {
   it('drops runs with too little data instead of calling them dry', () => {
     expect(runTotals({ hourly: { precipitation_a: day(null) } })).toEqual([]);
     expect(runTotals(null)).toEqual([]);
+  });
+  it('leaves out a run with a gap, even a mostly dry one', () => {
+    expect(runTotals({ hourly: { precipitation_a: [0, ...Array(18).fill(0), ...Array(6).fill(null)] } })).toEqual([]);
+  });
+  it('counts the 24 hours ahead and not the hour that has passed', () => {
+    expect(new URL(runsUrl(42, 21)).searchParams.get('forecast_hours')).toBe('25');
+    expect(runTotals({ hourly: { precipitation_a: day(0, 9) } })).toEqual([0]);
+    expect(runTotals({ hourly: { precipitation_a: [...day(0).slice(0, 24), 3] } })).toEqual([3]);
   });
 });

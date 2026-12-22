@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { outlook, wetSpells } from '../src/warnings.js';
+import { hoursKnown, outlook, wetSpells } from '../src/warnings.js';
 import { parseForecast, MODELS } from '../src/forecast.js';
 
 const times = Array.from({ length: 30 }, (_, i) => `t${i}`);
@@ -24,6 +24,24 @@ describe('wet spells', () => {
     p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 4 ? 51 : 3))]));
     expect(wetSpells(p, 0)).toEqual([{ from: 0, to: 4, total: 0, peak: 0, light: true }]);
     expect(outlook(p, 0).wet.time).toBe('t4');
+  });
+});
+
+describe('missing rain data', () => {
+  const upTo = (n, mm = 0) => parsed({ precipitation: (i) => (i > n ? NaN : mm) });
+  it('is never called dry', () => {
+    expect(outlook(upTo(24), 0).known).toBe(true);
+    expect(outlook(upTo(23), 0).known).toBe(false);
+    expect(hoursKnown(upTo(-1), 0, 24)).toBe(0);
+  });
+  it('does not turn into the end of the rain', () => {
+    expect(outlook(upTo(5, 1), 0).known).toBe(false);
+    expect(outlook(parsed({ precipitation: (i) => (i < 5 ? 1 : 0) }), 0).known).toBe(true);
+  });
+  it('gives a spell an unknown total', () => {
+    const p = upTo(-1);
+    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 4 ? 61 : 3))]));
+    expect(wetSpells(p, 0)[0].total).toBeNull();
   });
 });
 

@@ -159,6 +159,11 @@ export function createLabels({ map, view, store, overlay, onProblem }) {
     // Searching the map tiles is slow, so while the timeline plays the names are looked up once.
     names = playing && names ? names : places();
     const values = field.values[hourAt(field, overlay.getTime() ?? Date.now())];
+    // Nothing known is not the same as nothing to write.
+    if (values.every((v) => v === null)) {
+      show(places().map((place) => feature(place, '', camera)), false);
+      return null;
+    }
     let written = 0;
     show(names.map((place) => {
       let value = sampleAt(field, values, place.lat, place.lon);

@@ -22,7 +22,7 @@ export function regionOf(lat, lon) {
 // Grid points inside the country, by region.
 const POINTS = (box) => gridPoints(box).map((p, i) => ({ ...p, i })).filter((p) => inCountry(p.lat, p.lon)).map((p) => ({ i: p.i, region: regionOf(p.lat, p.lon) }));
 
-// { state, regions, time }: 'unknown' (no data), 'dry', 'starts' (when and where first) or 'now' (where, and when it ends).
+// { state, regions, time, hours }: 'unknown' (no data), 'dry', 'few' (wet somewhere, but no region counts as wet), 'starts' (when and where first) or 'now' (where, and when it ends).
 export function rainOutlook(field, now) {
   const points = POINTS(field.box);
   const wetIn = (h) => ['north', 'south', 'east', 'west', 'centre'].filter((region) => {
@@ -30,13 +30,16 @@ export function rainOutlook(field, now) {
     return all.length && all.filter((p) => field.values[h][p.i] >= WET_MM).length >= all.length * SHARE;
   });
   const start = hourAt(field, now);
-  const hours = field.times.map((_, h) => h).filter((h) => h >= start && points.some((p) => field.values[h][p.i] !== null));
+  // Only the hours up to the first gap in the data are spoken about.
+  const ahead = field.times.map((_, h) => h).slice(start);
+  const gap = ahead.findIndex((h) => !points.length || points.some((p) => field.values[h][p.i] === null));
+  const hours = gap < 0 ? ahead : ahead.slice(0, gap);
   if (!hours.length) return { state: 'unknown' };
   const first = hours.find((h) => wetIn(h).length);
-  if (first === undefined) return { state: 'dry', hours: hours.length };
+  if (first === undefined) return { state: hours.some((h) => points.some((p) => field.values[h][p.i] >= WET_MM)) ? 'few' : 'dry', hours: hours.length };
   if (first > start) return { state: 'starts', regions: wetIn(first), time: field.times[first] };
   const end = hours.find((h) => !wetIn(h).length);
-  return { state: 'now', regions: wetIn(first), time: end === undefined ? null : field.times[end] };
+  return { state: 'now', hours: hours.length, regions: wetIn(first), time: end === undefined ? null : field.times[end] };
 }
 
 const where = (regions) => {
@@ -59,8 +62,9 @@ export function summaryText(measure, field, ground, now = Date.now()) {
     const o = rainOutlook(field, now);
     if (o.state === 'unknown') return '';
     if (o.state === 'dry') return t('sumDry', { h: o.hours });
+    if (o.state === 'few') return t('sumFew', { h: o.hours });
     if (o.state === 'starts') return t('sumStarts', { where: where(o.regions), when: moment(o.time) });
-    return o.time ? t('sumUntil', { where: where(o.regions), when: moment(o.time, true) }) : t('sumNow', { where: where(o.regions) });
+    return o.time ? t('sumUntil', { where: where(o.regions), when: moment(o.time, true) }) : t('sumNow', { where: where(o.regions), h: o.hours });
   }
   const start = hourAt(field, now);
   if (measure === 'chance') {

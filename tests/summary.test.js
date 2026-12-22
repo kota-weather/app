@@ -33,8 +33,14 @@ describe('rain in one line', () => {
     expect(rainOutlook(field(() => 0), now)).toEqual({ state: 'dry', hours: 48 });
     expect(rainOutlook(field(() => 0.04), now).state).toBe('dry');
     expect(rainOutlook(field(() => null), now).state).toBe('unknown');
+    expect(rainOutlook(field((h) => (h < 10 ? 0 : null)), now)).toEqual({ state: 'dry', hours: 10 });
     expect(summaryText('rain', field(() => null), null, now)).toBe('');
     expect(rainOutlook(field(() => 1), now)).toMatchObject({ state: 'now', time: null });
+  });
+  it('does not call the country dry when it rains in a few places', () => {
+    const f = field((h, lat, lon) => (h === 5 && lon < 20.9 && lat > 41.4 && lat < 41.6 ? 4 : 0));
+    expect(rainOutlook(f, now)).toEqual({ state: 'few', hours: 48 });
+    expect(summaryText('rain', f, null, now)).toContain('No widespread precipitation');
   });
   it('writes whole sentences in both languages', () => {
     const tomorrow = Date.now();
