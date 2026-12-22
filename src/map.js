@@ -88,8 +88,9 @@ export function createMap(container, { view, left, onPick, onOutside }) {
 
   const pinEl = document.createElement('div');
   pinEl.className = 'pin';
-  pinEl.innerHTML = '<i></i><b></b>';
-  const pin = new maplibregl.Marker({ element: pinEl, anchor: 'center' });
+  // A raindrop upside down: its tip stands on the exact spot.
+  pinEl.innerHTML = '<i></i><svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 41C16 41 1.5 25.5 1.5 15.5a14.5 14.5 0 0 1 29 0C30.5 25.5 16 41 16 41Z"/><circle cx="16" cy="15.5" r="5.5"/></svg>';
+  const pin = new maplibregl.Marker({ element: pinEl, anchor: 'bottom' });
   function dropPin(lngLat) {
     pin.setLngLat(lngLat).addTo(map);
     pinEl.classList.remove('drop');
