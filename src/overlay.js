@@ -29,6 +29,8 @@ export function createOverlay({ map, el, view, onProblem }) {
   let timer = 0;
   let labels = '';
   let retry = 0;
+  let shownHour = -1;
+  let playTowns = null;
 
   const gridZoom = () => Math.min(MAX_ZOOM, map.getZoom());
   const box = () => {
@@ -119,7 +121,10 @@ export function createOverlay({ map, el, view, onProblem }) {
     map.setPaintProperty('field', 'raster-opacity', 0.82);
     status(timeText(f.times[Math.round(at)]));
     slider.setAttribute('aria-valuetext', timeText(f.times[Math.round(at)]));
-    showValues();
+    // While playing, the town values change only with the hour.
+    const hour = Math.round(at);
+    if (!timer || hour !== shownHour) showValues();
+    shownHour = hour;
   }
 
   // Towns known to the loaded map tiles, plus our own list while the whole country is in view.
@@ -150,7 +155,7 @@ export function createOverlay({ map, el, view, onProblem }) {
     const features = [];
     if (mode && field) {
       const hour = Math.min(field.times.length - 1, Math.round(Number(slider.value)));
-      for (const { name, lat, lon, rank } of towns()) {
+      for (const { name, lat, lon, rank } of playTowns ?? towns()) {
         let value = sampleAt(field, field[mode][hour], lat, lon);
         if (value === null) continue;
         if (mode === 'temp') value -= LAPSE * heightAt(lat, lon);
@@ -198,6 +203,7 @@ export function createOverlay({ map, el, view, onProblem }) {
   function pause() {
     clearInterval(timer);
     timer = 0;
+    playTowns = null;
     $('play').setAttribute('aria-pressed', 'false');
     $('play').setAttribute('aria-label', t('play'));
   }
@@ -206,6 +212,8 @@ export function createOverlay({ map, el, view, onProblem }) {
     $('play').setAttribute('aria-pressed', 'true');
     $('play').setAttribute('aria-label', t('pause'));
     if (Number(slider.value) >= Number(slider.max)) slider.value = 0;
+    // Searching the map tiles is slow, so the towns are looked up once per play.
+    playTowns = [...towns()];
     timer = setInterval(() => {
       if (document.hidden) return;
       if (Number(slider.value) >= Number(slider.max)) return pause();
@@ -243,6 +251,7 @@ export function createOverlay({ map, el, view, onProblem }) {
     if (!mode) return;
     clearTimeout(moved);
     moved = setTimeout(async () => {
+      if (timer) playTowns = [...towns()];
       if (mode && !usable() && (await load())) draw();
     }, 700);
   });

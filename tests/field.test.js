@@ -70,6 +70,19 @@ describe('field', () => {
   });
 });
 
+describe('fast painting', () => {
+  it('gives the same colours as the plain calculation', () => {
+    const frame = Array.from({ length: COLS * ROWS }, (_, i) => (i % 9) * 1.1);
+    const pixels = new Uint8ClampedArray(30 * 20 * 4);
+    paint(pixels, 30, 20, 'rain', frame);
+    for (const [x, y] of [[0, 0], [7, 3], [15, 11], [29, 19]]) {
+      const want = colour('rain', sample(frame, x / 29, y / 19));
+      const got = pixels.slice((y * 30 + x) * 4, (y * 30 + x) * 4 + 4);
+      want.forEach((c, k) => expect(Math.abs(c - got[k])).toBeLessThan(12));
+    }
+  });
+});
+
 describe('height tiles', () => {
   it('uses few tiles, from a country to a continent', () => {
     for (const box of [COUNTRY_BOX, boxAround(41, 21, 4, 400, 800)]) {

@@ -117,15 +117,53 @@ export function colour(mode, value) {
   return stops[stops.length - 1].slice(1);
 }
 
+// Every colour worked out once, 1024 steps over the scale.
+const STEPS = 1024;
+const tables = {};
+function table(mode) {
+  if (tables[mode]) return tables[mode];
+  const stops = SCALES[mode];
+  const min = stops[0][0];
+  const span = stops[stops.length - 1][0] - min;
+  const rgba = new Uint8ClampedArray((STEPS + 1) * 4);
+  for (let i = 0; i <= STEPS; i++) rgba.set(colour(mode, min + (span * i) / STEPS), i * 4);
+  return (tables[mode] = { rgba, min, span });
+}
+
 // Fills width x height pixels. `heights` (metres per pixel) is needed for temperature only.
+// Written for speed, because it runs for every step while the map plays.
 export function paint(pixels, width, height, mode, frame, heights) {
+  const { rgba, min, span } = table(mode);
+  const gaps = frame.includes(null);
+  const cool = mode === 'temp';
   for (let y = 0; y < height; y++) {
+    const gy = (y / (height - 1)) * (ROWS - 1);
+    const r = Math.min(ROWS - 2, Math.floor(gy));
+    const fy = gy - r;
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
-      let value = sample(frame, x / (width - 1), y / (height - 1));
-      if (mode === 'temp' && value !== null) value -= LAPSE * heights[i];
-      const c = colour(mode, value);
-      for (let k = 0; k < 4; k++) pixels[i * 4 + k] = c[k];
+      let value;
+      if (gaps) {
+        value = sample(frame, x / (width - 1), y / (height - 1));
+        if (value === null) {
+          pixels[i * 4 + 3] = 0;
+          continue;
+        }
+      } else {
+        const gx = (x / (width - 1)) * (COLS - 1);
+        const c = Math.min(COLS - 2, Math.floor(gx));
+        const fx = gx - c;
+        const at = r * COLS + c;
+        const top = frame[at] + (frame[at + 1] - frame[at]) * fx;
+        const low = frame[at + COLS] + (frame[at + COLS + 1] - frame[at + COLS]) * fx;
+        value = top + (low - top) * fy;
+      }
+      if (cool) value -= LAPSE * heights[i];
+      const k = Math.min(STEPS, Math.max(0, Math.round(((value - min) / span) * STEPS))) * 4;
+      pixels[i * 4] = rgba[k];
+      pixels[i * 4 + 1] = rgba[k + 1];
+      pixels[i * 4 + 2] = rgba[k + 2];
+      pixels[i * 4 + 3] = rgba[k + 3];
     }
   }
 }
