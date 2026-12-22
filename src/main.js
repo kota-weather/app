@@ -5,7 +5,14 @@ import './style.css';
 import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
 import { fetchForecast } from './forecast.js';
-import { renderLoading, renderError, renderView, renderSaved, renderResults, hourSlice, hourReadout } from './render.js';
+import {
+  SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, hourSlice, hourReadout, skyWeather,
+} from './render.js';
+import { fetchRuns } from './runs.js';
+import { createOverlay } from './overlay.js';
+import { playOpening } from './opening.js';
+import { startSky } from './sky.js';
+import { roll, slideIn } from './motion.js';
 import { STEP } from './charts.js';
 import { searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
@@ -16,7 +23,8 @@ import { t, prefs, setPrefs } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 const hint = $('hint');
 const contentEl = $('content');
-const sheet = createSheet($('sheet'), $('grab'));
+const headEl = $('head');
+const sheet = createSheet($('sheet'), $('grab'), headEl);
 
 // localStorage throws on access when blocked, so fall back to nothing stored.
 let storage = { getItem: () => null, setItem: () => {} };
@@ -32,11 +40,18 @@ try {
   // The defaults are fine.
 }
 
+// What the panel shows: one of the spot's four views, or the saved list.
 let tab = 'now';
+let showSaved = false;
+// What the map shows: 'map', 'rain' or 'temp'.
+let mode = 'map';
 let pick = null;
 let parsed = null;
+let runs = null;
+let failed = null;
 let requestId = 0;
 let hintTimer = 0;
+let stopSky = () => {};
 
 function showHint(text, ms = 0) {
   hint.textContent = text;
@@ -47,56 +62,139 @@ function showHint(text, ms = 0) {
 
 // Put away the chosen spot and give the map the whole screen back.
 function close() {
-  if (tab === 'saved' && parsed) {
-    tab = 'now';
+  if (showSaved && pick) {
+    showSaved = false;
     return draw();
   }
+  showSaved = false;
   requestId++;
-  pick = null;
-  parsed = null;
+  pick = parsed = runs = failed = null;
   tab = 'now';
+  stopSky();
   clearPin();
   sheet.setState('hidden');
-  draw();
+  drawBar();
 }
 
-function draw() {
-  for (const button of $('tabs').children) button.setAttribute('aria-current', String((pick || tab === 'saved') && button.dataset.tab === tab));
-  if (tab === 'saved') contentEl.innerHTML = renderSaved(spots.list());
-  else if (parsed) contentEl.innerHTML = renderView(tab, parsed, pick, spots.has(pick));
+function drawBar() {
+  const at = showSaved ? 'saved' : mode;
+  const buttons = [...$('bar').children];
+  $('bar').style.setProperty('--at', buttons.findIndex((b) => b.dataset.mode === at));
+  for (const b of buttons) b.setAttribute('aria-current', String(b.dataset.mode === at));
+}
+
+// `fresh` is true when new numbers arrive, so they roll and draw themselves once and not on every redraw.
+function draw({ fresh = false, direction = 0 } = {}) {
+  stopSky();
+  drawBar();
+  contentEl.classList.toggle('fresh', fresh);
+  if (showSaved) {
+    headEl.innerHTML = renderSavedHead();
+    contentEl.innerHTML = renderSaved(spots.list());
+    return;
+  }
+  if (!pick) return;
+  // Kept when only the tab changes, so the marker under the tabs can slide.
+  const seg = headEl.querySelector('.seg');
+  if (direction && seg) {
+    seg.style.setProperty('--at', SPOT_TABS.indexOf(tab));
+    for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
+  } else {
+    headEl.innerHTML = renderHead({ ...pick, elevation: pick.elevation ?? parsed?.elevation ?? null }, parsed ? spots.has(pick) : null, tab);
+  }
+  contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(t(failed)) : renderLoading();
+  if (!parsed) return;
+  if (tab === 'now') {
+    const canvas = contentEl.querySelector('.hero canvas');
+    stopSky = startSky(canvas, skyWeather(parsed));
+    const number = contentEl.querySelector('.hero .temp');
+    if (fresh && number.dataset.value) roll(number, Number(number.dataset.value) - 8, Number(number.dataset.value), (v) => `${v}°`);
+    drawRuns(false);
+  }
+  if (direction) slideIn(contentEl, direction);
+}
+
+function drawRuns(fresh) {
+  const box = contentEl.querySelector('.runs');
+  if (!box || !runs) return;
+  box.classList.toggle('fresh', fresh);
+  box.innerHTML = renderRuns(runs);
 }
 
 async function loadFor(next) {
   const id = ++requestId;
   pick = next;
-  parsed = null;
-  if (tab === 'saved') tab = 'now';
+  parsed = runs = failed = null;
+  showSaved = false;
   hint.hidden = true;
   contentEl.scrollTop = 0;
-  contentEl.innerHTML = renderLoading(pick);
-  sheet.setState('peek');
+  if (sheet.getState() === 'hidden') sheet.setState('peek');
   draw();
   try {
     if (navigator.onLine === false) throw new Error('offline');
     const answer = await fetchForecast(pick.lat, pick.lon, pick.elevation);
     if (id !== requestId) return;
     parsed = answer;
-    draw();
+    draw({ fresh: true });
   } catch (err) {
     if (id !== requestId) return;
-    const message = t(err.message === 'offline' ? 'offline' : 'failed');
-    contentEl.innerHTML = renderError(pick, message);
+    failed = err.message === 'offline' ? 'offline' : 'failed';
+    draw();
+    return;
   }
+  // Extra: the forecast is complete without it, so a failure here stays silent.
+  const totals = await fetchRuns(next.lat, next.lon).catch(() => null);
+  if (id !== requestId || !totals) return;
+  runs = totals;
+  drawRuns(true);
 }
+
+headEl.addEventListener('click', (e) => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  if (button.classList.contains('close')) return close();
+  if (button.classList.contains('save')) {
+    const elevation = pick.elevation ?? parsed?.elevation;
+    spots.toggle({ name: pick.name ?? `${t('spotAt')} ${elevationLabel(elevation)}`, lat: pick.lat, lon: pick.lon });
+    const saved = spots.has(pick);
+    button.setAttribute('aria-pressed', String(saved));
+    button.textContent = saved ? `★ ${t('saved')}` : `☆ ${t('save')}`;
+    return;
+  }
+  goToTab(button.dataset.tab);
+});
+
+function goToTab(next) {
+  if (!next) return;
+  const direction = Math.sign(SPOT_TABS.indexOf(next) - SPOT_TABS.indexOf(tab));
+  if (direction) {
+    tab = next;
+    contentEl.scrollTop = 0;
+    draw({ direction });
+  }
+  if (sheet.getState() === 'peek') sheet.setState('half');
+  drawBar();
+}
+
+// A sideways swipe moves to the next view, except on things that scroll sideways themselves.
+let swipe = null;
+contentEl.addEventListener('touchstart', (e) => {
+  swipe = e.touches.length === 1 && !showSaved && !e.target.closest('.hours, .scroll') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, { passive: true });
+contentEl.addEventListener('touchend', (e) => {
+  if (!swipe) return;
+  const [dx, dy] = [e.changedTouches[0].clientX - swipe.x, e.changedTouches[0].clientY - swipe.y];
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) goToTab(SPOT_TABS[SPOT_TABS.indexOf(tab) - Math.sign(dx)]);
+}, { passive: true });
 
 contentEl.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button?.classList.contains('retry')) return loadFor(pick);
-  if (button?.classList.contains('close')) return close();
-  if (button?.classList.contains('save')) {
-    const elevation = pick.elevation ?? parsed?.elevation;
-    spots.toggle({ name: pick.name ?? `${t('spotAt')} ${elevationLabel(elevation)}`, lat: pick.lat, lon: pick.lon });
-    return draw();
+  if (button?.classList.contains('day')) {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    button.nextElementSibling.inert = !open;
+    return;
   }
   if (button?.classList.contains('open')) return goTo(spots.list()[button.dataset.i]);
   if (button?.classList.contains('remove')) {
@@ -109,37 +207,77 @@ contentEl.addEventListener('click', (e) => {
     const column = Math.floor((e.clientX - chart.getBoundingClientRect().left) / STEP);
     const hour = hours[Math.max(0, Math.min(hours.length - 1, column))];
     contentEl.querySelector('.readout').innerHTML = hourReadout(parsed, hour);
+    const cursor = contentEl.querySelector('.cursor');
+    cursor.style.transform = `translateX(${(hours.indexOf(hour) + 0.5) * STEP}px)`;
+    cursor.classList.add('on');
   }
 });
 
-$('tabs').addEventListener('click', (e) => {
-  const next = e.target.closest('button')?.dataset.tab;
+$('bar').addEventListener('click', (e) => {
+  const next = e.target.closest('button')?.dataset.mode;
   if (!next) return;
-  if (next !== 'saved' && !pick) return showHint(t('needPick'), 2500);
-  tab = next;
-  contentEl.scrollTop = 0;
-  if (!parsed && tab !== 'saved') contentEl.innerHTML = renderLoading(pick);
-  draw();
-  if (sheet.getState() === 'hidden' || sheet.getState() === 'peek') sheet.setState('half');
+  closePops();
+  if (next === 'saved') {
+    showSaved = true;
+    contentEl.scrollTop = 0;
+    if (sheet.getState() !== 'full') sheet.setState('half');
+    return draw();
+  }
+  const leftSaved = showSaved;
+  showSaved = false;
+  mode = next;
+  if (pick) sheet.setState('peek');
+  else sheet.setState('hidden');
+  if (leftSaved) draw();
+  drawBar();
+  hint.hidden = true;
+  overlay.setMode(mode === 'map' ? null : mode);
 });
 
-// The two map switches, remembered on this device.
+// The map choices, remembered on this device.
 const view = { satellite: false, onlyCountry: true };
 try {
-  Object.assign(view, JSON.parse(storage.getItem('view')));
+  const stored = JSON.parse(storage.getItem('view'));
+  for (const key of Object.keys(view)) if (typeof stored?.[key] === 'boolean') view[key] = stored[key];
 } catch {
   // The defaults are fine.
 }
 
-const { map, nextPitch, toggle, show, setLanguage, clearPin } = createMap($('map'), {
+const { map, set, setPitch, show, follow, dropPin, setLanguage, clearPin, rise } = createMap($('map'), {
   view,
-  onPick: loadFor,
-  onOutside: () => showHint(t('outside'), 2500),
+  onPick(spot) {
+    if (closePops()) return clearLoosePin();
+    loadFor(spot);
+    follow(spot.lat, spot.lon, sheet.cover());
+  },
+  onOutside: () => closePops() || showHint(t('outside'), 3500),
 });
+const overlay = createOverlay({ map, el: $('field'), view, onProblem: (text) => showHint(text, 4000) });
+playOpening(map, $('map'), rise);
+
+// Closing an open menu by tapping the map should not also choose a spot.
+function clearLoosePin() {
+  if (pick) dropPin([pick.lon, pick.lat]);
+  else clearPin();
+}
+
+function setView(key, value) {
+  set(key, value);
+  drawOptions();
+  if (key === 'onlyCountry' && mode !== 'map') overlay.setMode(overlay.getMode());
+  try {
+    storage.setItem('view', JSON.stringify(view));
+  } catch {
+    // Not remembered, still applied.
+  }
+}
 
 function goTo(place) {
-  show(place.lat, place.lon);
-  loadFor({ lat: place.lat, lon: place.lon, name: place.name, elevation: null });
+  // Choosing a place abroad opens the world, instead of refusing.
+  if (view.onlyCountry && !inCountry(place.lat, place.lon)) setView('onlyCountry', false);
+  dropPin([place.lon, place.lat]);
+  loadFor({ lat: place.lat, lon: place.lon, name: place.name, mine: place.mine, elevation: null });
+  show(place.lat, place.lon, sheet.cover());
 }
 
 // Search as you type, without flooding the free service.
@@ -154,7 +292,7 @@ async function search() {
   const query = input.value.trim();
   if (query.length < 2) return (results.hidden = true);
   try {
-    const places = await searchPlaces(query);
+    const places = await searchPlaces(query, view.onlyCountry);
     if (id !== searchId) return;
     found = places;
     results.innerHTML = renderResults(places);
@@ -165,6 +303,7 @@ async function search() {
   results.hidden = false;
 }
 
+input.addEventListener('focus', () => closePops('results'));
 input.addEventListener('input', () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(search, 450);
@@ -183,7 +322,6 @@ results.addEventListener('click', (e) => {
   input.blur();
   goTo(found[button.dataset.i]);
 });
-map.on('click', () => (results.hidden = true));
 
 $('locate').addEventListener('click', () => {
   if (!window.isSecureContext || !navigator.geolocation) {
@@ -192,7 +330,6 @@ $('locate').addEventListener('click', () => {
   showHint(t('finding'));
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
-      if (!inCountry(coords.latitude, coords.longitude)) return showHint(t('youOutside'), 3000);
       goTo({ lat: coords.latitude, lon: coords.longitude, mine: true, name: t('locate') });
     },
     () => showHint(t('noLocation'), 3000),
@@ -201,23 +338,42 @@ $('locate').addEventListener('click', () => {
 });
 
 showHint(t('tapHint'));
-const tiltBtn = $('tilt');
-const tiltText = () => (tiltBtn.textContent = `${t('tilt')} ${Math.round(map.getPitch())}°`);
-map.on('pitchend', tiltText);
-tiltBtn.addEventListener('click', () => nextPitch());
 
-for (const [id, key] of [['satellite', 'satellite'], ['only-country', 'onlyCountry']]) {
-  const button = $(id);
-  button.setAttribute('aria-pressed', String(view[key]));
-  button.addEventListener('click', () => {
-    button.setAttribute('aria-pressed', String(toggle(key)));
-    try {
-      storage.setItem('view', JSON.stringify(view));
-    } catch {
-      // Not remembered, still applied.
-    }
+// The two small menus. Returns whether one was open.
+const pops = { gear: 'settings', layers: 'options' };
+function closePops(except) {
+  let was = !results.hidden && except !== 'results';
+  if (was) results.hidden = true;
+  for (const [button, pop] of Object.entries(pops)) {
+    if (button === except || $(pop).hidden) continue;
+    was = true;
+    $(pop).hidden = true;
+    $(button).setAttribute('aria-expanded', 'false');
+  }
+  return was;
+}
+for (const [button, pop] of Object.entries(pops)) {
+  $(button).addEventListener('click', () => {
+    closePops(button);
+    $(pop).hidden = !$(pop).hidden;
+    $(button).setAttribute('aria-expanded', String(!$(pop).hidden));
+    if (pop === 'options') drawOptions();
   });
 }
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closePops());
+
+function drawOptions() {
+  for (const b of $('options').querySelectorAll('button')) {
+    const on = b.dataset.pitch ? Math.abs(map.getPitch() - Number(b.dataset.pitch)) < 6 : view[b.dataset.view] === Boolean(b.dataset.value);
+    b.setAttribute('aria-pressed', String(on));
+  }
+}
+$('options').addEventListener('click', (e) => {
+  const button = e.target.closest('button');
+  if (button?.dataset.pitch) return setPitch(Number(button.dataset.pitch));
+  if (button) setView(button.dataset.view, Boolean(button.dataset.value));
+});
+map.on('pitchend', drawOptions);
 
 // Every fixed text on the page, in the chosen language and units.
 function applyPrefs() {
@@ -229,19 +385,14 @@ function applyPrefs() {
   for (const button of $('settings').querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(prefs[button.dataset.pref] === button.dataset.value));
   }
-  tiltText();
   setLanguage(prefs.lang, t('m'));
   results.hidden = true;
   if (!pick && !hint.hidden) showHint(t('tapHint'));
-  if (parsed || tab === 'saved') draw();
-  else if (pick) contentEl.innerHTML = renderLoading(pick);
+  drawOptions();
+  overlay.refresh();
+  draw();
 }
 
-$('gear').addEventListener('click', () => {
-  $('settings').hidden = !$('settings').hidden;
-  $('gear').setAttribute('aria-expanded', String(!$('settings').hidden));
-  results.hidden = true;
-});
 $('settings').addEventListener('click', (e) => {
   const { pref, value } = e.target.closest('button')?.dataset ?? {};
   if (!pref) return;
@@ -253,7 +404,6 @@ $('settings').addEventListener('click', (e) => {
   }
   applyPrefs();
 });
-map.on('click', () => ($('settings').hidden = true));
 applyPrefs();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

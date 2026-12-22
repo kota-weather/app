@@ -19,9 +19,15 @@ export function codesAt(parsed, index, scope = 'hourly') {
   return MODELS.map((m) => parsed[scope]?.weather_code?.[m]?.[index]).filter((c) => typeof c === 'number');
 }
 
+const WET = ['drizzle', 'rain', 'snow', 'thunder'];
+export const isWet = (kind) => WET.includes(kind);
+
+// First whether it is wet at all, which needs half of the models, then the most common kind.
 export function skyAt(parsed, index, scope = 'hourly') {
   const count = {};
-  for (const code of codesAt(parsed, index, scope)) count[kindOf(code)] = (count[kindOf(code)] ?? 0) + 1;
+  const kinds = codesAt(parsed, index, scope).map(kindOf);
+  const wet = kinds.filter(isWet).length * 2 >= kinds.length;
+  for (const kind of kinds) if (isWet(kind) === wet) count[kind] = (count[kind] ?? 0) + 1;
   const [kind] = Object.keys(count).sort((a, b) => count[b] - count[a] || KINDS.indexOf(b) - KINDS.indexOf(a));
   return kind ? { kind } : null;
 }

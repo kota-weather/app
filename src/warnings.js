@@ -1,6 +1,6 @@
 // Warnings worked out from the model numbers. They are not official weather warnings.
 import { consensusAt } from './forecast.js';
-import { codesAt } from './weather.js';
+import { codesAt, isWet, skyAt } from './weather.js';
 
 const AHEAD = 48;
 
@@ -68,7 +68,11 @@ export function outlook(parsed, start) {
   const hours = [];
   for (let i = start; i < Math.min(parsed.times.length, start + 24); i++) hours.push(i);
   const med = (name, i) => consensusAt(parsed, name, i).value;
-  const wetAt = (i) => (med('precipitation', i) ?? 0) >= 0.1;
+  // Same rule as the sky shown at the top, so the two can never contradict each other.
+  const wetAt = (i) => {
+    const sky = skyAt(parsed, i);
+    return sky ? isWet(sky.kind) : (med('precipitation', i) ?? 0) >= 0.1;
+  };
   const now = hours.length > 0 && wetAt(hours[0]);
   const change = hours.find((i) => wetAt(i) !== now);
   const wetHour = now ? hours[0] : change;

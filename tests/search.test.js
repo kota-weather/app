@@ -13,6 +13,11 @@ describe('search', () => {
     expect(urls.map((u) => u.searchParams.get('osm_tag'))).toEqual(['place', 'natural', null]);
     expect(urls[0].searchParams.get('bbox')).toBe('20.45,40.85,23.05,42.4');
   });
+  it('searches everywhere when the whole world is on', () => {
+    expect(new URL(searchUrls('Tokyo', false)[0]).searchParams.has('bbox')).toBe(false);
+    const [p] = toPlaces([feature('Tokyo', 'city', 139.7, 35.7, { country: 'Japan' })], false);
+    expect(p).toMatchObject({ name: 'Tokyo', area: 'Japan' });
+  });
   it('keeps places inside the country, once each, settlements and peaks first', () => {
     const places = toPlaces([
       feature('Hotel Neda', 'hotel', 20.65, 41.6),

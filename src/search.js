@@ -5,28 +5,29 @@ import { prefs } from './i18n.js';
 
 const FIRST = ['city', 'town', 'village', 'hamlet', 'suburb', 'peak', 'saddle', 'valley', 'lake', 'reservoir', 'national_park'];
 
-export function searchUrls(query) {
+export function searchUrls(query, onlyCountry = true) {
   const bbox = [BOUNDS.west, BOUNDS.south, BOUNDS.east, BOUNDS.north].join(',');
   // Settlements and natural features get their own requests, so hotels and streets cannot crowd them out.
   return ['place', 'natural', null].map((tag) => {
-    const p = new URLSearchParams({ q: query.trim(), limit: '8', bbox, lang: prefs.lang === 'mk' ? 'default' : 'en' });
+    const p = new URLSearchParams({ q: query.trim(), limit: '8', lang: prefs.lang === 'mk' ? 'default' : 'en' });
+    if (onlyCountry) p.set('bbox', bbox);
     if (tag) p.set('osm_tag', tag);
     return `https://photon.komoot.io/api/?${p}`;
   });
 }
 
-export function toPlaces(features) {
+export function toPlaces(features, onlyCountry = true) {
   const seen = new Set();
   const places = [];
   for (const f of features) {
     const [lon, lat] = f.geometry.coordinates;
-    const { name, osm_value: value = '', county, city, state } = f.properties;
-    if (!name || !inCountry(lat, lon)) continue;
+    const { name, osm_value: value = '', county, city, state, country } = f.properties;
+    if (!name || (onlyCountry && !inCountry(lat, lon))) continue;
     const key = `${name}|${value}|${lat.toFixed(2)}|${lon.toFixed(2)}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const kind = (value.charAt(0).toUpperCase() + value.slice(1)).replace(/_/g, ' ');
-    places.push({ name, kind, area: county ?? city ?? state ?? '', lat, lon });
+    places.push({ name, kind, area: onlyCountry ? county ?? city ?? state ?? '' : [state ?? county, country].filter(Boolean).join(', '), lat, lon });
   }
   const rank = (p) => {
     const i = FIRST.indexOf(p.kind.toLowerCase().replace(/ /g, '_'));
@@ -35,13 +36,13 @@ export function toPlaces(features) {
   return places.sort((a, b) => rank(a) - rank(b)).slice(0, 8);
 }
 
-export async function searchPlaces(query, fetchImpl = fetch) {
+export async function searchPlaces(query, onlyCountry = true, fetchImpl = fetch) {
   const answers = await Promise.all(
-    searchUrls(query).map(async (url) => {
+    searchUrls(query, onlyCountry).map(async (url) => {
       const res = await fetchImpl(url);
       if (!res.ok) throw new Error(`Search answered ${res.status}`);
       return (await res.json()).features ?? [];
     }),
   );
-  return toPlaces(answers.flat());
+  return toPlaces(answers.flat(), onlyCountry);
 }

@@ -22,6 +22,11 @@ describe('outlook', () => {
   it('has no time when it stays dry', () => {
     expect(outlook(parsed(), 0).wet).toEqual({ now: false, time: null, snow: false });
   });
+  it('agrees with the sky at the top: drizzle now is never dry', () => {
+    const p = parsed();
+    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 4 ? 51 : 3))]));
+    expect(outlook(p, 0).wet).toMatchObject({ now: true, time: 't4' });
+  });
   it('finds the strongest gust and the lowest temperature of the next 24 hours', () => {
     const p = parsed({ wind_gusts_10m: (i) => (i === 5 ? 45 : 20), temperature_2m: (i) => (i === 9 ? -3 : i === 28 ? -20 : 10) });
     const o = outlook(p, 0);

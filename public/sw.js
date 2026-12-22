@@ -1,5 +1,5 @@
 // Caches the app shell so the app opens instantly. Weather data and map tiles are never cached here.
-const CACHE = 'mk-weather-v1';
+const CACHE = 'mk-weather-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

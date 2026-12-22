@@ -23,7 +23,11 @@ describe('skyAt', () => {
     expect(skyAt(parsed([61, 63, 3, 61, 0]), 0).kind).toBe('rain');
   });
   it('breaks a tie towards the worse weather', () => {
-    expect(skyAt(parsed([95, 95, 0, 0, 3]), 0).kind).toBe('thunder');
+    expect(skyAt(parsed([95, 95, 61, 61, 3]), 0).kind).toBe('thunder');
+  });
+  it('needs half of the models before it calls the weather wet', () => {
+    expect(skyAt(parsed([51, 51, 51, 3, 3, 1, 1, 0, 0, 0]), 0).kind).toBe('clear');
+    expect(skyAt(parsed([51, 51, 51, 61, 61, 1, 1, 0, 0, 0]), 0).kind).toBe('drizzle');
   });
   it('is null without data', () => {
     expect(skyAt(parsed([null, null, null, null, null]), 0)).toBeNull();

@@ -1,6 +1,8 @@
 import mlcontour from 'maplibre-contour';
 import * as maplibregl from 'maplibre-gl';
 import { border, outsideMask } from './country.js';
+import { COUNTRY_BOX } from './field.js';
+import { DEM_URL } from './heights.js';
 
 export const PALETTE = {
   paper: '#EEF1F0',
@@ -11,10 +13,14 @@ export const PALETTE = {
   orange: '#E2622B',
 };
 
-// Free elevation tiles (Mapzen terrarium encoding, hosted on AWS open data).
-const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
-// Keep terrain at true scale so the elevation we read at a tap is the real elevation.
-export const TERRAIN_EXAGGERATION = 1;
+// From far away true-scale mountains look flat, so they are drawn taller. The height shown for a
+// spot is always the real one: map.js divides this back out.
+export function reliefAt(zoom) {
+  // 8 times for the whole country, close to true up close.
+  return Math.min(8, Math.max(1.3, 8 / 2 ** ((zoom - 6.6) * 0.55)));
+}
+
+export const corners = (b) => [[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south]];
 
 const NAME = ['coalesce', ['get', 'name:latin'], ['get', 'name']];
 const FONT = ['Noto Sans Regular'];
@@ -71,6 +77,8 @@ export function buildStyle() {
       },
       'outside-mask': { type: 'geojson', data: outsideMask() },
       'country-outline': { type: 'geojson', data: border, attribution: 'Border © OpenStreetMap contributors' },
+      field: { type: 'image', coordinates: corners(COUNTRY_BOX) },
+      'field-values': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       contours: {
         type: 'vector',
         tiles: [
@@ -90,7 +98,7 @@ export function buildStyle() {
         maxzoom: 15,
       },
     },
-    terrain: { source: 'dem-terrain', exaggeration: TERRAIN_EXAGGERATION },
+    terrain: { source: 'dem-terrain', exaggeration: 0.01 },
     layers: [
       { id: 'paper', type: 'background', paint: { 'background-color': PALETTE.paper } },
       { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: 'none' } },
@@ -99,8 +107,8 @@ export function buildStyle() {
         type: 'hillshade',
         source: 'dem-hillshade',
         paint: {
-          'hillshade-exaggeration': 0.45,
-          'hillshade-shadow-color': '#8E9DA3',
+          'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 6, 0.75, 11, 0.45],
+          'hillshade-shadow-color': '#71858E',
           'hillshade-highlight-color': '#FFFFFF',
           'hillshade-accent-color': PALETTE.shade,
         },
@@ -118,6 +126,12 @@ export function buildStyle() {
         source: 'omt',
         'source-layer': 'waterway',
         paint: { 'line-color': PALETTE.water, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 13, 2] },
+      },
+      {
+        id: 'field',
+        type: 'raster',
+        source: 'field',
+        paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 350 }, 'raster-fade-duration': 0 },
       },
       {
         id: 'boundary',
@@ -205,13 +219,24 @@ export function buildStyle() {
         },
         paint: { 'text-color': PALETTE.ink, 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
       },
-      // Last, so it also covers names and lines outside the country.
+      // Above the names, so it also covers names and lines outside the country.
       { id: 'outside-mask', type: 'fill', source: 'outside-mask', paint: { 'fill-color': PALETTE.paper } },
       {
         id: 'country-outline',
         type: 'line',
         source: 'country-outline',
         paint: { 'line-color': PALETTE.ink, 'line-width': 1.6 },
+      },
+      {
+        id: 'field-values',
+        type: 'symbol',
+        source: 'field-values',
+        layout: {
+          'text-field': ['format', ['get', 'name'], { 'font-scale': 0.85 }, '\n', {}, ['get', 'text'], { 'text-font': ['literal', ['Noto Sans Bold']] }],
+          'text-font': FONT, 'text-size': 14, 'text-line-height': 1.1, 'text-padding': 1,
+          'symbol-sort-key': ['get', 'rank'],
+        },
+        paint: { 'text-color': PALETTE.ink, 'text-halo-color': PALETTE.paper, 'text-halo-width': 2 },
       },
     ],
   };

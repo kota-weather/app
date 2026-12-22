@@ -1,20 +1,29 @@
 // Non-modal bottom sheet with four resting heights: hidden, peek, half, full.
-const PEEK_PX = 228;
-// The tab bar below the sheet.
+const PEEK_PX = 264;
+// The bar below the sheet.
 const NAV_PX = 58;
+// Wide or lying screens: the sheet is a column on the left (same rule as in style.css).
+const SIDE = '(min-width: 720px), (orientation: landscape) and (max-height: 500px)';
 
-export function createSheet(sheetEl, grabEl) {
+// Heights for any screen, always in rising order.
+export function restingHeights(screen, side) {
+  const free = screen - NAV_PX;
+  const full = Math.round(side ? free - 8 : Math.min(free - 8, screen * 0.88 - NAV_PX));
+  const peek = Math.round(Math.min(PEEK_PX, free * 0.48));
+  const half = Math.round(Math.min(full, Math.max(peek + 40, screen * 0.58 - NAV_PX)));
+  return { hidden: 0, peek, half, full };
+}
+
+export function createSheet(sheetEl, grabEl, headEl) {
+  const side = window.matchMedia(SIDE);
   let state = 'hidden';
-  let heights = measure();
+  let heights = restingHeights(window.innerHeight, side.matches);
 
-  function measure() {
-    const vh = window.innerHeight;
-    return { hidden: 0, peek: PEEK_PX, half: Math.round(vh * 0.55) - NAV_PX, full: Math.round(vh * 0.88) - NAV_PX };
-  }
+  const measure = () => restingHeights(window.innerHeight, side.matches);
 
   function apply(h, animate = true) {
-    sheetEl.style.transition = animate ? 'transform 240ms cubic-bezier(.2,.8,.2,1)' : 'none';
-    sheetEl.style.transform = `translateY(${heights.full - h}px)`;
+    sheetEl.style.transition = animate ? 'transform 420ms cubic-bezier(.22,1,.36,1)' : 'none';
+    sheetEl.style.transform = `translateY(${h ? heights.full - h : heights.full + NAV_PX + 40}px)`;
   }
 
   function setState(next, animate = true) {
@@ -22,6 +31,9 @@ export function createSheet(sheetEl, grabEl) {
     heights = measure();
     sheetEl.style.height = `${heights.full}px`;
     sheetEl.dataset.state = next;
+    // The page lays out its other parts around the panel.
+    document.body.dataset.panel = next;
+    document.body.style.setProperty('--panel', `${side.matches ? 0 : heights[next]}px`);
     apply(heights[next], animate);
   }
 
@@ -37,16 +49,19 @@ export function createSheet(sheetEl, grabEl) {
   let lastT = 0;
   let velocity = 0;
   let dragging = false;
+  let moving = grabEl;
 
-  grabEl.addEventListener('pointerdown', (e) => {
-    if (state === 'hidden') return;
+  const down = (e) => {
+    if (state === 'hidden' || e.target.closest('button')) return;
+    moving = e.currentTarget;
     dragging = true;
     startY = lastY = e.clientY;
     lastT = e.timeStamp;
     startH = heights[state];
-    grabEl.setPointerCapture(e.pointerId);
-  });
-  grabEl.addEventListener('pointermove', (e) => {
+    velocity = 0;
+    moving.setPointerCapture(e.pointerId);
+  };
+  const move = (e) => {
     if (!dragging) return;
     const h = Math.min(heights.full, Math.max(heights.peek, startH + (startY - e.clientY)));
     const dt = Math.max(1, e.timeStamp - lastT);
@@ -54,24 +69,39 @@ export function createSheet(sheetEl, grabEl) {
     lastY = e.clientY;
     lastT = e.timeStamp;
     apply(h, false);
-  });
+  };
   const end = (e) => {
     if (!dragging) return;
     dragging = false;
     const h = Math.min(heights.full, Math.max(heights.peek, startH + (startY - e.clientY)));
     const moved = Math.abs(startY - e.clientY) > 6;
     if (!moved) {
-      // A tap on the handle steps to the next height.
-      setState(state === 'peek' ? 'half' : state === 'half' ? 'full' : 'peek');
+      next();
       return;
     }
     setState(nearest(h, velocity));
   };
-  grabEl.addEventListener('pointerup', end);
-  grabEl.addEventListener('pointercancel', end);
+  // A tap on the handle or the title steps to the next height.
+  const next = () => setState(state === 'peek' ? 'half' : state === 'half' ? 'full' : 'peek');
+  for (const el of [grabEl, headEl]) {
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+  grabEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    next();
+  });
 
   window.addEventListener('resize', () => setState(state, false));
   setState('hidden', false);
 
-  return { setState, getState: () => state };
+  return {
+    setState,
+    getState: () => state,
+    // How much of the map the sheet hides, so the camera can aim at the free part.
+    cover: () => (side.matches ? { left: sheetEl.offsetWidth, bottom: 0 } : { left: 0, bottom: heights[state] + NAV_PX }),
+  };
 }

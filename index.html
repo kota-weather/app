@@ -16,8 +16,12 @@
     <form id="search" role="search">
       <input id="q" type="search" placeholder="Search villages, peaks, towns, lakes" autocomplete="off" aria-label="Search places" data-t-label="searchLabel" />
     </form>
-    <button id="gear" type="button" aria-label="Settings" data-t-label="settings" aria-expanded="false">⚙</button>
-    <div id="settings" hidden>
+    <div id="tools">
+      <button id="gear" type="button" aria-label="Settings" data-t-label="settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+      <button id="layers" type="button" aria-label="Map options" data-t-label="mapOptions" aria-expanded="false" aria-controls="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5zM4 13.5l8 4.5 8-4.5"/></svg></button>
+      <button id="locate" type="button" aria-label="My location" data-t-label="locate"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle class="dot" cx="12" cy="12" r="1.8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    </div>
+    <div id="settings" class="pop" hidden>
       <span data-t="language">Language</span>
       <div><button type="button" data-pref="lang" data-value="en">English</button><button type="button" data-pref="lang" data-value="mk">Македонски</button></div>
       <span data-t="temperatureUnit">Temperature</span>
@@ -25,22 +29,37 @@
       <span data-t="windUnit">Wind</span>
       <div><button type="button" data-pref="wind" data-value="kmh" data-t="kmh">km/h</button><button type="button" data-pref="wind" data-value="ms" data-t="ms">m/s</button></div>
     </div>
+    <div id="options" class="pop" hidden>
+      <span data-t="area">Area</span>
+      <div><button type="button" data-view="onlyCountry" data-value="1" data-t="areaCountry">Macedonia</button><button type="button" data-view="onlyCountry" data-value="" data-t="areaWorld">World</button></div>
+      <span data-t="look">Map look</span>
+      <div><button type="button" data-view="satellite" data-value="" data-t="drawn">Drawn</button><button type="button" data-view="satellite" data-value="1" data-t="satellite">Satellite</button></div>
+      <span data-t="tilt">Tilt</span>
+      <div class="four"><button type="button" data-pitch="0" data-t="flat">Flat</button><button type="button" data-pitch="45">45°</button><button type="button" data-pitch="60">60°</button><button type="button" data-pitch="75">75°</button></div>
+    </div>
     <ul id="results" hidden></ul>
-    <p id="hint" role="status"></p>
-    <button id="tilt" type="button" aria-label="Change map tilt">Tilt 60°</button>
-    <button id="satellite" class="switch" type="button" data-t="satellite">Satellite</button>
-    <button id="only-country" class="switch" type="button" data-t="onlyCountry">Only Macedonia</button>
-    <button id="locate" class="switch" type="button" data-t="locate">My location</button>
+    <p id="hint" role="status" hidden></p>
+    <section id="field" hidden>
+      <div class="field-top">
+        <button type="button" data-part="play" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5l11 7-11 7z"/><path class="stop" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+        <b data-part="time" aria-live="off"></b>
+        <div class="kind" data-part="kind"><button type="button" data-kind="rain" data-t="kindRain">Amount</button><button type="button" data-kind="chance" data-t="kindChance">Chance</button></div>
+      </div>
+      <input data-part="slider" data-t-label="timeSlider" type="range" min="0" max="47" step="any" value="0" aria-label="Hour shown on the map" />
+      <div class="ramp" data-part="ramp"></div>
+      <div class="ticks" data-part="ticks"></div>
+      <p class="note" data-part="note"></p>
+    </section>
     <section id="sheet" aria-label="Forecast">
       <div id="grab" role="button" tabindex="0" aria-label="Drag to resize forecast panel"></div>
-      <div id="content" aria-live="polite"></div>
+      <div id="head"></div>
+      <div id="content"></div>
     </section>
-    <nav id="tabs" aria-label="Forecast sections">
-      <button type="button" data-tab="now" data-t="tabNow">Now</button>
-      <button type="button" data-tab="hours" data-t="tabHours">Hours</button>
-      <button type="button" data-tab="week" data-t="tabWeek">7 days</button>
-      <button type="button" data-tab="models" data-t="tabModels">Models</button>
-      <button type="button" data-tab="saved" data-t="tabSaved">Saved</button>
+    <nav id="bar" aria-label="Map views" style="--at:0">
+      <button type="button" data-mode="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-11 4 6 2.5-4L21 19z"/></svg><span data-t="barMap">Map</span></button>
+      <button type="button" data-mode="rain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.5 4.5 6 7.3 6 10.5a6 6 0 0 1-12 0c0-3.2 2.5-6 6-10.5z"/></svg><span data-t="barRain">Rain</span></button>
+      <button type="button" data-mode="temp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5V5.5a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0zM12 10v7"/></svg><span data-t="barTemp">Temperature</span></button>
+      <button type="button" data-mode="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.5 5.2 5.7.8-4.1 4 1 5.7L12 17l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg><span data-t="tabSaved">Saved</span></button>
     </nav>
     <script type="module" src="/src/main.js"></script>
   </body>
