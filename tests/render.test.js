@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { renderRuns, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
+import { hourReadout, renderRuns, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
 import { parseForecast, MODELS } from '../src/forecast.js';
 
 beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-22T11:30:00Z') }));
@@ -64,6 +64,19 @@ describe('ensemble runs', () => {
     expect(html).toContain('About 5 in 10 forecasts');
     expect(renderRuns([0, 0, 0])).toContain('Hardly any');
     expect(renderRuns([])).toBe('');
+  });
+});
+
+describe('rain in one hour', () => {
+  it('stands at the same hour everywhere', () => {
+    const p = forecast();
+    // The service gives 3 mm at 15:00 for the rain between 14:00 and 15:00.
+    for (const m of MODELS) p.hourly.precipitation[m] = times.map((_, i) => (i === 15 ? 3 : 0));
+    expect(hourReadout(p, { time: times[14], i: 14 })).toContain('3.0 mm');
+    expect(hourReadout(p, { time: times[15], i: 15 })).toContain('0.0 mm');
+    expect(renderView('hours', p, {})).toContain('Today 14:00 to 15:00');
+    vi.setSystemTime(new Date('2026-12-22T13:30:00Z'));
+    expect(renderView('models', p, {})).toContain('>3.0<');
   });
 });
 

@@ -1,5 +1,5 @@
 // The rain and temperature map: a grid of real forecasts, blended between grid points.
-import { MODELS, median } from './forecast.js';
+import { HOUR_BEFORE, MODELS, median } from './forecast.js';
 
 // What the maps can show, and the service's name for it.
 export const MEASURES = { rain: 'precipitation', chance: 'precipitation_probability', temp: 'temperature_2m', wind: 'wind_speed_10m' };
@@ -37,13 +37,16 @@ export function gridPoints(box) {
   return points;
 }
 
+// Rain is given for the hour before each time, so it is read one step on to stand at the hour it falls in.
+const step = (measure) => (HOUR_BEFORE.includes(MEASURES[measure]) ? 1 : 0);
+
 export function fieldUrl(box, measure) {
   const points = gridPoints(box);
   const p = new URLSearchParams({
     latitude: points.map((x) => x.lat.toFixed(3)).join(','),
     longitude: points.map((x) => x.lon.toFixed(3)).join(','),
     hourly: MEASURES[measure],
-    models: MODELS.join(','), forecast_hours: String(HOURS), timezone: 'GMT',
+    models: MODELS.join(','), forecast_hours: String(HOURS + step(measure)), timezone: 'GMT',
   });
   return `https://api.open-meteo.com/v1/forecast?${p}`;
 }
@@ -51,8 +54,10 @@ export function fieldUrl(box, measure) {
 // One array per hour, holding the median of the models at every grid point.
 export function parseField(answers, box, measure) {
   if (!Array.isArray(answers) || answers.length !== COLS * ROWS) throw new Error('Unexpected grid answer');
-  const times = answers[0].hourly.time.map((t) => Date.parse(`${t}Z`));
-  const at = (a, m, h) => a.hourly[`${MEASURES[measure]}_${m}`]?.[h];
+  const on = step(measure);
+  const all = answers[0].hourly.time.map((t) => Date.parse(`${t}Z`));
+  const times = all.slice(0, all.length - on);
+  const at = (a, m, h) => a.hourly[`${MEASURES[measure]}_${m}`]?.[h + on];
   // Stored as if at sea level, so every pixel can be cooled to its own height.
   const adjust = measure === 'temp' ? (v, a) => v + LAPSE * (a.elevation ?? 0) : (v) => v;
   return {

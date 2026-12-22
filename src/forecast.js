@@ -117,6 +117,12 @@ export function consensusAt(parsed, variable, index, scope = 'hourly') {
   };
 }
 
+// The service gives these for the hour before each time. What falls from 14:00 to 15:00 stands at 15:00.
+export const HOUR_BEFORE = ['precipitation', 'precipitation_probability', 'snowfall', 'wind_gusts_10m'];
+
+// The hour that starts at this index, for every variable alike.
+export const hourFrom = (parsed, variable, index) => consensusAt(parsed, variable, HOUR_BEFORE.includes(variable) ? index + 1 : index);
+
 // Five steps by the share of models that agree: all, 4 in 5, 3 in 5, 2 in 5, fewer.
 export function agreement(variable, values) {
   const total = values.length;

@@ -24,8 +24,8 @@ export function areaOf(map, onlyCountry) {
 }
 export const tooFar = (map, onlyCountry) => !onlyCountry && map.getZoom() < MIN_ZOOM;
 
-// The hour in a grid that is closest to a moment.
-export const hourAt = (field, ms) => field.times.reduce((best, time, h) => (Math.abs(time - ms) < Math.abs(field.times[best] - ms) ? h : best), 0);
+// The hour in a grid that a moment falls in, the same way as in the panel.
+export const hourAt = (field, ms) => Math.max(0, field.times.findLastIndex((from) => from <= ms));
 
 export function timeText(ms, now = new Date()) {
   const d = new Date(ms);

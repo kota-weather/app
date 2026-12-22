@@ -1,5 +1,5 @@
 // Warnings worked out from the model numbers. They are not official weather warnings.
-import { consensusAt, median } from './forecast.js';
+import { consensusAt, hourFrom, median } from './forecast.js';
 import { codesAt, isWet, skyAt } from './weather.js';
 
 const AHEAD = 48;
@@ -85,7 +85,7 @@ export function findWarnings(parsed, start) {
 // How many hours in a row, from the first, have anything to say about rain: an amount or a sky.
 export function hoursKnown(parsed, start, count) {
   let n = 0;
-  while (n < count && (skyAt(parsed, start + n) !== null || consensusAt(parsed, 'precipitation', start + n + 1).value !== null)) n++;
+  while (n < count && (skyAt(parsed, start + n) !== null || hourFrom(parsed, 'precipitation', start + n).value !== null)) n++;
   return n;
 }
 // Adding an unknown amount gives an unknown total.
@@ -98,8 +98,7 @@ export function wetSpells(parsed, start, count = AHEAD) {
   const spells = [];
   for (let i = start; i < Math.min(parsed.times.length - 1, start + count); i++) {
     const sky = skyAt(parsed, i);
-    // Each hourly amount belongs to the hour before its time, so the rain of this hour stands at the next one.
-    const amount = consensusAt(parsed, 'precipitation', i + 1).value;
+    const amount = hourFrom(parsed, 'precipitation', i).value;
     const mm = amount ?? 0;
     const wetSky = sky !== null && isWet(sky.kind);
     if (!(wetSky || (mm >= 0.05 && (i > start || !sky)))) continue;
@@ -116,7 +115,7 @@ export function wetSpells(parsed, start, count = AHEAD) {
 export function outlook(parsed, start) {
   const hours = [];
   for (let i = start; i < Math.min(parsed.times.length, start + 24); i++) hours.push(i);
-  const med = (name, i) => consensusAt(parsed, name, i).value;
+  const med = (name, i) => hourFrom(parsed, name, i).value;
   const spell = wetSpells(parsed, start).find((s) => s.from < start + 24);
   const now = spell?.from === start;
   const known = hoursKnown(parsed, start, 24);
@@ -132,7 +131,7 @@ export function outlook(parsed, start) {
       now,
       time: change < start + 24 ? parsed.times[change] : null,
       // The sky decides first: light snow can be too little to measure.
-      snow: spell !== undefined && (skyAt(parsed, spell.from)?.kind === 'snow' || (med('snowfall', spell.from + 1) ?? 0) > 0),
+      snow: spell !== undefined && (skyAt(parsed, spell.from)?.kind === 'snow' || (med('snowfall', spell.from) ?? 0) > 0),
       light: spell?.light === true,
     },
     gust: best('wind_gusts_10m', 1),

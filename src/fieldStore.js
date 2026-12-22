@@ -6,7 +6,7 @@ import { COUNTRY_BOX, fieldUrl, mercY, parseField } from './field.js';
 
 // The models themselves renew every 1 to 12 hours, so an hour-old grid is still current.
 export const FRESH_MS = 60 * 60 * 1000;
-const KEY = 'grid-2-';
+const KEY = 'grid-3-';
 
 // `area` says what is asked for: { onlyCountry, box, zoom, lat, lon }.
 export function covers(field, area, now = Date.now()) {

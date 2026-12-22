@@ -8,9 +8,9 @@ import { tilesFor } from '../src/heights.js';
 const answer = (temp, elevation) => ({
   elevation,
   hourly: {
-    time: ['2026-12-22T12:00'],
+    time: ['2026-12-22T12:00', '2026-12-22T13:00'],
     ...Object.fromEntries(MODELS.flatMap((m, i) => [
-      [`temperature_2m_${m}`, [temp + i - 4.5]], [`precipitation_${m}`, [i]], [`precipitation_probability_${m}`, [i < 3 ? 40 : null]],
+      [`temperature_2m_${m}`, [temp + i - 4.5, null]], [`precipitation_${m}`, [99, i]], [`precipitation_probability_${m}`, [null, i < 3 ? 40 : null]],
     ])),
   },
 });
@@ -47,10 +47,16 @@ describe('field', () => {
     expect(warm.values[0][0]).toBeCloseTo(10 + 1000 * LAPSE);
     expect(field.times[0]).toBe(Date.UTC(2026, 11, 22, 12));
   });
+  it('puts rain at the hour it falls in, not at the hour after', () => {
+    expect(field.times).toHaveLength(1);
+    expect(warm.times).toHaveLength(2);
+    expect(new URL(fieldUrl(COUNTRY_BOX, 'rain')).searchParams.get('forecast_hours')).toBe('49');
+    expect(new URL(fieldUrl(COUNTRY_BOX, 'temp')).searchParams.get('forecast_hours')).toBe('48');
+  });
   it('counts the models that really have data', () => {
     expect(field.models).toEqual([10]);
     expect(parseField(answers, COUNTRY_BOX, 'chance').models).toEqual([3]);
-    expect(parseField(answers, COUNTRY_BOX, 'wind').models).toEqual([0]);
+    expect(parseField(answers, COUNTRY_BOX, 'wind').models).toEqual([0, 0]);
   });
   it('asks for one measure at a time, which costs one call per point', () => {
     const p = new URL(fieldUrl(COUNTRY_BOX, 'temp')).searchParams;

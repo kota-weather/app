@@ -3,7 +3,7 @@ import { FRESH_MS, covers, createFieldStore } from '../src/fieldStore.js';
 import { COLS, ROWS, COUNTRY_BOX, boxAround } from '../src/field.js';
 import { MODELS } from '../src/forecast.js';
 
-const answer = { elevation: 500, hourly: { time: ['2026-12-22T12:00'], ...Object.fromEntries(MODELS.map((m) => [`precipitation_${m}`, [1]])) } };
+const answer = { elevation: 500, hourly: { time: ['2026-12-22T12:00', '2026-12-22T13:00'], ...Object.fromEntries(MODELS.map((m) => [`precipitation_${m}`, [0, 1]])) } };
 const memory = (kept = {}) => ({ kept, getItem: (k) => kept[k] ?? null, setItem: (k, v) => (kept[k] = v) });
 const service = (status = 200) => {
   const calls = [];
@@ -36,6 +36,6 @@ describe('grid store', () => {
     await expect(store.load('rain', home)).rejects.toThrow('busy');
   });
   it('ignores broken stored data', () => {
-    expect(createFieldStore(memory({ 'grid-2-rain': '{"values":[1]}' })).get('rain', home)).toBeNull();
+    expect(createFieldStore(memory({ 'grid-3-rain': '{"values":[1]}' })).get('rain', home)).toBeNull();
   });
 });

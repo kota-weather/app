@@ -69,7 +69,8 @@ describe('outlook', () => {
   it('finds the strongest gust and the lowest temperature of the next 24 hours', () => {
     const p = parsed({ wind_gusts_10m: (i) => (i === 5 ? 45 : 20), temperature_2m: (i) => (i === 9 ? -3 : i === 28 ? -20 : 10) });
     const o = outlook(p, 0);
-    expect(o.gust).toEqual({ value: 45, time: 't5' });
+    // Given at t5 for the hour before it.
+    expect(o.gust).toEqual({ value: 45, time: 't4' });
     expect(o.low).toEqual({ value: -3, time: 't9' });
   });
 });

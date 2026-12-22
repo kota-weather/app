@@ -1,5 +1,5 @@
 import { inScript } from './latin.js';
-import { consensusAt, agreement, nowIndex, placeTime, todayIndex, MODELS } from './forecast.js';
+import { consensusAt, agreement, hourFrom, HOUR_BEFORE, nowIndex, placeTime, todayIndex, MODELS } from './forecast.js';
 import { skyAt, kindOf, isWet, compass } from './weather.js';
 import { findWarnings, hoursKnown, outlook, wetSpells } from './warnings.js';
 import { lineChart, numberRow } from './charts.js';
@@ -210,7 +210,7 @@ export function mood(parsed) {
 // What the moving sky needs to know. All of it is forecast data.
 export function skyWeather(parsed, now = new Date()) {
   const i = nowIndex(parsed, now);
-  const at = (v) => consensusAt(parsed, v, i);
+  const at = (v) => hourFrom(parsed, v, i);
   const kind = skyAt(parsed, i)?.kind;
   const rain = at('precipitation').value ?? 0;
   const wet = ['drizzle', 'rain', 'thunder'].includes(kind);
@@ -227,14 +227,13 @@ export function skyWeather(parsed, now = new Date()) {
 
 function nowTab(parsed, elevation) {
   const i = nowIndex(parsed);
-  const at = (v) => consensusAt(parsed, v, i);
+  const at = (v) => hourFrom(parsed, v, i);
   const temps = at('temperature_2m');
   const vals = temps.values.map((v) => v.value);
   const sky = skyAt(parsed, i);
   const night = at('is_day').value === 0;
   const dir = at('wind_direction_10m').values[0]?.value;
-  // Each hourly value is the rain of the hour before it, so the next three hours start one step on.
-  const next3 = [1, 2, 3].map((k) => consensusAt(parsed, 'precipitation', i + k).value);
+  const next3 = [0, 1, 2].map((k) => hourFrom(parsed, 'precipitation', i + k).value);
   const rain3 = next3.includes(null) ? null : next3.reduce((s, mm) => s + mm, 0);
   const day = (v) => consensusAt(parsed, v, todayIndex(parsed), 'daily').value;
   const row = (label, v, write) => {
@@ -281,7 +280,7 @@ export function hourSlice(parsed) {
 }
 
 export function hourReadout(parsed, hour) {
-  const m = (v) => consensusAt(parsed, v, hour.i).value;
+  const m = (v) => hourFrom(parsed, v, hour.i).value;
   const sky = skyAt(parsed, hour.i);
   return (
     `<b>${when(parsed, hour.time)}</b> ${sky ? skyWord(sky.kind) : ''} · ${temp(m('temperature_2m'))} (${t('feelsShort')} ${temp(m('apparent_temperature'))}) · ` +
@@ -304,7 +303,7 @@ function spellsBlock(parsed, start) {
 
 function hoursTab(parsed) {
   const hours = hourSlice(parsed);
-  const med = (v, convert = (x) => x) => hours.map((h) => convert(consensusAt(parsed, v, h.i).value));
+  const med = (v, convert = (x) => x) => hours.map((h) => convert(hourFrom(parsed, v, h.i).value));
   const edge = (v, pick) => hours.map((h) => {
     const all = consensusAt(parsed, v, h.i).values.map((x) => x.value);
     return all.length ? toTemp(pick(...all)) : null;
@@ -377,7 +376,7 @@ const cell = (text) => `<span class="n">${text}</span>`;
 
 function modelsTab(parsed) {
   const i = nowIndex(parsed);
-  const of = (v, m, k = i, scope = 'hourly') => parsed[scope]?.[v]?.[m]?.[k];
+  const of = (v, m, k = HOUR_BEFORE.includes(v) ? i + 1 : i, scope = 'hourly') => parsed[scope]?.[v]?.[m]?.[k];
   const rows = MODELS.map((m) => {
     const code = of('weather_code', m);
     return (
