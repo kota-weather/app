@@ -115,7 +115,12 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 @keyframes wait { to { opacity: .45; } }
 .when { grid-column: 2; grid-row: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; line-height: 18px; color: var(--muted); }
 .when b { flex: none; max-width: 100%; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.when span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.when span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; }
+.when a { flex: none; color: inherit; }
+.privacy { grid-column: 1 / -1; font-size: 13px; line-height: 1.45; }
+.privacy summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; }
+.privacy p { margin: 0 0 8px; color: var(--muted); }
+.privacy a { color: inherit; }
 #field input { grid-column: 2; grid-row: 2; display: block; width: 100%; height: 24px; margin: 0; accent-color: var(--blue); touch-action: none; cursor: pointer; }
 .key { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 3px 4px 0; font-size: 12px; line-height: 14px; }
 .ramp { flex: 1; position: relative; height: 14px; border-radius: 8px; font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; }

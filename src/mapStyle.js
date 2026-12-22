@@ -91,7 +91,7 @@ export function buildStyle() {
         encoding: 'terrarium',
         tileSize: 256,
         maxzoom: 12,
-        attribution: 'Terrain: Mapzen, NASA SRTM, ESA',
+        attribution: 'Terrain: <a href="./licences.txt" target="_blank" rel="noopener">Mapzen, European Union (Copernicus EU-DEM), USGS, NOAA and others</a>',
       },
       'dem-terrain': {
         type: 'raster-dem',
@@ -106,13 +106,18 @@ export function buildStyle() {
         tileSize: 256,
         maxzoom: 14,
         attribution:
-          '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX (modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0',
+          '<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024), <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>',
       },
       'outside-mask': { type: 'geojson', data: outsideMask() },
-      'country-outline': { type: 'geojson', data: border, attribution: 'Border © OpenStreetMap contributors' },
+      'country-outline': { type: 'geojson', data: border, attribution: 'Border © OpenStreetMap contributors, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>' },
       field: { type: 'image', coordinates: corners(COUNTRY_BOX) },
       towns: { type: 'geojson', data: townPoints() },
-      'field-values': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      'field-values': {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+        attribution:
+          '<a href="https://open-meteo.com" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, median of up to ten models',
+      },
       contours: {
         type: 'vector',
         tiles: contourTiles(prefs.height),

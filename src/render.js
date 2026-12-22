@@ -386,7 +386,8 @@ const TABS = { now: nowTab, hours: hoursTab, week: weekTab, models: modelsTab };
 export function renderView(tab, parsed, ctx) {
   const elevation = ctx.elevation ?? parsed.elevation;
   const source = '<a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a>';
-  return TABS[tab](parsed, elevation) + `<footer class="credit">${t('credit', { elevation: escapeHtml(elevationLabel(elevation)), source })}</footer>`;
+  const licence = '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
+  return TABS[tab](parsed, elevation) + `<footer class="credit">${t('credit', { elevation: escapeHtml(elevationLabel(elevation)), source, licence })}</footer>`;
 }
 
 export const renderSavedHead = () => `<header class="where"><div class="place"><span class="elev">${t('savedSpots')}</span></div>${closeButton()}</header>`;
@@ -422,7 +423,9 @@ export function renderSettings() {
         .map((v) => `<button type="button" data-pref="${pref}" data-value="${v}" aria-pressed="${prefs[pref] === v}">${CHOICE_TEXT[pref]?.[v] ?? t(pref === 'label' ? LABEL_TEXT[v] : v)}</button>`)
         .join('') +
       `</div>`)
-    .join('');
+    .join('') +
+    `<details class="privacy"><summary>${t('privacy')}</summary><p>${t('privacySent')}</p><p>${t('privacyKept')}</p><p>${t('privacyNone')}</p>` +
+    `<p><a href="./licences.txt" target="_blank" rel="noopener">${t('licences')}</a></p></details>`;
 }
 
 export function renderResults(places) {

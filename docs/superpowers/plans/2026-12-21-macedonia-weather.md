@@ -16,7 +16,7 @@
 - Default camera pitch 60 degrees, adjustable. Light theme. Sentence case, no all-caps labels.
 - Palette: Paper #EEF1F0, Ink #1F2A33, Contour #A9B7BD, Shade #C9D2D5, Survey orange #E2622B (selected point and confidence marker only).
 - Forecast models: ecmwf_ifs025, gfs_seamless, icon_seamless, meteofrance_seamless, gem_seamless. Consensus is the median.
-- No personal data leaves the phone.
+- No accounts, tracking or own server. Saved spots and settings stay on the phone. A picked spot, and the phone's own location when My location is used, is sent to Open-Meteo for the forecast; searches and tapped spots go to Photon; map services see which area is viewed.
 - MET Norway is out of v1 (browsers cannot send the User-Agent it requires).
 
 ## Review Focus

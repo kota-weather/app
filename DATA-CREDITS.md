@@ -1,0 +1,36 @@
+# Data credits
+
+What the data in this repository and in the running app is, who made it, and under which terms. The licences of the software libraries and the font are in `licences.txt`, which every build creates.
+
+## Files in this repository made from other people's data
+
+- `src/border.json`: the outline of North Macedonia. Contains information from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, made available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Coordinates are rounded to four decimals. This file is offered under the same licence.
+- `src/contours.json`: contour lines of North Macedonia, worked out from the terrain tiles below.
+
+## Terrain
+
+Heights, shading and contour lines come from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) made by Mapzen. The providers ask for these credits:
+
+- Europe: produced using Copernicus data and information funded by the European Union - EU-DEM layers.
+- Worldwide: SRTM and GMTED2010, and 3DEP for the United States, courtesy of the U.S. Geological Survey.
+- Worldwide: ETOPO1, U.S. National Oceanic and Atmospheric Administration.
+- ArcticDEM: created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691 and 1542736.
+- Australia: © Commonwealth of Australia (Geoscience Australia) 2017.
+- Austria: © offene Daten Österreichs - Digitales Geländemodell (DGM) Österreich.
+- Canada: contains information licensed under the Open Government Licence - Canada.
+- Mexico: INEGI, Continental relief, 2016.
+- New Zealand: Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved).
+- Norway: © Kartverket.
+- United Kingdom: © Environment Agency copyright and/or database right 2015. All rights reserved.
+
+## Weather
+
+- [Weather data by Open-Meteo.com](https://open-meteo.com), offered under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- What this app changes: it takes the median of up to ten models. The weather layers fill in the space between 96 grid points, and temperature is adjusted to the height of the ground.
+- The licence of the data allows any use. The free service that delivers it is for [non-commercial use only](https://open-meteo.com/en/terms).
+
+## Maps, places and satellite images
+
+- Map: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
+- Place names and search: [Photon](https://photon.komoot.io) over OpenStreetMap data.
+- Satellite: [EOxCloudless](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2024), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), non-commercial use only.

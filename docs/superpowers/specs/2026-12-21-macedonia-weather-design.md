@@ -22,7 +22,7 @@ The owner wants a personal mobile app that gives a trustworthy forecast for any 
 ## Constraints
 - Free only: no paid APIs, no paid hosting.
 - Data: Open-Meteo free tier is non-commercial and needs attribution (CC BY 4.0). MET Norway needs a proper User-Agent and credit. Credit shown in the app.
-- Privacy: location and settings stay on the phone; no own server; nothing personal collected.
+- Privacy: no own server, accounts or tracking. Saved spots and settings stay on the phone. A picked spot, and the phone's own location when My location is used, is sent to Open-Meteo for the forecast; searches and tapped spots go to Photon; map services see which area is viewed. The app says so in its settings.
 - Hosted on GitHub Pages (public link, noindex tag). Anyone with the link can open it; it contains no secrets.
 - The code must stay simple and easy for AI tools to maintain.
 
