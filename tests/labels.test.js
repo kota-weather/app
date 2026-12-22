@@ -35,6 +35,8 @@ describe('value under a name', () => {
   it('can be chosen in the settings, with nothing as the default', () => {
     expect(renderSettings()).toContain('data-pref="label" data-value="none" aria-pressed="true"');
     expect(renderSettings()).not.toContain('undefined');
+    // Five long words need two columns, never five.
+    expect(renderSettings()).toMatch(/class="words" role="group"[^>]*--n:2/);
   });
 });
 

@@ -430,7 +430,7 @@ const kindOfRow = (pref) => (pref === 'label' ? ' class="words"' : pref !== 'lan
 export function renderSettings() {
   return Object.entries(SETTINGS)
     .map(([pref, title]) =>
-      `<span id="set-${pref}"${kindOfRow(pref)}>${t(title)}</span><div${kindOfRow(pref)} role="group" aria-labelledby="set-${pref}" style="--n:${CHOICES[pref].length}">` +
+      `<span id="set-${pref}"${kindOfRow(pref)}>${t(title)}</span><div${kindOfRow(pref)} role="group" aria-labelledby="set-${pref}" style="--n:${pref === 'label' ? 2 : CHOICES[pref].length}">` +
       CHOICES[pref]
         .map((v) => `<button type="button" data-pref="${pref}" data-value="${v}" aria-pressed="${prefs[pref] === v}">${CHOICE_TEXT[pref]?.[v] ?? t(pref === 'label' ? LABEL_TEXT[v] : v)}</button>`)
         .join('') +
