@@ -19,7 +19,7 @@ describe('production build', () => {
     const { source } = output.find((f) => f.fileName === 'sw.js');
     const kept = JSON.parse(source.match(/const FILES = (.*);/)[1]);
     for (const { fileName } of output.filter((f) => /\.(js|css|woff2)$/.test(f.fileName) && f.fileName !== 'sw.js')) expect(kept).toContain(`./${fileName}`);
-    expect(kept).toEqual(expect.arrayContaining(['./', './manifest.webmanifest', './icon.svg']));
+    expect(kept).toEqual(expect.arrayContaining(['./', './manifest.webmanifest', './icon.svg', './licences.txt']));
     expect(source).not.toContain('__');
   });
   it('limits what the page may load to the app and the services it uses', () => {
