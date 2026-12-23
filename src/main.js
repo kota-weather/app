@@ -8,6 +8,7 @@ import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
+import { createRecent } from './recent.js';
 import { STALE_MS, nextStep, restUntil } from './upkeep.js';
 import { createOverlay } from './overlay.js';
 import { createFieldStore } from './fieldStore.js';
@@ -59,6 +60,10 @@ let failed = null;
 let requestId = 0;
 let loading = false;
 let loadedAt = 0;
+const answers = createRecent();
+const answerKey = (spot) => ['spot', spot.lat, spot.lon, spot.elevation].join('|');
+// Tapping from place to place asks for the chance of rain only where someone stays this long.
+const SETTLE_MS = 1200;
 let retryAt = 0;
 let drawnHour = -1;
 let hintTimer = 0;
@@ -203,12 +208,16 @@ async function loadFor(next, { quiet = false } = {}) {
   keepSpot();
   nameSpot(next);
   try {
-    if (navigator.onLine === false) throw new Error('offline');
-    const answer = await fetchForecast(pick.lat, pick.lon, pick.elevation, { signal: newRequest() });
-    if (id !== requestId) return;
-    parsed = answer;
+    const signal = newRequest();
+    const key = answerKey(next);
+    if (!answers.get(key)) {
+      if (navigator.onLine === false) throw new Error('offline');
+      const answer = await fetchForecast(next.lat, next.lon, next.elevation, { signal });
+      if (id !== requestId) return;
+      answers.keep(key, answer);
+    }
+    ({ value: parsed, at: loadedAt } = answers.get(key));
     loading = false;
-    loadedAt = Date.now();
     retryAt = 0;
     draw({ fresh: true });
   } catch (err) {
@@ -216,7 +225,8 @@ async function loadFor(next, { quiet = false } = {}) {
     loading = false;
     failed = () => err.pause ? busyText('busy', err) : t(['offline', 'slow'].includes(err.message) ? err.message : 'failed');
     draw();
-    return;
+    // The shortest limit is over within a minute, so an open panel then tries by itself.
+    if (err.pause?.limit === 'minute') setTimeout(() => id === requestId && isOpen() && !document.hidden && loadFor(pick), err.pause.ms);
   }
 }
 
@@ -228,9 +238,17 @@ async function askRuns() {
   runsAsked = asked;
   runs = null;
   contentEl.querySelector('.runs')?.replaceChildren();
-  const totals = await fetchRuns(pick.lat, pick.lon, { signal: request.signal }).catch(() => null);
-  if (asked !== `${requestId}|${runsHour()}` || !totals) return;
-  runs = totals;
+  const key = ['runs', pick.lat, pick.lon, runsHour()].join('|');
+  if (!answers.get(key)) {
+    await new Promise((done) => setTimeout(done, SETTLE_MS));
+    if (asked !== runsAsked || asked !== `${requestId}|${runsHour()}`) return;
+    // Closed in the meantime: nothing is sent, and opening it again asks anew.
+    if (!isOpen()) return void (runsAsked = '');
+    const totals = await fetchRuns(pick.lat, pick.lon, { signal: request.signal }).catch(() => null);
+    if (asked !== `${requestId}|${runsHour()}` || !totals) return;
+    answers.keep(key, totals);
+  }
+  runs = answers.get(key).value;
   drawRuns(true);
 }
 
@@ -243,7 +261,10 @@ async function refresh(spot) {
   if (id !== requestId) return;
   loading = false;
   retryAt = answer ? 0 : restUntil(problem);
-  if (answer) [parsed, loadedAt] = [answer, Date.now()];
+  if (answer) {
+    [parsed, loadedAt] = [answer, Date.now()];
+    answers.keep(answerKey(spot), answer);
+  }
   if (!showSaved) draw();
 }
 
