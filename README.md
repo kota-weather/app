@@ -21,7 +21,7 @@ The full credits and licences are in [DATA-CREDITS.md](DATA-CREDITS.md). In shor
 - Country outline: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - Place search: [Photon](https://photon.komoot.io) over OpenStreetMap data. What you type in the search box is sent to it.
 - Warnings are worked out from the models. They are not official warnings.
-- Privacy: the app has no server, accounts or tracking. Saved spots, settings and the last view stay on your device. The spot you pick, or your own location when you use My location, is sent to Open-Meteo for its forecast, also when the app reopens it. Open-Meteo may keep coordinates in its logs for [up to 90 days](https://open-meteo.com/en/terms). A tapped spot is also sent to Photon to find its name. The map services see which area you look at, and every service sees your IP address.
+- Privacy: the app has no server, accounts or ads. Visits and installs are counted with [GoatCounter](https://www.goatcounter.com), without cookies and never with a location; browsers that ask not to be tracked are not counted. Saved spots, settings and the last view stay on your device. The spot you pick, or your own location when you use My location, is sent to Open-Meteo for its forecast, also when the app reopens it. Open-Meteo may keep coordinates in its logs for [up to 90 days](https://open-meteo.com/en/terms). A tapped spot is also sent to Photon to find its name. The map services see which area you look at, and every service sees your IP address.
 - A planning aid, not a safety tool. Mountain weather can change fast.
 
 ## Guardrails against leaking private information

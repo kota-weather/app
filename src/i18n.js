@@ -70,7 +70,8 @@ export const STRINGS = {
     privacy: 'Privacy and licences', licences: 'Licences and credits',
     privacyKept: 'Only on this device: saved locations, settings, and the last location and map view.',
     privacySent: 'Sent over the internet: a location you pick, and your own when you use My location, goes to Open-Meteo for the forecast, also when the app reopens it. Open-Meteo may keep it in its logs for up to 90 days. What you type in the search and the locations you tap go to Photon to find names. The map services see which area you look at. Every service sees your IP address.',
-    privacyNone: 'The app has no accounts, no tracking and no server of its own.',
+    privacyCount: 'Counted: visits and installs, with the country, the kind of browser and device, and the site you came from. This is done by GoatCounter, without cookies and without storing your IP address. The locations you pick are never part of it.',
+    privacyNone: 'The app has no accounts, no ads and no server of its own.',
   },
   mk: {
     appName: 'Kota',
@@ -129,7 +130,8 @@ export const STRINGS = {
     privacy: 'Приватност и лиценци', licences: 'Лиценци и извори',
     privacyKept: 'Само на овој уред: зачуваните локации, поставките, и последната локација и поглед на картата.',
     privacySent: 'Се испраќа преку интернет: локацијата што ќе ја изберете, и вашата кога користите „Моја локација“, оди до Open-Meteo за прогнозата, и кога апликацијата повторно ја отвора. Open-Meteo може да ја чува во своите записи до 90 дена. Она што го пишувате во пребарувањето и локациите што ги допирате одат до Photon за да се најдат имињата. Картографските услуги гледаат кое подрачје го разгледувате. Секоја услуга ја гледа вашата IP-адреса.',
-    privacyNone: 'Апликацијата нема кориснички сметки, следење ниту сопствен сервер.',
+    privacyCount: 'Се бројат посетите и инсталациите, со земјата, видот на прелистувачот и уредот, и страницата од која доаѓате. Тоа го прави GoatCounter, без колачиња и без да ја чува вашата IP-адреса. Локациите што ги избирате никогаш не се дел од ова.',
+    privacyNone: 'Апликацијата нема кориснички сметки, реклами ниту сопствен сервер.',
   },
 };
 

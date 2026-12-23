@@ -2,7 +2,7 @@
 // outside that slipped into the page could neither run nor send anything away.
 const ELEVATION = 'https://s3.amazonaws.com/elevation-tiles-prod/';
 const MAPS = ['https://tiles.openfreemap.org', 'https://tiles.maps.eox.at', ELEVATION];
-const SERVICES = ['https://api.open-meteo.com', 'https://ensemble-api.open-meteo.com', 'https://photon.komoot.io'];
+const SERVICES = ['https://api.open-meteo.com', 'https://ensemble-api.open-meteo.com', 'https://photon.komoot.io', 'https://kota-weather.goatcounter.com'];
 
 export const POLICY = Object.entries({
   'default-src': ["'none'"],

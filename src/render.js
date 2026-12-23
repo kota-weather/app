@@ -441,7 +441,7 @@ export function renderSettings() {
       `</div>`)
     .join('') +
     `<button type="button" class="compare" data-open="models">${t('compareModels')}${glyph('next', 16)}</button>` +
-    `<details class="privacy"><summary>${t('privacy')}</summary><p>${t('privacySent')}</p><p>${t('privacyKept')}</p><p>${t('privacyNone')}</p>` +
+    `<details class="privacy"><summary>${t('privacy')}</summary><p>${t('privacySent')}</p><p>${t('privacyKept')}</p><p>${t('privacyCount')}</p><p>${t('privacyNone')}</p>` +
     `<p><a href="./licences.txt" target="_blank" rel="noopener">${t('licences')}</a></p></details>`;
 }
 

@@ -8,6 +8,7 @@ import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
+import { startCounting } from './count.js';
 import { createRecent } from './recent.js';
 import { STALE_MS, nextStep, restUntil } from './upkeep.js';
 import { createOverlay } from './overlay.js';
@@ -601,6 +602,7 @@ $('settings').addEventListener('click', (e) => {
   }
 });
 applyPrefs();
+startCounting();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

@@ -30,7 +30,7 @@ describe('production build', () => {
     // Every address the code asks for data is allowed, and the page has no inline script to be refused.
     const code = readdirSync('src').filter((f) => f.endsWith('.js')).map((f) => readFileSync(`src/${f}`, 'utf8')).join();
     const asked = [...code.matchAll(/['`](https:\/\/[a-z0-9.-]+)\/[^'`]*[{?]/g)].map((m) => m[1]);
-    expect(new Set(asked).size).toBe(6);
+    expect(new Set(asked).size).toBe(7);
     for (const host of asked) expect(policy).toContain(host);
     expect(source).not.toMatch(/<script(?![^>]*src=)/);
   });
