@@ -94,7 +94,7 @@ const plus = (a, b) => (a === null || b === null ? null : a + b);
 
 // Wet hours joined into spells: the one answer to when it rains, used everywhere in the panel.
 // An hour is wet when most models show rain or snow in it, or when the median amount can be measured.
-// The current hour follows the sky shown at the top. A pause of up to two dry hours does not split a spell.
+// A pause of up to two dry hours does not split a spell. Over an unknown hour the total is unknown too.
 export function wetSpells(parsed, start, count = AHEAD) {
   const spells = [];
   for (let i = start; i < Math.min(parsed.times.length - 1, start + count); i++) {
@@ -102,11 +102,12 @@ export function wetSpells(parsed, start, count = AHEAD) {
     const amount = hourFrom(parsed, 'precipitation', i).value;
     const mm = amount ?? 0;
     const wetSky = sky !== null && isWet(sky.kind);
-    if (!(wetSky || (mm >= 0.05 && (i > start || !sky)))) continue;
+    if (!wetSky && mm < 0.05) continue;
     const last = spells.at(-1);
     const light = wetSky ? sky.kind === 'drizzle' : null;
     if (last && i - last.to <= 2) {
-      Object.assign(last, { to: i + 1, total: plus(last.total, amount), peak: Math.max(last.peak, mm), light: light === null ? last.light : light && last.light !== false });
+      const whole = hoursKnown(parsed, last.to, i - last.to) === i - last.to;
+      Object.assign(last, { to: i + 1, total: whole ? plus(last.total, amount) : null, peak: Math.max(last.peak, mm), light: light === null ? last.light : light && last.light !== false });
     } else spells.push({ from: i, to: i + 1, total: amount, peak: mm, light });
   }
   return spells;

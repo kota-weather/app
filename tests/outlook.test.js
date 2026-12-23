@@ -25,6 +25,17 @@ describe('wet spells', () => {
     for (const start of [5, 14]) expect(wetSpells(p, start)).toEqual([{ from: 14, to: 15, total: 4, peak: 4, light: false }]);
     expect(wetSpells(p, 15)).toEqual([]);
   });
+  it('counts rain in the present hour also under a sky without rain', () => {
+    const p = parsed({ precipitation: (i) => (i === 6 ? 0.05 : 0) });
+    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map(() => 3)]));
+    for (const start of [4, 5]) expect(wetSpells(p, start)).toMatchObject([{ from: 5, to: 6 }]);
+    expect(outlook(p, 5).wet).toMatchObject({ now: true, time: 't6' });
+  });
+  it('has no total when an hour in between is unknown', () => {
+    const spells = (middle) => wetSpells(parsed({ precipitation: (i) => [0, 2, middle, 3][i] ?? 0 }), 0);
+    expect(spells(NaN)).toMatchObject([{ from: 0, to: 3, total: null }]);
+    expect(spells(0)).toMatchObject([{ from: 0, to: 3, total: 5 }]);
+  });
   it('lists drizzle that is too light to measure, up to the hour the outlook names', () => {
     const p = parsed();
     p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 5 ? 51 : 3))]));
