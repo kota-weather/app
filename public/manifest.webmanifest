@@ -1,6 +1,6 @@
 {
-  "name": "Macedonia weather",
-  "short_name": "MK weather",
+  "name": "Kota",
+  "short_name": "Kota",
   "description": "Terrain forecast for any point in North Macedonia",
   "start_url": "./",
   "scope": "./",

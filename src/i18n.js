@@ -14,7 +14,7 @@ export function setPrefs(next) {
 
 export const STRINGS = {
   en: {
-    appName: 'Macedonia weather',
+    appName: 'Kota',
     search: 'Village, peak, town, lake', searchLabel: 'Search places',
     nothing: 'Nothing found. Try the Latin or Cyrillic spelling, or choose World under Layers.',
     searchDown: 'Search is not reachable. Check your connection.',
@@ -73,7 +73,7 @@ export const STRINGS = {
     privacyNone: 'The app has no accounts, no tracking and no server of its own.',
   },
   mk: {
-    appName: 'Времето во Македонија',
+    appName: 'Kota',
     search: 'Село, врв, град, езеро', searchLabel: 'Пребарување места',
     nothing: 'Ништо не е пронајдено. Пробајте со латиница или кирилица, или изберете „Свет“ во „Слоеви“.',
     searchDown: 'Пребарувањето не е достапно. Проверете ја врската.',
