@@ -125,6 +125,21 @@ describe('real moments', () => {
     expect(todayIndex(spring, new Date('2027-03-27T23:00Z'))).toBe(1);
     expect(todayIndex(spring, new Date('2027-04-09T12:00Z'))).toBe(-1);
   });
+  it('give each day its own hours when the clocks go back', () => {
+    // 25 October 2026 has 25 hours in Skopje. The service would end that day at 23:00 and shift the days after it.
+    const from = at('2026-10-23T22:00Z');
+    const hours = Array.from({ length: 96 }, (_, h) => from + h * 3600);
+    const wet = [at('2026-10-25T22:00Z'), at('2026-10-25T23:00Z')];
+    const p = parseForecast({
+      timezone: 'Europe/Skopje', utc_offset_seconds: 7200,
+      hourly: { time: hours, precipitation_ecmwf_ifs025: hours.map((s) => (s === wet[0] ? 5 : s === wet[1] ? 2 : 0)), temperature_2m_ecmwf_ifs025: hours.map((s) => (s === wet[0] ? 20 : 10)) },
+      daily: { time: [0, 1, 2, 3].map((d) => from + d * 86400), precipitation_sum_ecmwf_ifs025: [9, 0, 7, 0], temperature_2m_max_ecmwf_ifs025: [11, 10, 20, 10] },
+    });
+    expect(p.dailyTimes).toEqual(['2026-10-24', '2026-10-25', '2026-10-26', '2026-10-27']);
+    // The first day is untouched, 23:00 belongs to the 25th, and the last day misses an hour.
+    expect(p.daily.precipitation_sum.ecmwf_ifs025).toEqual([9, 5, 2, null]);
+    expect(p.daily.temperature_2m_max.ecmwf_ifs025).toEqual([11, 20, 10, 10]);
+  });
   it('fall back to the distance from GMT for an unknown zone', () => {
     const p = parseForecast({ timezone: 'Mars/Base', utc_offset_seconds: 7200, hourly: { time: [at('2026-12-22T10:00Z')] } });
     expect(p.times).toEqual(['2026-12-22T12:00']);

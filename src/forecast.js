@@ -76,6 +76,33 @@ export function placeTime(parsed, ms) {
   return new Date(ms + parsed.utcOffsetSeconds * 1000).toISOString().slice(0, 16);
 }
 
+// How the service makes each daily figure from the hours stamped 00:00 to 23:00.
+const DAY_FIGURES = {
+  temperature_2m_max: ['temperature_2m', 'max'], temperature_2m_min: ['temperature_2m', 'min'],
+  precipitation_sum: ['precipitation', 'sum'], snowfall_sum: ['snowfall', 'sum'],
+  precipitation_probability_max: ['precipitation_probability', 'max'], wind_speed_10m_max: ['wind_speed_10m', 'max'],
+  wind_gusts_10m_max: ['wind_gusts_10m', 'max'], uv_index_max: ['uv_index', 'max'], weather_code: ['weather_code', 'max'],
+};
+
+// The service counts its days with one distance from GMT for the whole week. When the clocks change during
+// that week, the days on the other side start an hour off, so their figures are made again from the hours.
+function trueDays(parsed) {
+  const fixed = parsed.moments.map((ms) => new Date(ms + parsed.utcOffsetSeconds * 1000).toISOString().slice(0, 10));
+  parsed.dailyTimes.forEach((date, d) => {
+    if (parsed.times.every((t, i) => (t.slice(0, 10) === date) === (fixed[i] === date))) return;
+    const hours = parsed.times.flatMap((t, i) => (t.slice(0, 10) === date ? [i] : []));
+    // A total needs the whole day; the last day of the week can miss an hour.
+    const whole = hours.length > 0 && parsed.times[hours[0]].endsWith('T00:00') && parsed.times[hours.at(-1)].endsWith('T23:00');
+    for (const [name, [variable, how]] of Object.entries(DAY_FIGURES)) {
+      for (const [model, days] of Object.entries(parsed.daily[name])) {
+        const values = hours.map((i) => parsed.hourly[variable][model]?.[i]);
+        const known = values.length > 0 && values.every((v) => typeof v === 'number') && (whole || how !== 'sum');
+        days[d] = !known ? null : how === 'sum' ? values.reduce((a, b) => a + b, 0) : Math[how](...values);
+      }
+    }
+  });
+}
+
 export function parseForecast(json) {
   const parsed = {
     elevation: json?.elevation ?? null,
@@ -95,6 +122,7 @@ export function parseForecast(json) {
     for (const name of ['sunrise', 'sunset']) {
       for (const [model, days] of Object.entries(parsed.daily[name])) parsed.daily[name][model] = days.map((s) => (s ? placeTime(parsed, s * 1000) : null));
     }
+    trueDays(parsed);
   }
   return parsed;
 }
