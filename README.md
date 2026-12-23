@@ -1,6 +1,6 @@
 # Kota
 
-A free, installable web app. Tap any point on a tilted 3D terrain map of North Macedonia and get a forecast for that exact spot and elevation. Ten weather models are combined: the app shows the median and how many models agree.
+A free, installable web app. Tap any point on Earth on a tilted 3D terrain map and get a forecast for that exact spot and elevation. Ten weather models are combined: the app shows the median and how many models agree.
 
 ## Run it
 

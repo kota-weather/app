@@ -1,7 +1,7 @@
 {
   "name": "Kota",
   "short_name": "Kota",
-  "description": "Terrain forecast for any point in North Macedonia",
+  "description": "Weather for any point on Earth, from ten models",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
