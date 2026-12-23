@@ -1,5 +1,5 @@
 import { inScript } from './latin.js';
-import { consensusAt, agreement, hourFrom, HOUR_BEFORE, nowIndex, placeTime, todayIndex, MODELS } from './forecast.js';
+import { consensusAt, agreement, hourFrom, HOUR_BEFORE, nowIndex, placeTime, todayIndex, modelsOf } from './forecast.js';
 import { skyAt, kindOf, isWet, compass } from './weather.js';
 import { findWarnings, hoursKnown, outlook, wetSpells } from './warnings.js';
 import { lineChart, numberRow } from './charts.js';
@@ -175,7 +175,7 @@ const localMinutes = (parsed, now) => minutes(placeTime(parsed, now.getTime()));
 
 // Where the sun is between rising (0) and setting (1), or null when it is down.
 export function sunPlace(parsed, now = new Date()) {
-  const [rise, set] = ['sunrise', 'sunset'].map((v) => MODELS.map((m) => parsed.daily[v]?.[m]?.[todayIndex(parsed, now)]).find(Boolean));
+  const [rise, set] = ['sunrise', 'sunset'].map((v) => modelsOf(parsed).map((m) => parsed.daily[v]?.[m]?.[todayIndex(parsed, now)]).find(Boolean));
   if (!rise || !set) return null;
   const k = (localMinutes(parsed, now) - minutes(rise)) / (minutes(set) - minutes(rise));
   return { rise, set, length: minutes(set) - minutes(rise), at: k >= 0 && k <= 1 ? k : null, now: localMinutes(parsed, now) };
@@ -351,7 +351,7 @@ function weekTab(parsed) {
     const width = hi.value === null || lo.value === null ? 0 : ((hi.value - lo.value) / span) * 100;
     const snow = day('snowfall_sum', d).value;
     const chance = day('precipitation_probability_max', d).value;
-    const sun = (v) => hhmm(MODELS.map((m) => parsed.daily[v]?.[m]?.[d]).find(Boolean));
+    const sun = (v) => hhmm(modelsOf(parsed).map((m) => parsed.daily[v]?.[m]?.[d]).find(Boolean));
     const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
     return (
       `<li><button type="button" class="day" aria-expanded="false" aria-controls="day${d}">` +
@@ -377,7 +377,7 @@ const cell = (text) => `<span class="n">${text}</span>`;
 function modelsTab(parsed) {
   const i = nowIndex(parsed);
   const of = (v, m, k = HOUR_BEFORE.includes(v) ? i + 1 : i, scope = 'hourly') => parsed[scope]?.[v]?.[m]?.[k];
-  const rows = MODELS.map((m) => {
+  const rows = modelsOf(parsed).map((m) => {
     const code = of('weather_code', m);
     return (
       `<tr><th>${MODEL_LABEL[m]}</th><td>${typeof code === 'number' ? skyWord(kindOf(code)) : '–'}</td>` +
@@ -387,7 +387,7 @@ function modelsTab(parsed) {
   const today = todayIndex(parsed);
   const days = parsed.dailyTimes.map((date, d) => ({ date, d })).filter(({ d }) => d >= today);
   const heads = days.map(({ date, d }) => `<th>${shortDay(date, d - today)}</th>`).join('');
-  const highs = MODELS.map(
+  const highs = modelsOf(parsed).map(
     (m) => `<tr><th>${MODEL_LABEL[m]}</th>${days.map(({ d }) => `<td>${cell(temp(of('temperature_2m_max', m, d, 'daily')))}</td>`).join('')}</tr>`,
   ).join('');
   return (

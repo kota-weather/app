@@ -1,4 +1,4 @@
-import { MODELS } from './forecast.js';
+import { modelsOf } from './forecast.js';
 
 // From mildest to worst, so a tie can be broken towards the worse weather.
 const KINDS = ['clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 'thunder'];
@@ -16,7 +16,7 @@ export function kindOf(code) {
 }
 
 export function codesAt(parsed, index, scope = 'hourly') {
-  return MODELS.map((m) => parsed[scope]?.weather_code?.[m]?.[index]).filter((c) => typeof c === 'number');
+  return modelsOf(parsed).map((m) => parsed[scope]?.weather_code?.[m]?.[index]).filter((c) => typeof c === 'number');
 }
 
 const WET = ['drizzle', 'rain', 'snow', 'thunder'];

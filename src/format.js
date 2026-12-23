@@ -11,6 +11,7 @@ export const MODEL_LABEL = {
   gem_seamless: 'GEM',
   jma_seamless: 'JMA',
   cma_grapes_global: 'CMA',
+  best_match: 'Best match',
 };
 
 const missing = (v) => v === null || v === undefined;

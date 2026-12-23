@@ -48,6 +48,10 @@ export function buildUrl(lat, lon, elevation) {
   return `https://api.open-meteo.com/v1/forecast?${p.toString()}`;
 }
 
+const ONE_MODEL = 'best_match';
+// The models an answer is read by: the ten that are asked for, or the single one without a name.
+export const modelsOf = (parsed) => (Object.values(parsed.hourly).some((v) => v[ONE_MODEL]) ? [ONE_MODEL] : MODELS);
+
 function collect(block, names) {
   const out = {};
   for (const v of names) {
@@ -56,6 +60,8 @@ function collect(block, names) {
       const arr = block?.[`${v}_${m}`];
       if (Array.isArray(arr)) out[v][m] = arr;
     }
+    // An answer from one model comes without the model's name.
+    if (!Object.keys(out[v]).length && Array.isArray(block?.[v])) out[v][ONE_MODEL] = block[v];
   }
   return out;
 }

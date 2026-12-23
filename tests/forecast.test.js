@@ -7,9 +7,11 @@ import {
   consensusAt,
   nowIndex,
   todayIndex,
+  modelsOf,
   usableElevation,
   fetchForecast,
 } from '../src/forecast.js';
+import { skyAt } from '../src/weather.js';
 
 const times = ['2026-12-21T19:00', '2026-12-21T20:00', '2026-12-21T21:00'];
 
@@ -41,6 +43,17 @@ describe('buildUrl', () => {
     expect(withElev.searchParams.get('timezone')).toBe('auto');
     const without = new URL(buildUrl(41.7, 20.6));
     expect(without.searchParams.has('elevation')).toBe(false);
+  });
+});
+
+describe('an answer from a single model', () => {
+  it('is read for every variable', () => {
+    const one = parseForecast({ hourly: { time: times, temperature_2m: [4, 3, 2], weather_code: [3, 3, 61] }, daily: { time: ['2026-12-21'], sunrise: ['2026-12-21T07:00'] } });
+    expect(modelsOf(one)).toEqual(['best_match']);
+    expect(consensusAt(one, 'temperature_2m', 1).value).toBe(3);
+    expect(skyAt(one, 0).kind).toBe('cloudy');
+    expect(one.daily.sunrise.best_match).toEqual(['2026-12-21T07:00']);
+    expect(modelsOf(parseForecast(fixture()))).toEqual(MODELS);
   });
 });
 
