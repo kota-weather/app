@@ -44,6 +44,10 @@ describe('missing rain data', () => {
     expect(outlook(upTo(5, 1), 0).known).toBe(false);
     expect(outlook(parsed({ precipitation: (i) => (i < 5 ? 1 : 0) }), 0).known).toBe(true);
   });
+  it('does not hide when the rain starts', () => {
+    expect(outlook(parsed({ precipitation: (i) => (i < 5 ? NaN : i === 5 ? 3 : 0) }), 0).known).toBe(false);
+    expect(outlook(parsed({ precipitation: (i) => (i === 5 ? 3 : i > 5 ? NaN : 0) }), 0)).toMatchObject({ known: true, wet: { time: 't4' } });
+  });
   it('gives a spell an unknown total', () => {
     const p = upTo(-1);
     p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 4 ? 61 : 3))]));

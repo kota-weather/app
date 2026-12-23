@@ -126,8 +126,8 @@ export function outlook(parsed, start) {
     return value !== null && (!found || value * sign > found.value * sign) ? { value, time: parsed.times[i] } : found;
   }, null);
   return {
-    // Without data for the hours in question, nothing is said about rain: neither dry, nor when it stops.
-    known: spell ? !now || known >= Math.min(24, change - start + 1) : known === 24,
+    // Without data for the hours in question, nothing is said about rain: neither dry, nor when it starts or stops.
+    known: spell ? known >= Math.min(24, change - start + (now ? 1 : 0)) : known === 24,
     wet: {
       now,
       time: change < start + 24 ? parsed.times[change] : null,
