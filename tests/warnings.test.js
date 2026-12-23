@@ -23,6 +23,10 @@ describe('findWarnings', () => {
     expect(ids(parsed({ weather_code: (k, i) => (k < 6 && i === 5 ? 95 : null) }))).toEqual(['thunder:3']);
     expect(ids(parsed({ weather_code: (k, i) => (k < 3 && i === 5 ? 95 : null) }))).toEqual([]);
   });
+  it('gives thunder the hour before its code', () => {
+    const [w] = findWarnings(parsed({ weather_code: (_, i) => (i === 5 ? 95 : null) }), 0);
+    expect(w.periods).toEqual([{ from: times[4], to: times[5] }]);
+  });
   it('reports strong gusts with the hours they span', () => {
     const [w] = findWarnings(parsed({ wind_gusts_10m: (_, i) => (i >= 6 && i <= 9 ? 95 : null) }), 0);
     // A gust given for 06:00 blew between 05:00 and 06:00.

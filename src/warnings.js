@@ -13,15 +13,15 @@ export function findWarnings(parsed, start) {
   const med = (v, i) => consensusAt(parsed, v, i).value;
   const found = [];
   // Hours joined into periods. Like in the rain spells, a pause of up to two hours does not split one.
-  // `before` is 1 for values that describe the hour before their time: their period starts an hour earlier.
-  const add = (id, level, hit, peak, before = 0) => {
+  // `before` and `after` widen the period to the whole hour that a value describes.
+  const add = (id, level, hit, peak, { before = 0, after = 0 } = {}) => {
     const periods = [];
     for (const i of hit) {
       const last = periods.at(-1);
       if (last && i - last[1] <= 3) last[1] = i;
       else periods.push([i, i]);
     }
-    found.push({ id, level, peak, periods: periods.map(([a, b]) => ({ from: parsed.times[a - before], to: parsed.times[b] })) });
+    found.push({ id, level, peak, periods: periods.map(([a, b]) => ({ from: parsed.times[a - before], to: parsed.times[b + after] })) });
   };
 
   // Level 2 from `warn`, level 3 from `severe`, judged on the median.
@@ -29,7 +29,7 @@ export function findWarnings(parsed, start) {
     const series = over.map((i) => [i, value(i)]).filter(([, v]) => v !== null && v * sign >= warn * sign);
     if (!series.length) return;
     const peak = sign * Math.max(...series.map(([, v]) => v * sign));
-    add(id, peak * sign >= severe * sign ? 3 : 2, series.map(([i]) => i), peak, over === passed ? 1 : 0);
+    add(id, peak * sign >= severe * sign ? 3 : 2, series.map(([i]) => i), peak, over === passed ? { before: 1 } : {});
   };
 
   // Thunder and ice depend on what share of the models forecast them: 2 in 5 is possible, 3 in 5 likely.
@@ -45,7 +45,7 @@ export function findWarnings(parsed, start) {
       top = Math.max(top, share);
       return true;
     });
-    if (hit.length) add(id, top >= 0.6 ? 3 : 2, hit, most);
+    if (hit.length) add(id, top >= 0.6 ? 3 : 2, hit, most, { after: 1 });
   };
 
   // Precipitation counts melted snow as well. 7 cm of fresh snow is 10 mm of water, the service's own rule.
@@ -92,7 +92,7 @@ export function hoursKnown(parsed, start, count) {
 const plus = (a, b) => (a === null || b === null ? null : a + b);
 
 // Wet hours joined into spells: the one answer to when it rains, used everywhere in the panel.
-// An hour is wet when most models show rain or snow at its start, or when the median amount can be measured.
+// An hour is wet when most models show rain or snow in it, or when the median amount can be measured.
 // The current hour follows the sky shown at the top. A pause of up to two dry hours does not split a spell.
 export function wetSpells(parsed, start, count = AHEAD) {
   const spells = [];

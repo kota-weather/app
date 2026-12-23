@@ -1,6 +1,6 @@
 import { inScript } from './latin.js';
 import { consensusAt, agreement, hourFrom, HOUR_BEFORE, nowIndex, placeTime, todayIndex, modelsOf } from './forecast.js';
-import { skyAt, kindOf, isWet, compass } from './weather.js';
+import { codeFrom, skyAt, kindOf, isWet, compass } from './weather.js';
 import { findWarnings, hoursKnown, outlook, wetSpells } from './warnings.js';
 import { lineChart, numberRow } from './charts.js';
 import { colour } from './field.js';
@@ -378,7 +378,7 @@ function modelsTab(parsed) {
   const i = nowIndex(parsed);
   const of = (v, m, k = HOUR_BEFORE.includes(v) ? i + 1 : i, scope = 'hourly') => parsed[scope]?.[v]?.[m]?.[k];
   const rows = modelsOf(parsed).map((m) => {
-    const code = of('weather_code', m);
+    const code = codeFrom(parsed.hourly.weather_code?.[m], i);
     return (
       `<tr><th>${MODEL_LABEL[m]}</th><td>${typeof code === 'number' ? skyWord(kindOf(code)) : '–'}</td>` +
       `<td>${cell(temp(of('temperature_2m', m)))}</td><td>${cell(wind(of('wind_speed_10m', m)))}</td><td>${cell(rainNumber(of('precipitation', m)))}</td></tr>`

@@ -19,9 +19,15 @@ describe('wet spells', () => {
     expect(spells[0].total).toBeCloseTo(1.5);
     expect(spells[0].peak).toBe(1);
   });
+  it('is one hour when the code and the amount describe the same hour', () => {
+    const p = parsed({ precipitation: (i) => (i === 15 ? 4 : 0) });
+    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i === 15 ? 61 : 0))]));
+    for (const start of [5, 14]) expect(wetSpells(p, start)).toEqual([{ from: 14, to: 15, total: 4, peak: 4, light: false }]);
+    expect(wetSpells(p, 15)).toEqual([]);
+  });
   it('lists drizzle that is too light to measure, up to the hour the outlook names', () => {
     const p = parsed();
-    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 4 ? 51 : 3))]));
+    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 5 ? 51 : 3))]));
     expect(wetSpells(p, 0)).toEqual([{ from: 0, to: 4, total: 0, peak: 0, light: true }]);
     expect(outlook(p, 0).wet.time).toBe('t4');
   });
@@ -58,12 +64,12 @@ describe('outlook', () => {
   });
   it('agrees with the sky at the top: drizzle now is never dry', () => {
     const p = parsed();
-    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 4 ? 51 : 3))]));
+    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i < 5 ? 51 : 3))]));
     expect(outlook(p, 0).wet).toMatchObject({ now: true, time: 't4', light: true });
   });
   it('calls it snow when the sky does, even before the amount can be measured', () => {
     const p = parsed();
-    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i >= 5 ? 71 : 3))]));
+    p.hourly.weather_code = Object.fromEntries(MODELS.map((m) => [m, times.map((_, i) => (i >= 6 ? 71 : 3))]));
     expect(outlook(p, 0).wet).toMatchObject({ now: false, time: 't5', snow: true });
   });
   it('finds the strongest gust and the lowest temperature of the next 24 hours', () => {

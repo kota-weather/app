@@ -15,8 +15,19 @@ export function kindOf(code) {
   return 'clear';
 }
 
+// What one model's sky does in the hour that starts at this index. A code for rain, snow or thunder tells
+// of the hour before its time, like the amounts, so it is read one step on. Cloud and fog are read at the time itself.
+export function codeFrom(codes, index) {
+  const [own, next] = [codes?.[index], codes?.[index + 1]];
+  if (typeof next !== 'number') return null;
+  return isWet(kindOf(next)) || typeof own !== 'number' || isWet(kindOf(own)) ? next : own;
+}
+
 export function codesAt(parsed, index, scope = 'hourly') {
-  return modelsOf(parsed).map((m) => parsed[scope]?.weather_code?.[m]?.[index]).filter((c) => typeof c === 'number');
+  return modelsOf(parsed)
+    .map((m) => parsed[scope]?.weather_code?.[m])
+    .map((codes) => (scope === 'hourly' ? codeFrom(codes, index) : codes?.[index]))
+    .filter((c) => typeof c === 'number');
 }
 
 const WET = ['drizzle', 'rain', 'snow', 'thunder'];
