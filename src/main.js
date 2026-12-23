@@ -167,7 +167,8 @@ function keepUp(back = false) {
   if (!parsed || loading) return;
   const step = nextStep({ parsed, open: isOpen(), back, loadedAt, retryAt, drawnHour });
   if (step === 'load') return loadFor(pick, { quiet: true });
-  if (step === 'draw') draw();
+  if (step === 'draw') return draw();
+  if (isOpen() && tab === 'now' && isCurrent(parsed)) askRuns();
 }
 document.addEventListener('visibilitychange', () => keepUp(true));
 window.addEventListener('pageshow', (e) => e.persisted && keepUp(true));
@@ -218,6 +219,7 @@ async function askRuns() {
   if (asked === runsAsked) return;
   runsAsked = asked;
   runs = null;
+  contentEl.querySelector('.runs')?.replaceChildren();
   const totals = await fetchRuns(pick.lat, pick.lon, { signal: request.signal }).catch(() => null);
   if (asked !== `${requestId}|${runsHour()}` || !totals) return;
   runs = totals;
