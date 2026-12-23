@@ -32,9 +32,9 @@ describe('findWarnings', () => {
     // A gust given for 06:00 blew between 05:00 and 06:00.
     expect(w).toEqual({ id: 'gusts', level: 3, periods: [{ from: times[5], to: times[9] }], peak: 95 });
   });
-  it('keeps gusts far apart as separate periods', () => {
-    const [w] = findWarnings(parsed({ wind_gusts_10m: (_, i) => (i === 3 || i === 5 || i === 40 ? 70 : null) }), 0);
-    expect(w.periods).toEqual([{ from: times[2], to: times[5] }, { from: times[39], to: times[40] }]);
+  it('leaves calm hours out of a gust warning', () => {
+    const [w] = findWarnings(parsed({ wind_gusts_10m: (_, i) => (i === 3 || i === 4 || i === 6 || i === 40 ? 70 : null) }), 0);
+    expect(w.periods).toEqual([{ from: times[2], to: times[4] }, { from: times[5], to: times[6] }, { from: times[39], to: times[40] }]);
   });
   it('does not call snow heavy rain', () => {
     expect(ids(parsed({ precipitation: () => 2, snowfall: () => 1.4 }))).toEqual(['snow:3']);

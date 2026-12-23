@@ -12,13 +12,14 @@ export function findWarnings(parsed, start) {
   const passed = hours.map((i) => i + 1).filter((i) => i < parsed.times.length);
   const med = (v, i) => consensusAt(parsed, v, i).value;
   const found = [];
-  // Hours joined into periods. Like in the rain spells, a pause of up to two hours does not split one.
+  // Hours joined into periods. Like in the rain spells, a pause of up to two hours does not split one,
+  // except for gusts: calm hours are not part of a gust warning.
   // `before` and `after` widen the period to the whole hour that a value describes.
-  const add = (id, level, hit, peak, { before = 0, after = 0 } = {}) => {
+  const add = (id, level, hit, peak, { before = 0, after = 0, pause = 2 } = {}) => {
     const periods = [];
     for (const i of hit) {
       const last = periods.at(-1);
-      if (last && i - last[1] <= 3) last[1] = i;
+      if (last && i - last[1] <= pause + 1) last[1] = i;
       else periods.push([i, i]);
     }
     found.push({ id, level, peak, periods: periods.map(([a, b]) => ({ from: parsed.times[a - before], to: parsed.times[b + after] })) });
@@ -29,7 +30,7 @@ export function findWarnings(parsed, start) {
     const series = over.map((i) => [i, value(i)]).filter(([, v]) => v !== null && v * sign >= warn * sign);
     if (!series.length) return;
     const peak = sign * Math.max(...series.map(([, v]) => v * sign));
-    add(id, peak * sign >= severe * sign ? 3 : 2, series.map(([i]) => i), peak, over === passed ? { before: 1 } : {});
+    add(id, peak * sign >= severe * sign ? 3 : 2, series.map(([i]) => i), peak, over === passed ? { before: 1, pause: 0 } : {});
   };
 
   // Thunder and ice depend on what share of the models forecast them: 2 in 5 is possible, 3 in 5 likely.
