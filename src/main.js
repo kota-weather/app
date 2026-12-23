@@ -3,11 +3,12 @@ import '@fontsource/commissioner/500.css';
 import './style.css';
 import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
-import { fetchForecast, isCurrent, placeTime } from './forecast.js';
+import { fetchForecast, isCurrent, nowIndex } from './forecast.js';
 import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns } from './runs.js';
+import { STALE_MS, nextStep } from './upkeep.js';
 import { createOverlay } from './overlay.js';
 import { createFieldStore } from './fieldStore.js';
 import { createLabels } from './labels.js';
@@ -55,8 +56,8 @@ let failed = null;
 let requestId = 0;
 let loading = false;
 let loadedAt = 0;
-let drawnHour = '';
-const STALE_MS = 30 * 60 * 1000;
+let triedAt = 0;
+let drawnHour = -1;
 let hintTimer = 0;
 let stopSky = () => {};
 
@@ -120,7 +121,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
   } else drawHead();
   contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(failed()) : renderLoading();
-  drawnHour = parsed ? hourNow() : '';
+  drawnHour = parsed ? nowIndex(parsed) : -1;
   const current = parsed && isCurrent(parsed);
   $('sheet').dataset.sky = current ? mood(parsed) : '';
   if (!current) return;
@@ -152,18 +153,16 @@ function drawRuns(fresh) {
   box.innerHTML = renderRuns(runs);
 }
 
-// The date and hour at the place of the forecast.
-const hourNow = () => placeTime(parsed, Date.now()).slice(0, 13);
-
 // Keeps an open forecast true to the clock: a new hour moves it on, and a new day, or coming back
 // after a while, brings a new forecast. The old one stays on screen until the new one is there.
 function keepUp(back = false) {
   if (document.hidden) return;
   if (back) overlay.renew();
   if (!parsed || loading) return;
-  const newDay = hourNow().slice(0, 10) !== placeTime(parsed, loadedAt).slice(0, 10);
-  if (newDay || (back && Date.now() - loadedAt > STALE_MS)) return loadFor(pick, { quiet: true });
-  if (hourNow() !== drawnHour && !showSaved) draw();
+  const open = sheet.getState() !== 'hidden' && !showSaved;
+  const step = nextStep({ parsed, open, back, loadedAt, triedAt, drawnHour });
+  if (step === 'load') return loadFor(pick, { quiet: true });
+  if (step === 'draw') draw();
 }
 document.addEventListener('visibilitychange', () => keepUp(true));
 window.addEventListener('pageshow', (e) => e.persisted && keepUp(true));
@@ -220,11 +219,11 @@ async function loadRuns(next, id) {
 async function refresh(spot) {
   const id = ++requestId;
   loading = true;
+  triedAt = Date.now();
   const answer = await fetchForecast(spot.lat, spot.lon, spot.elevation, { signal: newRequest() }).catch(() => null);
   if (id !== requestId) return;
   loading = false;
-  loadedAt = Date.now();
-  if (answer) [parsed, runs] = [answer, null];
+  if (answer) [parsed, runs, loadedAt] = [answer, null, Date.now()];
   if (!showSaved) draw();
   if (answer) loadRuns(spot, id);
 }
@@ -308,7 +307,10 @@ $('bar').addEventListener('click', (e) => {
   if (pick && sheet.getState() === 'hidden') reopen();
   else if (!pick) sheet.setState('hidden');
   else if (!sheet.beside()) sheet.setState('peek');
-  if (leftSaved) draw();
+  if (leftSaved) {
+    draw();
+    keepUp(true);
+  }
   drawBar();
   hint.hidden = true;
 });
