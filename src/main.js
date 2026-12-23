@@ -7,7 +7,7 @@ import { fetchForecast, isCurrent, nowIndex } from './forecast.js';
 import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
-import { fetchRuns } from './runs.js';
+import { fetchRuns, runsHour } from './runs.js';
 import { STALE_MS, nextStep } from './upkeep.js';
 import { createOverlay } from './overlay.js';
 import { createFieldStore } from './fieldStore.js';
@@ -52,6 +52,8 @@ const memory = createMemory(storage);
 let pick = memory.state.spot;
 let parsed = null;
 let runs = null;
+// The request and hour the chance of rain was last asked for.
+let runsAsked = '';
 let failed = null;
 let requestId = 0;
 let loading = false;
@@ -130,6 +132,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
     stopSky = startSky(canvas, skyWeather(parsed));
     const number = contentEl.querySelector('.hero .temp');
     if (fresh && number.dataset.value) roll(number, Number(number.dataset.value) - 8, Number(number.dataset.value), (v) => `${v}°`);
+    askRuns();
     drawRuns(false);
   }
   if (direction) slideIn(contentEl, direction);
@@ -204,13 +207,17 @@ async function loadFor(next, { quiet = false } = {}) {
     draw();
     return;
   }
-  loadRuns(next, id);
 }
 
+// The chance of rain covers 24 hours from the hour it was asked in, so each hour needs its own answer.
 // Extra: the forecast is complete without it, so a failure here stays silent.
-async function loadRuns(next, id) {
-  const totals = await fetchRuns(next.lat, next.lon, { signal: request.signal }).catch(() => null);
-  if (id !== requestId || !totals) return;
+async function askRuns() {
+  const asked = `${requestId}|${runsHour()}`;
+  if (asked === runsAsked) return;
+  runsAsked = asked;
+  runs = null;
+  const totals = await fetchRuns(pick.lat, pick.lon, { signal: request.signal }).catch(() => null);
+  if (asked !== `${requestId}|${runsHour()}` || !totals) return;
   runs = totals;
   drawRuns(true);
 }
@@ -223,9 +230,8 @@ async function refresh(spot) {
   const answer = await fetchForecast(spot.lat, spot.lon, spot.elevation, { signal: newRequest() }).catch(() => null);
   if (id !== requestId) return;
   loading = false;
-  if (answer) [parsed, runs, loadedAt] = [answer, null, Date.now()];
+  if (answer) [parsed, loadedAt] = [answer, Date.now()];
   if (!showSaved) draw();
-  if (answer) loadRuns(spot, id);
 }
 
 headEl.addEventListener('click', (e) => {

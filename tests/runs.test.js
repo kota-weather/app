@@ -1,10 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { runTotals, runsUrl } from '../src/runs.js';
+import { runTotals, runsHour, runsUrl } from '../src/runs.js';
 
 // 25 values: the hour that has just passed, then the 24 ahead.
 const day = (v, past = 0) => [past, ...Array(24).fill(v)];
 
 describe('runTotals', () => {
+  it('counts from the hour it is asked in', () => {
+    const hour = Date.UTC(2026, 11, 23, 14);
+    expect(runsHour(hour + 3599999)).toBe(runsHour(hour));
+    expect(runsHour(hour + 3600000)).toBe(runsHour(hour) + 1);
+  });
   it('adds up the rain of every run, driest first', () => {
     const totals = runTotals({ hourly: { time: day('x'), precipitation_a: day(0.5), precipitation_member01_a: day(0) } });
     expect(totals).toEqual([0, 12]);

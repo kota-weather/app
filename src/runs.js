@@ -29,4 +29,7 @@ export function runTotals(json) {
     .sort((a, b) => a - b);
 }
 
+// The hour the next 24 are counted from.
+export const runsHour = (now = Date.now()) => Math.floor(now / 3600000);
+
 export const fetchRuns = async (lat, lon, options) => runTotals(await ask(runsUrl(lat, lon), options));
