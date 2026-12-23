@@ -40,6 +40,11 @@ describe('findWarnings', () => {
     expect(ids(parsed({ precipitation: () => 2, snowfall: () => 1.4 }))).toEqual(['snow:3']);
     expect(ids(parsed({ precipitation: () => 4, snowfall: () => 1.4 }))).toEqual(['rain:2', 'snow:3'].reverse());
   });
+  it('needs to know that it is rain when no snow amount is given', () => {
+    const none = (code) => parsed({ precipitation: () => 2, snowfall: () => NaN, weather_code: () => code });
+    expect(ids(none(73))).toEqual([]);
+    expect(ids(none(61))).toEqual(['rain:2']);
+  });
   it('leaves the rain of the hour that has passed out of the total', () => {
     expect(ids(parsed({ precipitation: (_, i) => (i === 10 ? 40 : 0) })).length).toBe(1);
     expect(findWarnings(parsed({ precipitation: (_, i) => (i === 10 ? 40 : 0) }), 10)).toEqual([]);

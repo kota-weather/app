@@ -1,6 +1,6 @@
 // Warnings worked out from the model numbers. They are not official weather warnings.
 import { consensusAt, hourFrom, median } from './forecast.js';
-import { codesAt, isWet, skyAt } from './weather.js';
+import { codesAt, isWet, kindOf, skyAt } from './weather.js';
 
 const AHEAD = 48;
 
@@ -49,12 +49,12 @@ export function findWarnings(parsed, start) {
   };
 
   // Precipitation counts melted snow as well. 7 cm of fresh snow is 10 mm of water, the service's own rule.
-  const liquid = (i) => {
-    const flakes = med('snowfall', i) ?? 0;
-    const all = consensusAt(parsed, 'precipitation', i).values.map(({ model, value }) =>
-      Math.max(0, value - ((parsed.hourly.snowfall?.[model]?.[i] ?? flakes) * 10) / 7));
-    return median(all);
-  };
+  // A model that gives no snow amount counts only when it is dry or its sky says rain.
+  const liquid = (i) => median(consensusAt(parsed, 'precipitation', i).values.map(({ model, value }) => {
+    const flakes = parsed.hourly.snowfall?.[model]?.[i];
+    if (Number.isFinite(flakes)) return Math.max(0, value - (flakes * 10) / 7);
+    return value === 0 || ['drizzle', 'rain'].includes(kindOf(parsed.hourly.weather_code?.[model]?.[i])) ? value : null;
+  }));
 
   // Totals over the worst 24 hours in the window, said as one period because the total belongs to all of it.
   const total = (id, value, warn, severe) => {
