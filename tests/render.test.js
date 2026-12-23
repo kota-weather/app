@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { hourReadout, renderRuns, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
+import { hourReadout, renderHead, renderRuns, renderSettings, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
 import { parseForecast, MODELS } from '../src/forecast.js';
 
 beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-22T11:30:00Z') }));
@@ -77,6 +77,11 @@ describe('rain in one hour', () => {
     expect(renderView('hours', p, {})).toContain('Today 14:00 to 15:00');
     vi.setSystemTime(new Date('2026-12-22T13:30:00Z'));
     expect(renderView('models', p, {})).toContain('>3.0<');
+    // The models have no tab; the agreement line and the settings lead to them.
+    expect(renderHead({ lat: 41, lon: 21 }, false, 'models')).toContain('class="seg none"');
+    expect(renderHead({ lat: 41, lon: 21 }, false, 'now').match(/data-tab/g)).toHaveLength(3);
+    expect(renderView('now', p, {})).toMatch(/<button type="button" class="agree /);
+    expect(renderSettings()).toContain('data-open="models"');
   });
 });
 

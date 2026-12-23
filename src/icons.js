@@ -28,6 +28,7 @@ const GLYPHS = {
   close: 'M6 6l12 12M18 6L6 18',
   trash: 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12',
   wind: 'M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 14h15a2.5 2.5 0 1 1-2.5 2.5',
+  next: 'M9 5l7 7-7 7',
   down: 'M12 5v14M6.5 13.5L12 19l5.5-5.5',
 };
 export const glyph = (name, size = 18) => `<svg class="ui" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${GLYPHS[name]}"/></svg>`;

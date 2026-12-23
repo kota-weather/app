@@ -19,10 +19,10 @@ const direction = (degrees) => t('directions').split(',')[compass(degrees)];
 const closeButton = () => `<button class="close" type="button" aria-label="${t('close')}">${glyph('close')}</button>`;
 export const saveLabel = (saved, kept = true) => `${glyph('star')}${t(saved ? (kept ? 'saved' : 'savedNow') : 'save')}`;
 
-export const SPOT_TABS = ['now', 'hours', 'week', 'models'];
-const TAB_TEXT = { now: 'tabNow', hours: 'tabHours', week: 'tabWeek', models: 'tabModels' };
+export const SPOT_TABS = ['now', 'hours', 'week'];
+const TAB_TEXT = { now: 'tabNow', hours: 'tabHours', week: 'tabWeek' };
 
-// The fixed top of the panel: which spot this is, and its four views.
+// The fixed top of the panel: which spot this is, and its three tabs. The models are a view without a tab.
 export function spotTitle({ name, mine, near }) {
   if (mine) return t('locate');
   return (name && inScript(name, prefs.lang)) ?? (near ? (near.at ? near.name : t('nearPlace', { place: near.name })) : t('spot'));
@@ -37,7 +37,7 @@ export function renderHead({ lat, lon, elevation, ...spot }, saved, tab, kept) {
     (saved === null ? '' : `<button class="save" type="button" aria-pressed="${saved}">${saveLabel(saved, kept)}</button>`) +
     closeButton() +
     `</header>` +
-    `<nav class="seg" style="--at:${SPOT_TABS.indexOf(tab)}">` +
+    `<nav class="seg${SPOT_TABS.includes(tab) ? '' : ' none'}" style="--at:${Math.max(0, SPOT_TABS.indexOf(tab))}">` +
     SPOT_TABS.map((id) => `<button type="button" data-tab="${id}" aria-current="${id === tab}">${t(TAB_TEXT[id])}</button>`).join('') +
     `</nav>`
   );
@@ -51,10 +51,10 @@ export function renderError(message) {
   return `<p class="status">${escapeHtml(message)}</p><button class="retry" type="button">${t('retry')}</button>`;
 }
 
-// A dot in the agreement colour and the count. Deliberately quiet.
+// A dot in the agreement colour and the count. Deliberately quiet. It opens the comparison of models.
 function agreeLine(a) {
   if (a.level === 'unknown') return `<p class="agree">${agreementText(a)}</p>`;
-  return `<p class="agree ${a.level}"><span class="dot" aria-hidden="true"></span>${agreementText(a)}</p>`;
+  return `<button type="button" class="agree ${a.level}"><span class="dot" aria-hidden="true"></span>${agreementText(a)}${glyph('next', 14)}</button>`;
 }
 
 const range = (values) => (values.length > 1 ? `${temp(Math.min(...values))} ${t('to')} ${temp(Math.max(...values))}` : '');
@@ -440,6 +440,7 @@ export function renderSettings() {
         .join('') +
       `</div>`)
     .join('') +
+    `<button type="button" class="compare" data-open="models">${t('compareModels')}${glyph('next', 16)}</button>` +
     `<details class="privacy"><summary>${t('privacy')}</summary><p>${t('privacySent')}</p><p>${t('privacyKept')}</p><p>${t('privacyNone')}</p>` +
     `<p><a href="./licences.txt" target="_blank" rel="noopener">${t('licences')}</a></p></details>`;
 }

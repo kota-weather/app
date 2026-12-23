@@ -45,7 +45,8 @@ try {
   // The defaults are fine.
 }
 
-// What the panel shows: one of the spot's four views, or the saved list.
+// What the panel shows: one of the spot's tabs, its models, or the saved list.
+const VIEWS = [...SPOT_TABS, 'models'];
 let tab = 'now';
 let showSaved = false;
 const memory = createMemory(storage);
@@ -122,7 +123,8 @@ function draw({ fresh = false, direction = 0 } = {}) {
   // Kept when only the tab changes, so the marker under the tabs can slide.
   const seg = headEl.querySelector('.seg');
   if (direction && seg) {
-    seg.style.setProperty('--at', SPOT_TABS.indexOf(tab));
+    seg.classList.toggle('none', !SPOT_TABS.includes(tab));
+    seg.style.setProperty('--at', Math.max(0, SPOT_TABS.indexOf(tab)));
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
   } else drawHead();
   contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(failed()) : renderLoading();
@@ -186,6 +188,8 @@ async function loadFor(next, { quiet = false } = {}) {
   if (quiet) return refresh(next);
   const id = ++requestId;
   loading = true;
+  // Another spot starts with its weather, not with the comparison of models.
+  if (next !== pick && tab === 'models') tab = 'now';
   pick = next;
   parsed = runs = failed = null;
   showSaved = false;
@@ -256,7 +260,7 @@ headEl.addEventListener('click', (e) => {
 
 function goToTab(next) {
   if (!next) return;
-  const direction = Math.sign(SPOT_TABS.indexOf(next) - SPOT_TABS.indexOf(tab));
+  const direction = Math.sign(VIEWS.indexOf(next) - VIEWS.indexOf(tab));
   if (direction) {
     tab = next;
     contentEl.scrollTop = 0;
@@ -274,12 +278,13 @@ contentEl.addEventListener('touchstart', (e) => {
 contentEl.addEventListener('touchend', (e) => {
   if (!swipe) return;
   const [dx, dy] = [e.changedTouches[0].clientX - swipe.x, e.changedTouches[0].clientY - swipe.y];
-  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) goToTab(SPOT_TABS[SPOT_TABS.indexOf(tab) - Math.sign(dx)]);
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) goToTab(tab === 'models' ? 'now' : SPOT_TABS[SPOT_TABS.indexOf(tab) - Math.sign(dx)]);
 }, { passive: true });
 
 contentEl.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button?.classList.contains('retry')) return loadFor(pick);
+  if (button?.classList.contains('agree')) return goToTab('models');
   if (button?.classList.contains('day')) {
     const open = button.getAttribute('aria-expanded') !== 'true';
     button.setAttribute('aria-expanded', String(open));
@@ -314,6 +319,11 @@ $('bar').addEventListener('click', (e) => {
     keepSpot();
     return draw();
   }
+  showSpot();
+});
+
+// Back to the chosen spot, from the saved list or a closed panel.
+function showSpot() {
   const leftSaved = showSaved;
   showSaved = false;
   // The spot of an earlier visit has no forecast yet, also when the saved list has opened the panel.
@@ -331,7 +341,14 @@ $('bar').addEventListener('click', (e) => {
   }
   drawBar();
   hint.hidden = true;
-});
+}
+
+function openModels() {
+  closePops();
+  if (!pick) return showHint(t('modelsNeedSpot'), 4000);
+  if (!isOpen()) showSpot();
+  goToTab('models');
+}
 
 // The map choices, remembered on this device.
 const view = { satellite: false, onlyCountry: true };
@@ -539,7 +556,8 @@ function applyPrefs() {
 }
 
 $('settings').addEventListener('click', (e) => {
-  const { pref, value } = e.target.closest('button')?.dataset ?? {};
+  const { pref, value, open } = e.target.closest('button')?.dataset ?? {};
+  if (open) return openModels();
   if (!pref) return;
   const from = $('settings').querySelector(`[data-pref="${pref}"][aria-pressed="true"]`).getBoundingClientRect();
   setPrefs({ [pref]: value });

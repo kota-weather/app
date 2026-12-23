@@ -118,6 +118,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .when b { flex: none; max-width: 100%; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .when span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #field .key a { flex: none; color: inherit; font-size: 11px; }
+#settings .compare { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; background: rgba(31, 42, 51, .07); border-radius: 12px; }
 .privacy { grid-column: 1 / -1; font-size: 13px; line-height: 1.45; }
 .privacy summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; }
 .privacy p { margin: 0 0 8px; color: var(--muted); }
@@ -149,8 +150,9 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .coords { display: block; font-size: 14px; font-variant-numeric: tabular-nums; }
 .save { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; font-size: 14px; cursor: pointer; }
 .close { flex: none; width: 40px; height: 40px; padding: 0; border: 0; cursor: pointer; }
-.seg { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 12px; }
-.seg::before { content: ''; position: absolute; background: #fff; transform: translateX(calc(var(--at) * 100%)); transition: transform 320ms var(--out); }
+.seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 12px; }
+.seg::before { content: ''; position: absolute; background: #fff; transform: translateX(calc(var(--at) * 100%)); transition: transform 320ms var(--out), opacity 160ms; }
+.seg.none::before { opacity: 0; }
 .seg button { position: relative; min-height: 38px; padding: 0 2px; border: 0; background: none; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .status { margin: 16px 0 12px; color: var(--muted); }
 .retry { min-height: 44px; padding: 0 18px; background: var(--ink); color: var(--paper); border: 0; border-radius: 8px; cursor: pointer; }
@@ -341,11 +343,13 @@ b, strong, th, .facts-list dd, .dn, .day .hi, .chart .dayname, .ramp, .windline 
 /* Corners: 8 inside, 12 controls, 16 cards, 20 panel. */
 .seg, .pop > div { padding: 4px; }
 .seg { margin-top: 12px; }
-.seg::before { top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 8px; box-shadow: 0 0 0 1px rgba(31, 42, 51, .06), 0 1px 2px rgba(31, 42, 51, .12); }
+.seg::before { top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 8px; box-shadow: 0 0 0 1px rgba(31, 42, 51, .06), 0 1px 2px rgba(31, 42, 51, .12); }
 
 /* Spacing on one rhythm */
 .hero { margin-top: 4px; padding: 16px; }
 .agree { margin-top: 12px; }
+button.agree { min-height: 44px; margin-top: 2px; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; }
+.more button.agree { margin: 0 0 6px; }
 #content h2 { margin: 32px 0 8px; }
 .coming li { min-height: 44px; }
 .facts-list div { padding: 8px 0; }
