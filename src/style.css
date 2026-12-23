@@ -34,16 +34,6 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 /* The border draws itself while the map loads. */
 #opening { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; transition: opacity 350ms ease; }
 #opening.done { opacity: 0; }
-#opening path { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-dasharray: 1; animation: trace 1000ms cubic-bezier(.6, 0, .3, 1) both; }
-/* Valley lines first, peaks last, in the colours of the height they mark. */
-#opening g path { stroke-width: 1.1; animation-delay: calc(420ms + var(--at) * 230ms); animation-duration: 950ms; }
-#opening .h0 { stroke: #8fb38a; }
-#opening .h1 { stroke: #b3b07c; }
-#opening .h2 { stroke: #bb9a6c; }
-#opening .h3 { stroke: #a07e68; }
-#opening .h4 { stroke: #77706e; }
-#opening.world path { stroke: var(--contour); stroke-width: 1; animation-delay: calc(var(--at) * 25ms); animation-duration: 750ms; }
-@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* Search and map tools */
 #search { position: fixed; top: var(--top); left: var(--left); right: calc(var(--right) + 56px); z-index: 3; }

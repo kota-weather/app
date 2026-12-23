@@ -4,6 +4,8 @@
 import { border } from './country.js';
 import contours from './contours.json';
 import { calm } from './motion.js';
+import { PALETTE } from './mapStyle.js';
+import { trace } from './trace.js';
 
 const DRAW_MS = { country: 2000, world: 1000 };
 const RISE_MS = 1300;
@@ -13,19 +15,20 @@ const PATIENCE_MS = 2400;
 const READY_MS = 4500;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-const line = (points, at = 0) => `<path pathLength="1" style="--at:${at}" d="M${points.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}"/>`;
+const xy = ({ x, y }) => [x, y];
+// Valley lines first, peaks last, in the colours of the height they mark.
+const LEVELS = ['#8fb38a', '#b3b07c', '#bb9a6c', '#a07e68', '#77706e'];
 
 // Each line is [elevation, lon, lat, lon, lat, ...] flattened, taken from the same elevation tiles as the map.
 function land(map) {
-  const outline = border.geometry.coordinates[0].map((p) => map.project(p));
   const heights = [...new Set(contours.map(([height]) => height))];
   const drawn = contours.map(([height, flat]) => {
     const points = [];
-    for (let i = 0; i < flat.length; i += 2) points.push(map.project([flat[i], flat[i + 1]]));
+    for (let i = 0; i < flat.length; i += 2) points.push(xy(map.project([flat[i], flat[i + 1]])));
     const level = heights.indexOf(height);
-    return line(points, level).replace('<path', `<path class="h${level}"`);
+    return { points, colour: LEVELS[level], width: 1.1, delay: 420 + level * 230, duration: 950 };
   });
-  return `<g>${drawn.join('')}</g>${line(outline).replace('<path', '<path class="edge"')}`;
+  return [...drawn, { points: border.geometry.coordinates[0].map((p) => xy(map.project(p))), colour: PALETTE.ink, width: 1.6, delay: 0, duration: 1000 }];
 }
 
 // The finest step that still leaves only a few lines across the screen.
@@ -38,24 +41,33 @@ function graticule(map, { clientWidth: w, clientHeight: h }) {
   const [a, b] = [map.unproject([0, 0]), map.unproject([w, h])];
   const step = gridStep(b.lng - a.lng);
   const lines = [];
+  const add = (...points) => lines.push({ points, colour: PALETTE.contour, width: 1, delay: lines.length * 25, duration: 750 });
   for (let lon = Math.ceil(a.lng / step) * step; lon <= b.lng; lon += step) {
     const { x } = map.project([lon, 0]);
-    lines.push(line([{ x, y: 0 }, { x, y: h }], lines.length));
+    add([x, 0], [x, h]);
   }
   for (let lat = Math.ceil(Math.max(-80, b.lat) / step) * step; lat <= Math.min(80, a.lat); lat += step) {
     const { y } = map.project([a.lng, lat]);
-    lines.push(line([{ x: 0, y }, { x: w, y }], lines.length));
+    add([0, y], [w, y]);
   }
-  return lines.join('');
+  return lines;
+}
+
+function draw(canvas, scene) {
+  if (!canvas.transferControlToOffscreen || !globalThis.Worker) return trace(canvas, scene);
+  const worker = new Worker(new URL('./trace.worker.js', import.meta.url), { type: 'module' });
+  const away = canvas.transferControlToOffscreen();
+  worker.postMessage({ canvas: away, ...scene }, [away]);
+  return worker;
 }
 
 export async function playOpening({ map, container, country, rise }) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.id = 'opening';
-  svg.setAttribute('aria-hidden', 'true');
-  svg.classList.toggle('world', !country);
-  svg.innerHTML = country ? land(map) : graticule(map, container);
-  document.body.append(svg);
+  const canvas = document.createElement('canvas');
+  canvas.id = 'opening';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.append(canvas);
+  const { clientWidth: width, clientHeight: height } = container;
+  const worker = draw(canvas, { width, height, ratio: window.devicePixelRatio, still: calm(), lines: country ? land(map) : graticule(map, container) });
   container.classList.add('waiting');
 
   const ready = () => document.body.classList.remove('opening');
@@ -76,8 +88,11 @@ export async function playOpening({ map, container, country, rise }) {
   await Promise.all([Promise.race([touched, wait(calm() ? 0 : DRAW_MS[country ? 'country' : 'world'])]), Promise.race([ground, touched, wait(PATIENCE_MS)])]);
   container.classList.remove('waiting');
   await wait(calm() ? 0 : 450);
-  svg.classList.add('done');
-  setTimeout(() => svg.remove(), 400);
+  canvas.classList.add('done');
+  setTimeout(() => {
+    canvas.remove();
+    worker?.terminate();
+  }, 400);
   if (!map.getSource('dem-terrain')) await new Promise((done) => map.once('style.load', done));
   const move = calm() ? 0 : RISE_MS;
   rise(move);
