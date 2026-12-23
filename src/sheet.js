@@ -97,6 +97,8 @@ export function createSheet(sheetEl, grabEl, headEl) {
   });
 
   window.addEventListener('resize', () => setState(state, false));
+  // A longer name or a second line under it, while only they and the tabs show.
+  new ResizeObserver(() => state === 'low' && !dragging && setState('low', false)).observe(headEl);
   setState('hidden', false);
 
   return {
