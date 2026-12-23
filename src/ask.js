@@ -5,7 +5,8 @@ const HOUR = 60 * MINUTE;
 
 // How long the service wants to be left alone. It names the limit that was reached in its answer.
 export function pauseAfter(reason, retryAfter, now = Date.now()) {
-  const seconds = Number(retryAfter);
+  // Either a number of seconds or a date.
+  const seconds = Number(retryAfter) || Math.ceil((Date.parse(retryAfter) - now) / 1000);
   if (retryAfter && seconds > 0) return { ms: seconds * 1000, limit: seconds <= 120 ? 'minute' : seconds <= 7200 ? 'hour' : 'day' };
   const untilNext = (span) => span - (now % span) + 5000;
   if (/daily|tomorrow/i.test(reason)) return { ms: untilNext(24 * HOUR), limit: 'day' };

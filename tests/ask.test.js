@@ -35,6 +35,8 @@ describe('the pause after a refusal', () => {
   const now = Date.UTC(2026, 11, 22, 22, 30);
   it('follows the service, and the limit it names', () => {
     expect(pauseAfter('', '30', now)).toEqual({ ms: 30000, limit: 'minute' });
+    expect(pauseAfter('', new Date(now + 2 * 3600000).toUTCString(), now)).toEqual({ ms: 7200000, limit: 'hour' });
+    expect(pauseAfter('', 'soon', now)).toEqual({ ms: 61000, limit: 'minute' });
     expect(pauseAfter('Minutely API request limit exceeded.', null, now)).toEqual({ ms: 61000, limit: 'minute' });
     expect(pauseAfter('Hourly API request limit exceeded.', null, now)).toEqual({ ms: 30 * 60000 + 5000, limit: 'hour' });
     expect(pauseAfter('Daily API request limit exceeded.', null, now)).toEqual({ ms: 90 * 60000 + 5000, limit: 'day' });

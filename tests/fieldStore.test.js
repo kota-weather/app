@@ -49,6 +49,14 @@ describe('grid store', () => {
     expect(fetch.calls).toHaveLength(3);
     vi.useRealTimers();
   });
+  it('keeps the longer pause when two requests are refused', async () => {
+    const waiting = [];
+    const store = createFieldStore(memory(), () => new Promise((done) => waiting.push(done)));
+    const refusals = ['rain', 'temp'].map((m) => store.load(m, home).catch((err) => err.pause.limit));
+    waiting.forEach((done, i) => done({ ok: false, status: 429, json: async () => ({ reason: ['Daily limit', 'Minutely limit'][i] }) }));
+    expect(await Promise.all(refusals)).toEqual(['day', 'day']);
+    await expect(store.load('wind', home)).rejects.toMatchObject({ pause: { limit: 'day' } });
+  });
   it('ignores broken stored data', () => {
     expect(createFieldStore(memory({ 'grid-3-rain': '{"values":[1]}' })).get('rain', home)).toBeNull();
   });

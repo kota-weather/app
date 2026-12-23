@@ -53,7 +53,9 @@ export function createFieldStore(storage, fetchImpl) {
       const answers = await ask(fieldUrl(box, measure), { fetchImpl }).catch((err) => {
         if (err.message !== 'busy') throw err;
         const { ms, limit } = err.pause;
-        resting = { until: Date.now() + (limit === 'minute' ? Math.min(ms * 2 ** refusals++, 60 * 60 * 1000) : ms), limit };
+        const until = Date.now() + (limit === 'minute' ? Math.min(ms * 2 ** refusals++, 60 * 60 * 1000) : ms);
+        // Two requests can be refused for different reasons. The longer pause counts.
+        if (until > resting.until) resting = { until, limit };
         throw refused();
       });
       refusals = 0;
