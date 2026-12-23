@@ -262,7 +262,7 @@ function goToTab(next) {
     contentEl.scrollTop = 0;
     draw({ direction });
   }
-  if (sheet.getState() === 'peek') sheet.setState('half');
+  if (['low', 'peek'].includes(sheet.getState())) sheet.setState('half');
   drawBar();
 }
 
@@ -321,7 +321,7 @@ $('bar').addEventListener('click', (e) => {
   if (pick && (sheet.getState() === 'hidden' || unread)) reopen();
   else {
     if (!pick) sheet.setState('hidden');
-    else if (!sheet.beside()) sheet.setState('peek');
+    else if (!sheet.beside() && (leftSaved || sheet.getState() !== 'low')) sheet.setState('peek');
     if (leftSaved && pick) {
       keepSpot();
       draw();

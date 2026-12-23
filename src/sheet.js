@@ -1,4 +1,4 @@
-// Non-modal bottom sheet with four resting heights: hidden, peek, half, full.
+// Non-modal bottom sheet with five resting heights: hidden, low (only the name and the tabs), peek, half, full.
 const PEEK_PX = 264;
 // The bar below the sheet.
 const NAV_PX = 58;
@@ -6,20 +6,20 @@ const NAV_PX = 58;
 const SIDE = '(min-width: 720px), (orientation: landscape) and (max-height: 500px)';
 
 // Heights for any screen, always in rising order.
-export function restingHeights(screen, side) {
+// `head` is the height of the handle, the name and the tabs together.
+export function restingHeights(screen, side, head) {
   const free = screen - NAV_PX;
   const full = Math.round(side ? free - 8 : Math.min(free - 8, screen * 0.88 - NAV_PX));
   const peek = Math.round(Math.min(PEEK_PX, free * 0.48));
   const half = Math.round(Math.min(full, Math.max(peek + 40, screen * 0.58 - NAV_PX)));
-  return { hidden: 0, peek, half, full };
+  return { hidden: 0, low: Math.min(head, peek), peek, half, full };
 }
 
 export function createSheet(sheetEl, grabEl, headEl) {
   const side = window.matchMedia(SIDE);
   let state = 'hidden';
-  let heights = restingHeights(window.innerHeight, side.matches);
-
-  const measure = () => restingHeights(window.innerHeight, side.matches);
+  const measure = () => restingHeights(window.innerHeight, side.matches, grabEl.offsetHeight + headEl.offsetHeight);
+  let heights = measure();
 
   function apply(h, animate = true) {
     sheetEl.style.transition = animate ? 'transform 420ms cubic-bezier(.22,1,.36,1)' : 'none';
@@ -38,7 +38,7 @@ export function createSheet(sheetEl, grabEl, headEl) {
   }
 
   function nearest(h, velocity) {
-    const order = ['peek', 'half', 'full'];
+    const order = ['low', 'peek', 'half', 'full'];
     const projected = h + velocity * 120;
     return order.reduce((best, s) => (Math.abs(heights[s] - projected) < Math.abs(heights[best] - projected) ? s : best));
   }
@@ -57,13 +57,14 @@ export function createSheet(sheetEl, grabEl, headEl) {
     dragging = true;
     startY = lastY = e.clientY;
     lastT = e.timeStamp;
+    heights = measure();
     startH = heights[state];
     velocity = 0;
     moving.setPointerCapture(e.pointerId);
   };
   const move = (e) => {
     if (!dragging) return;
-    const h = Math.min(heights.full, Math.max(heights.peek, startH + (startY - e.clientY)));
+    const h = Math.min(heights.full, Math.max(heights.low, startH + (startY - e.clientY)));
     const dt = Math.max(1, e.timeStamp - lastT);
     velocity = (lastY - e.clientY) / dt; // px per ms, positive = upward
     lastY = e.clientY;
@@ -73,7 +74,7 @@ export function createSheet(sheetEl, grabEl, headEl) {
   const end = (e) => {
     if (!dragging) return;
     dragging = false;
-    const h = Math.min(heights.full, Math.max(heights.peek, startH + (startY - e.clientY)));
+    const h = Math.min(heights.full, Math.max(heights.low, startH + (startY - e.clientY)));
     const moved = Math.abs(startY - e.clientY) > 6;
     if (!moved) {
       next();
@@ -82,7 +83,7 @@ export function createSheet(sheetEl, grabEl, headEl) {
     setState(nearest(h, velocity));
   };
   // A tap on the handle or the title steps to the next height.
-  const next = () => setState(state === 'peek' ? 'half' : state === 'half' ? 'full' : 'peek');
+  const next = () => setState({ low: 'peek', peek: 'half', half: 'full' }[state] ?? 'peek');
   for (const el of [grabEl, headEl]) {
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
