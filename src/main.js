@@ -515,6 +515,7 @@ for (const [button, pop] of Object.entries(pops)) {
   });
 }
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closePops());
+for (const id of ['sheet', 'field']) $(id).addEventListener('pointerdown', () => closePops());
 
 function drawOptions() {
   const before = [...$('options').querySelectorAll('[aria-pressed="true"]')].map((b) => [b, b.getBoundingClientRect()]);
