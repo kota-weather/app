@@ -21,6 +21,8 @@ export function covers(field, area, now = Date.now()) {
 
 export function createFieldStore(storage, fetchImpl) {
   const fields = {};
+  // The country and the world are kept apart, so a late answer for one never pushes out the other.
+  const slot = (measure, onlyCountry) => `${measure}|${onlyCountry}`;
   const pending = {};
   // After a refusal nothing is asked until the pause is over, and the pause doubles while it keeps refusing.
   let resting = { until: 0, limit: 'minute' };
@@ -29,10 +31,10 @@ export function createFieldStore(storage, fetchImpl) {
 
   // Country grids also survive a restart; world grids belong to one place and are not worth keeping.
   function remembered(measure) {
-    if (fields[measure]) return;
+    if (fields[slot(measure, true)]) return;
     try {
       const kept = JSON.parse(storage.getItem(KEY + measure));
-      if (kept?.values?.length && kept.values.length === kept.times?.length) fields[measure] = kept;
+      if (kept?.values?.length && kept.values.length === kept.times?.length) fields[slot(measure, true)] = kept;
     } catch {
       // Nothing usable stored.
     }
@@ -40,7 +42,8 @@ export function createFieldStore(storage, fetchImpl) {
 
   function get(measure, area) {
     remembered(measure);
-    return covers(fields[measure], area) ? fields[measure] : null;
+    const field = fields[slot(measure, area.onlyCountry)];
+    return covers(field, area) ? field : null;
   }
 
   async function load(measure, area) {
@@ -62,7 +65,7 @@ export function createFieldStore(storage, fetchImpl) {
       const field = Object.assign(parseField(answers, box, measure), {
         loadedAt: Date.now(), onlyCountry: area.onlyCountry, zoom: area.zoom,
       });
-      fields[measure] = field;
+      fields[slot(measure, area.onlyCountry)] = field;
       if (area.onlyCountry) {
         try {
           storage.setItem(KEY + measure, JSON.stringify(field, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));

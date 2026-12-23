@@ -2,6 +2,7 @@
 import { COUNTRY_BOX, SCALES, boxAround, colour, paint } from './field.js';
 import { WIDTH, groundUnder, heightFor } from './ground.js';
 import { corners } from './mapStyle.js';
+import { covers } from './fieldStore.js';
 import { dayName, num, rainDigits, temp, toRain } from './format.js';
 import { calm } from './motion.js';
 import { busyText, t, prefs } from './i18n.js';
@@ -60,6 +61,9 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
   const status = (text) => ($('time').textContent = text);
   const area = () => areaOf(map, view.onlyCountry);
 
+  // Whether the drawn grid is of the area in view. Its age does not matter here.
+  const fits = () => field && covers(field, area(), field.loadedAt);
+
   // Lets go of a grid that does not belong to what is chosen now, with everything drawn from it.
   function drop() {
     if (field) {
@@ -77,7 +81,10 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
   async function load() {
     const id = ++loadId;
     const kept = store.get(mode, area());
-    if (kept) return adopt(kept);
+    if (kept) {
+      el.removeAttribute('aria-busy');
+      return adopt(kept);
+    }
     if (tooFar(map, view.onlyCountry)) {
       drop();
       status(t('zoomIn'));
@@ -92,6 +99,7 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
     } catch (err) {
       if (id === loadId) {
         const busy = err.message === 'busy';
+        if (!fits()) drop();
         status('–');
         onProblem(busy ? busyText('mapBusy', err) : t('mapFailed'));
         clearTimeout(retry);
@@ -216,8 +224,8 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
       shown = null;
       return;
     }
-    // One layer's numbers are never shown on another layer's scale.
-    if (changed) drop();
+    // One layer's numbers are never shown on another layer's scale, nor one area's in place of another's.
+    if (changed || !fits()) drop();
     legend();
     if (await load()) await draw();
   }
@@ -228,8 +236,10 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
   });
   $('play').addEventListener('click', () => (timer ? pause() : field && play()));
   // Another part of the map came into view, or the grid has aged.
+  // A grid still on its way may be for a part that is out of view again, so that is settled anew as well.
   async function renew() {
-    if (mode && !store.get(mode, area()) && (await load())) draw();
+    const waiting = el.getAttribute('aria-busy') === 'true';
+    if (mode && (waiting || !store.get(mode, area())) && (await load())) draw();
   }
   let moved = 0;
   map.on('moveend', () => {

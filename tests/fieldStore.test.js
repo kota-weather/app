@@ -21,6 +21,12 @@ describe('grid store', () => {
     expect(fetch.calls).toHaveLength(1);
     expect(createFieldStore(storage, fetch).get('rain', home).values[0][0]).toBe(1);
   });
+  it('keeps the country when an answer for the world comes in', async () => {
+    const store = createFieldStore(memory(), service());
+    await store.load('rain', home);
+    await store.load('rain', { ...home, onlyCountry: false });
+    expect(store.get('rain', home)).not.toBeNull();
+  });
   it('asks again once the grid is an hour old, or for another area', () => {
     const field = { loadedAt: 0, onlyCountry: true };
     expect(covers(field, home, FRESH_MS)).toBe(true);
