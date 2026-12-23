@@ -149,6 +149,19 @@ describe('real moments', () => {
     expect(p.daily.precipitation_sum.ecmwf_ifs025).toEqual([9, 5, 2, null]);
     expect(p.daily.temperature_2m_max.ecmwf_ifs025).toEqual([11, 20, 10, 10]);
   });
+  it('keep the totals where the clocks change by half an hour', () => {
+    // Lord Howe Island, 5 April 2026: from GMT+11 to GMT+10:30.
+    const from = at('2026-04-03T13:00Z');
+    const hours = Array.from({ length: 168 }, (_, h) => from + h * 3600);
+    const p = parseForecast({
+      timezone: 'Australia/Lord_Howe', utc_offset_seconds: 39600,
+      hourly: { time: hours, precipitation_ecmwf_ifs025: hours.map(() => 1) },
+      daily: { time: hours.filter((_, h) => h % 24 === 0), precipitation_sum_ecmwf_ifs025: Array(7).fill(24) },
+    });
+    expect(p.dailyTimes[4]).toBe('2026-04-08');
+    expect(p.daily.precipitation_sum.ecmwf_ifs025.slice(0, 6)).toEqual([24, 25, 24, 24, 24, 24]);
+    expect(p.daily.precipitation_sum.ecmwf_ifs025[6]).toBeNull();
+  });
   it('fall back to the distance from GMT for an unknown zone', () => {
     const p = parseForecast({ timezone: 'Mars/Base', utc_offset_seconds: 7200, hourly: { time: [at('2026-12-22T10:00Z')] } });
     expect(p.times).toEqual(['2026-12-22T12:00']);

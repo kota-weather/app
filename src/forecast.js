@@ -91,8 +91,9 @@ function trueDays(parsed) {
   parsed.dailyTimes.forEach((date, d) => {
     if (parsed.times.every((t, i) => (t.slice(0, 10) === date) === (fixed[i] === date))) return;
     const hours = parsed.times.flatMap((t, i) => (t.slice(0, 10) === date ? [i] : []));
-    // A total needs the whole day; the last day of the week can miss an hour.
-    const whole = hours.length > 0 && parsed.times[hours[0]].endsWith('T00:00') && parsed.times[hours.at(-1)].endsWith('T23:00');
+    // A total needs the whole day; the last day of the week can miss an hour. The hours on both sides of a whole day have another date.
+    const isOther = (i, step) => placeTime(parsed, parsed.moments[i] + step * 3600000).slice(0, 10) !== date;
+    const whole = hours.length > 0 && isOther(hours[0], -1) && isOther(hours.at(-1), 1);
     for (const [name, [variable, how]] of Object.entries(DAY_FIGURES)) {
       for (const [model, days] of Object.entries(parsed.daily[name])) {
         const values = hours.map((i) => parsed.hourly[variable][model]?.[i]);
