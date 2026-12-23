@@ -128,7 +128,7 @@ export function buildStyle() {
         maxzoom: 15,
       },
     },
-    terrain: { source: 'dem-terrain', exaggeration: 0.01 },
+    terrain: { source: 'dem-terrain', exaggeration: RELIEF },
     layers: [
       { id: 'paper', type: 'background', paint: { 'background-color': PALETTE.paper } },
       { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: 'none' } },

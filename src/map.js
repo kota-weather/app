@@ -70,8 +70,16 @@ export function createMap(container, { view, left, onPick, onOutside }) {
 
   container.addEventListener('pointerdown', (e) => e.target.closest('.maplibregl-ctrl-attrib') || foldCredits());
 
-  // Drawn height of the mountains, raised once.
+  // Drawn height of the mountains, raised once. Setting the terrain anew would throw away everything drawn
+  // on it, so only the height of the one that is there changes.
   let relief = 0.01;
+  function stretch() {
+    if (!map.terrain) return;
+    map.terrain.exaggeration = relief;
+    map.terrain.resetElevationCache();
+    map.triggerRepaint();
+  }
+  map.on('terrain', stretch);
   let reliefFrame = 0;
   function raise(target, ms) {
     cancelAnimationFrame(reliefFrame);
@@ -80,7 +88,7 @@ export function createMap(container, { view, left, onPick, onOutside }) {
     const step = (now) => {
       const k = ms ? Math.min(1, Math.max(0, now - start) / ms) : 1;
       relief = from + (target - from) * (1 - (1 - k) ** 3);
-      map.setTerrain({ source: 'dem-terrain', exaggeration: relief });
+      stretch();
       if (k < 1) reliefFrame = requestAnimationFrame(step);
     };
     step(start);
