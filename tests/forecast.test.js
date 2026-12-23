@@ -8,6 +8,7 @@ import {
   nowIndex,
   todayIndex,
   modelsOf,
+  isCurrent,
   usableElevation,
   fetchForecast,
 } from '../src/forecast.js';
@@ -101,6 +102,14 @@ describe('nowIndex', () => {
     const parsed = parseForecast(fixture());
     expect(nowIndex(parsed, new Date('2026-12-20T00:00:00Z'))).toBe(-1);
     expect(nowIndex(parsed, new Date('2026-12-30T00:00:00Z'))).toBe(-1);
+  });
+});
+
+describe('isCurrent', () => {
+  it('needs both the hour and the day', () => {
+    const now = new Date('2026-12-21T19:30:00Z');
+    expect(isCurrent(parseForecast(fixture()), now)).toBe(true);
+    expect(isCurrent(parseForecast({ ...fixture(), daily: { time: [] } }), now)).toBe(false);
   });
 });
 

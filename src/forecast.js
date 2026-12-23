@@ -177,6 +177,9 @@ export function nowIndex(parsed, now = new Date()) {
 // Index of today at the place itself, or -1.
 export const todayIndex = (parsed, now = new Date()) => parsed.dailyTimes.indexOf(placeTime(parsed, now.getTime()).slice(0, 10));
 
+// Whether the forecast still covers this hour and this day. Without both there is nothing true to show.
+export const isCurrent = (parsed, now = new Date()) => nowIndex(parsed, now) >= 0 && todayIndex(parsed, now) >= 0;
+
 export const fetchForecast = async (lat, lon, elevation, options) => parseForecast(await ask(buildUrl(lat, lon, elevation), options));
 
 // Terrain queries return 0 (or null) until elevation tiles load, so anything under 30 m is treated

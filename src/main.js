@@ -3,7 +3,7 @@ import '@fontsource/commissioner/500.css';
 import './style.css';
 import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
-import { fetchForecast, nowIndex, placeTime } from './forecast.js';
+import { fetchForecast, isCurrent, placeTime } from './forecast.js';
 import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
@@ -121,7 +121,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
   } else drawHead();
   contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(failed()) : renderLoading();
   drawnHour = parsed ? hourNow() : '';
-  const current = parsed && nowIndex(parsed) >= 0;
+  const current = parsed && isCurrent(parsed);
   $('sheet').dataset.sky = current ? mood(parsed) : '';
   if (!current) return;
   if (tab === 'now') {

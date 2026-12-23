@@ -1,5 +1,5 @@
 import { inScript } from './latin.js';
-import { consensusAt, agreement, hourFrom, HOUR_BEFORE, nowIndex, placeTime, todayIndex, modelsOf } from './forecast.js';
+import { consensusAt, agreement, hourFrom, HOUR_BEFORE, isCurrent, nowIndex, placeTime, todayIndex, modelsOf } from './forecast.js';
 import { codeFrom, skyAt, kindOf, isWet, compass } from './weather.js';
 import { findWarnings, hoursKnown, outlook, wetSpells } from './warnings.js';
 import { lineChart, numberRow } from './charts.js';
@@ -399,7 +399,7 @@ function modelsTab(parsed) {
 const TABS = { now: nowTab, hours: hoursTab, week: weekTab, models: modelsTab };
 
 export function renderView(tab, parsed, ctx) {
-  if (nowIndex(parsed) < 0 || todayIndex(parsed) < 0) return renderError(t('clock'));
+  if (!isCurrent(parsed)) return renderError(t('clock'));
   const elevation = ctx.elevation ?? parsed.elevation;
   const source = '<a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a>';
   const licence = '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
