@@ -13,7 +13,10 @@ function start({ network, others = {} }) {
     if (!stores.has(name)) stores.set(name, new Map());
     const store = stores.get(name);
     return {
-      match: async (r, { ignoreSearch } = {}) => store.get(ignoreSearch ? full(r).split('?')[0] : full(r)),
+      match: async (r, { ignoreSearch, ignoreVary } = {}) => {
+        const kept = store.get(ignoreSearch ? full(r).split('?')[0] : full(r));
+        return kept?.varies && !ignoreVary ? undefined : kept;
+      },
       put: async (r, res) => void store.set(full(r), res),
       addAll: async (all) => { for (const r of all) store.set(full(r), await network(full(r))); },
     };
@@ -43,6 +46,14 @@ describe('service worker', () => {
     await sw.send('install');
     network = down;
     expect((await sw.get('./?from=home', 'navigate')).name).toBe(HOME);
+    expect((await sw.get('./assets/app-1.js')).name).toContain('app-1.js');
+  });
+  it('opens from files that the server marked as varying', async () => {
+    let network = async (url) => ({ ...file(url), varies: true });
+    const sw = start({ network: (url) => network(url) });
+    await sw.send('install');
+    network = down;
+    expect((await sw.get('./', 'navigate')).name).toBe(HOME);
     expect((await sw.get('./assets/app-1.js')).name).toContain('app-1.js');
   });
   it('never answers for a missing script with the page', async () => {

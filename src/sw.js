@@ -27,7 +27,8 @@ async function answer(event) {
   const { request } = event;
   const cache = await caches.open(CACHE);
   const page = request.mode === 'navigate';
-  const kept = await cache.match(request, { ignoreSearch: page });
+  // The files are the same for everyone, whatever the server says about answers that vary.
+  const kept = await cache.match(request, { ignoreSearch: page, ignoreVary: true });
   // Files in assets/ carry a fingerprint in their name, so a kept one is never out of date.
   if (kept && new URL(request.url).pathname.startsWith(`${HOME}assets/`)) return kept;
   try {
@@ -36,7 +37,7 @@ async function answer(event) {
     return fresh;
   } catch {
     // Only a page may be replaced by the app's page. A missing script must fail as a missing script.
-    return kept ?? (page ? await cache.match('./') : undefined) ?? Response.error();
+    return kept ?? (page ? await cache.match('./', { ignoreVary: true }) : undefined) ?? Response.error();
   }
 }
 
