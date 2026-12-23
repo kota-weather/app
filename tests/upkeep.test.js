@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { RETRY_MS, STALE_MS, nextStep } from '../src/upkeep.js';
+import { RETRY_MS, STALE_MS, nextStep, restUntil } from '../src/upkeep.js';
 import { nowIndex, parseForecast } from '../src/forecast.js';
 
 // Two days in Skopje around the end of summer time, 25 October 2026 at 01:00 GMT.
 const from = Date.parse('2026-10-24T22:00Z');
 const parsed = parseForecast({ timezone: 'Europe/Skopje', utc_offset_seconds: 7200, hourly: { time: Array.from({ length: 48 }, (_, h) => from / 1000 + h * 3600) } });
 const at = (iso) => Date.parse(iso);
-const step = (now, more) => nextStep({ parsed, open: true, back: false, loadedAt: now, triedAt: 0, drawnHour: nowIndex(parsed, new Date(now)), now, ...more });
+const step = (now, more) => nextStep({ parsed, open: true, back: false, loadedAt: now, retryAt: 0, drawnHour: nowIndex(parsed, new Date(now)), now, ...more });
 
 describe('an open forecast', () => {
   const noon = at('2026-10-25T11:00Z');
@@ -20,9 +20,16 @@ describe('an open forecast', () => {
   });
   it('keeps trying for the new day after a failure, with a rest in between', () => {
     const night = at('2026-10-25T23:01Z');
-    const old = { loadedAt: at('2026-10-25T22:50Z'), triedAt: night, drawnHour: nowIndex(parsed, new Date(night)) };
+    const old = { loadedAt: at('2026-10-25T22:50Z'), retryAt: restUntil(new Error('slow'), night), drawnHour: nowIndex(parsed, new Date(night)) };
     expect(step(night + 60000, old)).toBeNull();
     expect(step(night + RETRY_MS, old)).toBe('load');
+  });
+  it('waits as long as the service asks', () => {
+    const night = at('2026-10-25T23:01Z');
+    const asked = { pause: { ms: 2 * 3600000 } };
+    const old = { loadedAt: at('2026-10-25T22:50Z'), retryAt: restUntil(asked, night) };
+    expect(step(night + RETRY_MS, old)).toBeNull();
+    expect(step(night + 2 * 3600000, old)).toBe('load');
   });
   it('moves on at each hour, also when the clock shows the same hour twice', () => {
     const second = at('2026-10-25T01:00Z');

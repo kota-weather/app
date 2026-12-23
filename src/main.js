@@ -8,7 +8,7 @@ import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
-import { STALE_MS, nextStep } from './upkeep.js';
+import { STALE_MS, nextStep, restUntil } from './upkeep.js';
 import { createOverlay } from './overlay.js';
 import { createFieldStore } from './fieldStore.js';
 import { createLabels } from './labels.js';
@@ -58,7 +58,7 @@ let failed = null;
 let requestId = 0;
 let loading = false;
 let loadedAt = 0;
-let triedAt = 0;
+let retryAt = 0;
 let drawnHour = -1;
 let hintTimer = 0;
 let stopSky = () => {};
@@ -163,7 +163,7 @@ function keepUp(back = false) {
   if (back) overlay.renew();
   if (!parsed || loading) return;
   const open = sheet.getState() !== 'hidden' && !showSaved;
-  const step = nextStep({ parsed, open, back, loadedAt, triedAt, drawnHour });
+  const step = nextStep({ parsed, open, back, loadedAt, retryAt, drawnHour });
   if (step === 'load') return loadFor(pick, { quiet: true });
   if (step === 'draw') draw();
 }
@@ -226,10 +226,11 @@ async function askRuns() {
 async function refresh(spot) {
   const id = ++requestId;
   loading = true;
-  triedAt = Date.now();
-  const answer = await fetchForecast(spot.lat, spot.lon, spot.elevation, { signal: newRequest() }).catch(() => null);
+  let problem = null;
+  const answer = await fetchForecast(spot.lat, spot.lon, spot.elevation, { signal: newRequest() }).catch((err) => void (problem = err));
   if (id !== requestId) return;
   loading = false;
+  retryAt = answer ? 0 : restUntil(problem);
   if (answer) [parsed, loadedAt] = [answer, Date.now()];
   if (!showSaved) draw();
 }
