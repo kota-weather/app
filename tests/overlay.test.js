@@ -126,6 +126,19 @@ describe('changing the layer', () => {
     expect(overlay.getField()).toBe(b);
     expect(parts.slider.disabled).toBe(false);
   });
+  it('stops playing when the map it plays goes away', async () => {
+    const { overlay, view, parts } = setup(async (_, area) => {
+      if (area.onlyCountry) return grid(15);
+      throw new Error('down');
+    });
+    await overlay.setMode('rain');
+    parts.play.heard.click();
+    expect(parts.play.attributes['aria-pressed']).toBe('true');
+    view.onlyCountry = false;
+    await overlay.renew();
+    expect(overlay.getField()).toBeNull();
+    expect(parts.play.attributes['aria-pressed']).toBe('false');
+  });
   it('keeps the hour that was shown', async () => {
     const { overlay, parts } = setup(async () => grid(1));
     await overlay.setMode('chance');

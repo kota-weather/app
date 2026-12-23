@@ -74,6 +74,7 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
 
   // Lets go of a grid that does not belong to what is chosen now, with everything drawn from it.
   function drop() {
+    pause();
     if (field) {
       shown = field.times[0] + Number(slider.value) * 3600000;
       map.setPaintProperty('field', 'raster-opacity', 0);
