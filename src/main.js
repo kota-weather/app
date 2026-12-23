@@ -150,7 +150,10 @@ function drawHead() {
 // Extra: without an answer the title stays "Selected location".
 async function nameSpot(spot) {
   if (spot.name || spot.mine) return;
-  spot.near = await findNear(spot, view.onlyCountry).catch(() => null);
+  const { lang } = prefs;
+  const near = await findNear(spot, view.onlyCountry).catch(() => null);
+  if (lang !== prefs.lang) return;
+  spot.near = near;
   if (spot === pick && !showSaved && sheet.getState() !== 'hidden') drawHead();
 }
 
@@ -206,6 +209,7 @@ async function loadFor(next, { quiet = false } = {}) {
     parsed = answer;
     loading = false;
     loadedAt = Date.now();
+    retryAt = 0;
     draw({ fresh: true });
   } catch (err) {
     if (id !== requestId) return;
