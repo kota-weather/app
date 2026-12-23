@@ -1,5 +1,5 @@
 // Draws a weather layer on the map and runs its timeline.
-import { COUNTRY_BOX, SCALES, boxAround, colour, paint } from './field.js';
+import { COUNTRY_BOX, SCALES, boxAround, colour, mercY, paint } from './field.js';
 import { WIDTH, groundUnder, heightFor } from './ground.js';
 import { corners } from './mapStyle.js';
 import { covers } from './fieldStore.js';
@@ -64,6 +64,14 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
   // Whether the drawn grid is of the area in view. Its age does not matter here.
   const fits = () => field && covers(field, area(), field.loadedAt);
 
+  // Whether the middle of the map still lies on the drawn grid.
+  function inSight() {
+    const { onlyCountry, lat, lon } = area();
+    if (field.onlyCountry !== onlyCountry) return false;
+    const { west, east, north, south } = field.box;
+    return onlyCountry || (lon >= west && lon <= east && mercY(lat) >= mercY(north) && mercY(lat) <= mercY(south));
+  }
+
   // Lets go of a grid that does not belong to what is chosen now, with everything drawn from it.
   function drop() {
     if (field) {
@@ -90,6 +98,8 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
       status(t('zoomIn'));
       return false;
     }
+    // While the next part loads, the old one stays only where it can still be seen.
+    if (field && !inSight()) drop();
     status(t('mapLoading'));
     $('note').textContent = '';
     el.setAttribute('aria-busy', 'true');
@@ -239,7 +249,8 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
   // A grid still on its way may be for a part that is out of view again, so that is settled anew as well.
   async function renew() {
     const waiting = el.getAttribute('aria-busy') === 'true';
-    if (mode && (waiting || !store.get(mode, area())) && (await load())) draw();
+    const kept = mode && store.get(mode, area());
+    if (mode && (waiting || !kept || kept !== field) && (await load())) draw();
   }
   let moved = 0;
   map.on('moveend', () => {

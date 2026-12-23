@@ -99,6 +99,33 @@ describe('changing the layer', () => {
     expect(overlay.getField()).toBe(here);
     expect(el.getAttribute('aria-busy')).toBeNull();
   });
+  it('shows the kept grid of a part of the world that comes back into view', async () => {
+    const world = (value, west) => ({ ...grid(value), onlyCountry: false, box: { west, east: west + 20, north: 50, south: 30 } });
+    const [a, b] = [world(1, 12), world(9, 90)];
+    let bIsHere = false;
+    let arrive;
+    const { overlay, view, center, parts } = setup(
+      () => new Promise((done) => (arrive = done)),
+      (_, area) => (area.lon < 40 ? a : bIsHere ? b : null),
+    );
+    view.onlyCountry = false;
+    await overlay.setMode('rain');
+    center.lng = 100;
+    const first = overlay.renew();
+    // Nothing of the old part is left to see, so it goes at once.
+    expect(overlay.getField()).toBeNull();
+    expect(parts.slider.disabled).toBe(true);
+    center.lng = 21.7;
+    await overlay.renew();
+    bIsHere = true;
+    arrive(b);
+    await first;
+    expect(overlay.getField()).toBe(a);
+    center.lng = 100;
+    await overlay.renew();
+    expect(overlay.getField()).toBe(b);
+    expect(parts.slider.disabled).toBe(false);
+  });
   it('keeps the hour that was shown', async () => {
     const { overlay, parts } = setup(async () => grid(1));
     await overlay.setMode('chance');
