@@ -13,9 +13,12 @@ function licenceOf(dir) {
   return section[0];
 }
 
+// The bundler puts a few helper lines of its own into the app.
+const BUNDLER = 'node_modules/rolldown';
+
 export function licencesText(root) {
   const { packages } = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
-  const shipped = Object.entries(packages).filter(([path, p]) => path && !p.dev && existsSync(join(root, path)));
+  const shipped = Object.entries(packages).filter(([path, p]) => path && (!p.dev || path === BUNDLER) && existsSync(join(root, path)));
   const parts = shipped.map(([path, p]) => `${path.replace(/^.*node_modules\//, '')} ${p.version} (${p.license})\n\n${licenceOf(join(root, path)).trim()}`);
   const line = `\n\n${'='.repeat(78)}\n\n`;
   return ['Licences and credits', readFileSync(join(root, 'DATA-CREDITS.md'), 'utf8').trim(), 'Software and font', ...parts].join(line).replaceAll('\r\n', '\n') + '\n';
