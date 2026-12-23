@@ -83,7 +83,7 @@ function close() {
 function keepSpot() {
   if (!pick) return;
   const { lat, lon, elevation, name, mine } = pick;
-  memory.keep({ spot: { lat, lon, elevation, name, mine }, open: sheet.getState() !== 'hidden' && !showSaved });
+  memory.keep({ spot: { lat, lon, elevation, name, mine }, open: isOpen() });
 }
 
 // Bring the last spot back as it was, with a new forecast if the old one has aged.
@@ -94,7 +94,10 @@ function reopen() {
   keepSpot();
   if (!loading && (!parsed || Date.now() - loadedAt > STALE_MS)) return loadFor(pick);
   draw();
+  if (pick.near === undefined) nameSpot(pick);
 }
+
+const isOpen = () => sheet.getState() !== 'hidden' && !showSaved;
 
 function drawBar() {
   const at = showSaved ? 'saved' : 'map';
@@ -162,8 +165,7 @@ function keepUp(back = false) {
   if (document.hidden) return;
   if (back) overlay.renew();
   if (!parsed || loading) return;
-  const open = sheet.getState() !== 'hidden' && !showSaved;
-  const step = nextStep({ parsed, open, back, loadedAt, retryAt, drawnHour });
+  const step = nextStep({ parsed, open: isOpen(), back, loadedAt, retryAt, drawnHour });
   if (step === 'load') return loadFor(pick, { quiet: true });
   if (step === 'draw') draw();
 }
@@ -307,16 +309,23 @@ $('bar').addEventListener('click', (e) => {
     showSaved = true;
     contentEl.scrollTop = 0;
     if (sheet.getState() !== 'full') sheet.setState('half');
+    keepSpot();
     return draw();
   }
   const leftSaved = showSaved;
   showSaved = false;
-  if (pick && sheet.getState() === 'hidden') reopen();
-  else if (!pick) sheet.setState('hidden');
-  else if (!sheet.beside()) sheet.setState('peek');
-  if (leftSaved) {
-    draw();
-    keepUp(true);
+  // The spot of an earlier visit has no forecast yet, also when the saved list has opened the panel.
+  const unread = !parsed && !loading && !failed;
+  if (pick && (sheet.getState() === 'hidden' || unread)) reopen();
+  else {
+    if (!pick) sheet.setState('hidden');
+    else if (!sheet.beside()) sheet.setState('peek');
+    if (leftSaved && pick) {
+      keepSpot();
+      draw();
+      keepUp(true);
+      if (pick.near === undefined) nameSpot(pick);
+    }
   }
   drawBar();
   hint.hidden = true;
@@ -539,7 +548,8 @@ $('settings').addEventListener('click', (e) => {
   }
   applyPrefs();
   glide($('settings').querySelector(`[data-pref="${pref}"][aria-pressed="true"]`), from);
-  if (pref === 'lang' && pick) nameSpot(pick);
+  // A closed spot gets its name in the new language when it is opened again.
+  if (pref === 'lang' && pick) isOpen() ? nameSpot(pick) : (pick.near = undefined);
   if (pref === 'label' || !overlay.getMode()) {
     labels.draw().then((written) => pref === 'label' && value === 'rain' && written === 0 && showHint(t('labelDry'), 4000));
   }
