@@ -104,7 +104,7 @@ function drawBar() {
   const at = showSaved ? 'saved' : 'map';
   const buttons = [...$('bar').children];
   $('bar').style.setProperty('--at', buttons.findIndex((b) => b.dataset.mode === at));
-  for (const b of buttons) b.setAttribute('aria-current', String(b.dataset.mode === at));
+  for (const b of buttons) if (b.dataset.mode) b.setAttribute('aria-current', String(b.dataset.mode === at));
 }
 
 // `fresh` is true when new numbers arrive, so they roll and draw themselves once and not on every redraw.
