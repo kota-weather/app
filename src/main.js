@@ -24,6 +24,7 @@ import { roll, slideIn, glide } from './motion.js';
 import { STEP } from './charts.js';
 import { searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
+import { createAhead } from './ahead.js';
 import { createOffline } from './offline.js';
 import { findNear } from './places.js';
 import { inCountry } from './country.js';
@@ -76,6 +77,7 @@ const PATIENCE_MS = 3000;
 // How old a saved place's kept forecast may get before it is renewed.
 const RENEW_MS = 3 * 60 * 60 * 1000;
 const answers = createRecent();
+const ahead = createAhead();
 const answerKey = (spot) => ['spot', spot.lat, spot.lon, spot.elevation].join('|');
 // Tapping from place to place asks for the chance of rain only where someone stays this long.
 const SETTLE_MS = 1200;
@@ -236,18 +238,19 @@ async function loadFor(next, { quiet = false } = {}) {
   draw();
   keepSpot();
   nameSpot(next);
+  const signal = newRequest();
+  const early = ahead.take(answerKey(next), signal);
   const meanwhile = setTimeout(async () => {
     const kept = await offline.find(next);
     if (id !== requestId || !loading || !kept) return;
     [parsed, loadedAt, keptAt] = [kept.parsed, kept.at, kept.at];
     draw({ fresh: true });
-  }, PATIENCE_MS);
+  }, Math.max(0, PATIENCE_MS - (early ? Date.now() - early.at : 0)));
   try {
-    const signal = newRequest();
     const key = answerKey(next);
     if (!answers.get(key)) {
       if (navigator.onLine === false) throw new Error('offline');
-      const answer = await fetchForecast(next.lat, next.lon, next.elevation, { signal });
+      const answer = await (early?.answer ?? fetchForecast(next.lat, next.lon, next.elevation, { signal }));
       if (id !== requestId) return;
       answers.keep(key, answer);
       offline.keep(next, answer, { saved: spots.list() });
@@ -555,6 +558,10 @@ function setLayer(layer) {
   overlay.setMode(layer);
   memory.keep({ layer });
   drawOptions();
+}
+// The spot that opens after the opening: its forecast is on its way while the land is drawn.
+if (memory.state.open && navigator.onLine !== false) {
+  ahead.start(answerKey(pick), (signal) => fetchForecast(pick.lat, pick.lon, pick.elevation, { signal }));
 }
 playOpening({ map, container: $('map'), country: view.onlyCountry, rise }).then(() => {
   map.on('moveend', () => memory.keep({ camera: camera(), tilt: getTilt() }));

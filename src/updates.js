@@ -23,6 +23,7 @@ export const UPDATES = [
       'Search works better on a weak connection, and says when it is still searching.',
       'On a weak connection, the last forecast of a place shows after three seconds while the new one loads.',
       'A forecast that failed to load is tried again by itself when the connection returns.',
+      'The last place you had open shows its forecast sooner when you start the app.',
     ],
     mk: [
       'Приближете за да ги видите градовите, улиците, зградите и имињата на улиците.',
@@ -45,6 +46,7 @@ export const UPDATES = [
       'Пребарувањето работи подобро при слаба врска и кажува кога сè уште пребарува.',
       'При слаба врска, последната прогноза за местото се прикажува по три секунди, додека се вчитува новата.',
       'Прогноза што не успеала да се вчита се обидува повторно сама кога ќе се врати врската.',
+      'Местото што последно ви било отворено побрзо ја покажува прогнозата кога ќе ја отворите апликацијата.',
     ],
   },
   {
