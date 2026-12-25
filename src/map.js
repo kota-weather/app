@@ -11,6 +11,7 @@ import { viewVisibility } from './views.js';
 import { calm, isSlow } from './motion.js';
 import { NAME_IS_LATIN } from './labels.js';
 import { aim } from './aim.js';
+import { calmFarDrags } from './drag.js';
 import { latinExpression } from './latin.js';
 import { frame, freeArea, homePitch } from './camera.js';
 
@@ -62,6 +63,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     // A second tap chooses a spot again instead of zooming.
     doubleClickZoom: false,
   });
+  calmFarDrags(map);
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
   // The OpenStreetMap rules want its credit seen at the start. It may go after five seconds, or as soon as
   // the map is used. One short line does that; the full list is folded behind the button from the beginning.
