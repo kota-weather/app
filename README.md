@@ -11,6 +11,10 @@ npm test         # unit tests
 npm run build    # production build in dist/
 ```
 
+## Forecast scores
+
+Once a day `scripts/score.mjs` compares each model's day-ahead temperature with what eight weather stations in and around North Macedonia measured (NOAA GHCNh, a few days behind). The results are on the branch [`scores`](https://github.com/kota-weather/app/tree/scores). The app does not use them yet.
+
 ## Data and credits
 
 The full credits and licences are in [DATA-CREDITS.md](DATA-CREDITS.md). In short:

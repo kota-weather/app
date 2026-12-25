@@ -1,0 +1,44 @@
+name: Score the forecasts
+# Once a day, compares the models with station measurements and keeps the result on the branch "scores".
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  # Also after a change to the script, so that a mistake shows at once.
+  push:
+    branches: [main]
+    paths: ['scripts/score.mjs', '.github/workflows/score.yml']
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days to look back
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: score
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Open the branch with the results
+        run: |
+          if git ls-remote --exit-code --heads origin scores; then
+            git fetch --depth 1 origin scores
+            git worktree add -B scores results FETCH_HEAD
+          else
+            git worktree add --orphan -b scores results
+          fi
+      - run: node scripts/score.mjs results "$DAYS"
+        env:
+          DAYS: ${{ inputs.days }}
+      - name: Save the results
+        run: |
+          cd results
+          git add scores.json README.md
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Scores up to $(date -u +%F)"
+          git push origin scores
