@@ -5,7 +5,7 @@ import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
 import { fetchForecast, isCurrent, nowIndex } from './forecast.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
+  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, renderUpdates, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
 import { startCounting } from './count.js';
@@ -594,6 +594,11 @@ function applyPrefs() {
 
 $('settings').addEventListener('click', (e) => {
   const { pref, value, open } = e.target.closest('button')?.dataset ?? {};
+  if (open === 'updates') {
+    closePops();
+    $('news').innerHTML = renderUpdates();
+    return $('news').showModal();
+  }
   if (open) return openModels();
   if (!pref) return;
   const from = $('settings').querySelector(`[data-pref="${pref}"][aria-pressed="true"]`).getBoundingClientRect();
@@ -611,6 +616,8 @@ $('settings').addEventListener('click', (e) => {
     labels.draw().then((written) => pref === 'label' && value === 'rain' && written === 0 && showHint(t('labelDry'), 4000));
   }
 });
+// A tap on the dimmed map around the card closes it too.
+$('news').addEventListener('click', (e) => (e.target === $('news') || e.target.closest('.close')) && $('news').close());
 applyPrefs();
 startCounting();
 

@@ -447,3 +447,18 @@ thead small { display: block; font-size: 12px; }
 .pop > span:not(.short) { margin-bottom: -6px; }
 .pop > .note, #scale { margin: -4px 0 0; }
 #settings > .words button:first-child { grid-column: 1 / -1; }
+
+/* What's new: a card over the dimmed map. */
+#news { width: min(360px, calc(100vw - 32px)); max-height: min(560px, calc(100dvh - 48px)); padding: 0; border: 0; border-radius: 24px; overflow-y: auto; overscroll-behavior: contain; color: var(--ink); background: #fff; box-shadow: var(--lift), 0 24px 60px -16px rgba(31, 42, 51, .4); }
+#news[open] { animation: rise 320ms var(--out); }
+#news::backdrop { background: rgba(31, 42, 51, .32); animation: dim 320ms var(--out); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+@keyframes dim { from { opacity: 0; } }
+#news .card { padding: 16px 20px 20px; font-size: 15px; line-height: 1.45; }
+#news header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#news h2 { margin: 0; font-size: 20px; font-weight: 500; }
+#news .close { background: rgba(31, 42, 51, .07); }
+#news h3 { margin: 16px 0 8px; font-size: 13px; color: var(--muted); }
+#news ul { margin: 0; padding-left: 18px; }
+#news li + li { margin-top: 6px; }
+#news summary { min-height: 40px; display: flex; align-items: center; margin-top: 12px; cursor: pointer; }

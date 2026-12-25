@@ -1,5 +1,6 @@
 import { inScript } from './latin.js';
 import { consensusAt, agreement, hourFrom, HOUR_BEFORE, isCurrent, nowIndex, placeTime, todayIndex, modelsOf } from './forecast.js';
+import { UPDATES } from './updates.js';
 import { codeFrom, skyAt, kindOf, isWet, compass } from './weather.js';
 import { findWarnings, hoursKnown, outlook, wetSpells } from './warnings.js';
 import { lineChart, numberRow } from './charts.js';
@@ -433,6 +434,19 @@ const LABEL_TEXT = { none: 'valueNone', temp: 'layerTemp', wind: 'layerWindShort
 
 const kindOfRow = (pref) => (pref === 'label' ? ' class="words"' : pref !== 'lang' && CHOICES[pref].length === 2 ? ' class="short"' : '');
 
+function updateEntry({ date, ...lines }) {
+  const [year, month, day] = date.split('-').map(Number);
+  return `<h3>${day} ${t('months').split(',')[month - 1]} ${year}</h3><ul>${lines[prefs.lang].map((line) => `<li>${line}</li>`).join('')}</ul>`;
+}
+
+// The pop-up behind "What's new": the latest changes, with the older ones folded below.
+export function renderUpdates() {
+  const [latest, ...earlier] = UPDATES;
+  return `<div class="card"><header><h2 id="news-title">${t('updates')}</h2>${closeButton()}</header>${updateEntry(latest)}` +
+    (earlier.length ? `<details><summary>${t('earlier')}</summary>${earlier.map(updateEntry).join('')}</details>` : '') +
+    `</div>`;
+}
+
 // Every setting as a row of buttons, the chosen one pressed.
 export function renderSettings() {
   return Object.entries(SETTINGS)
@@ -444,6 +458,7 @@ export function renderSettings() {
       `</div>`)
     .join('') +
     `<button type="button" class="compare" data-open="models">${t('compareModels')}${glyph('next', 16)}</button>` +
+    `<button type="button" class="compare" data-open="updates">${t('updates')}${glyph('next', 16)}</button>` +
     `<details class="privacy"><summary>${t('privacy')}</summary><p>${t('privacySent')}</p><p>${t('privacyKept')}</p><p>${t('privacyCount')}</p><p>${t('privacyNone')}</p>` +
     `<p><a href="./licences.txt" target="_blank" rel="noopener">${t('licences')}</a></p></details>`;
 }
