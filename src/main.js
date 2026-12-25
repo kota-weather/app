@@ -3,6 +3,7 @@ import '@fontsource/commissioner/500.css';
 import './style.css';
 import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
+import { drawVillage, searchHint } from './searchHint.js';
 import { fetchForecast, isCurrent, nowIndex } from './forecast.js';
 import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
@@ -509,6 +510,14 @@ function goTo(place) {
 
 // Search as you type, without flooding the free service.
 const input = $('q');
+let village = drawVillage();
+input.placeholder = searchHint(village);
+// A new one each time the field is left empty.
+input.addEventListener('blur', () => {
+  if (input.value) return;
+  village = drawVillage();
+  input.placeholder = searchHint(village);
+});
 const results = $('results');
 let searchTimer = 0;
 let searchId = 0;
@@ -623,7 +632,7 @@ function applyPrefs() {
   document.title = t('appName');
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
-  input.placeholder = t('search');
+  input.placeholder = searchHint(village);
   const { pref, value } = document.activeElement?.dataset ?? {};
   $('settings').innerHTML = renderSettings();
   if (pref) $('settings').querySelector(`[data-pref="${pref}"][data-value="${value}"]`)?.focus();

@@ -17,6 +17,7 @@ export const UPDATES = [
       'Search results no longer reopen after you have closed them.',
       'Something wrong? “Report a problem” in Settings opens a short form.',
       'The 7-day figures are now added up from the hourly forecast, so both screens agree.',
+      'The search field now says just “Search”, sometimes with a village you may not know.',
     ],
     mk: [
       'Приближете за да ги видите градовите, улиците, зградите и имињата на улиците.',
@@ -33,6 +34,7 @@ export const UPDATES = [
       'Резултатите од пребарувањето повеќе не се отвораат сами откако ќе ги затворите.',
       'Нешто не е во ред? „Пријави проблем“ во Поставки отвора краток образец.',
       'Бројките за 7 дена сега се пресметуваат од прогнозата по часови, па двата екрана се совпаѓаат.',
+      'Полето за пребарување сега вели само „Пребарај“, понекогаш со село што можеби не го знаете.',
     ],
   },
   {

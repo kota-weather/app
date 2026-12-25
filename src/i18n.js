@@ -15,7 +15,7 @@ export function setPrefs(next) {
 export const STRINGS = {
   en: {
     appName: 'Kota',
-    search: 'Village, peak, town, lake', searchLabel: 'Search places',
+    search: 'Search', searchLabel: 'Search places',
     nothing: 'Nothing found. Try the Latin or Cyrillic spelling, or choose World under Layers.',
     searchDown: 'Search is not reachable. Check your connection.',
     tilt: 'Tilt', flat: 'Flat', look: 'Map style', drawn: 'Topographic', satellite: 'Satellite',
@@ -80,7 +80,7 @@ export const STRINGS = {
   },
   mk: {
     appName: 'Kota',
-    search: 'Село, врв, град, езеро', searchLabel: 'Пребарување места',
+    search: 'Пребарај', searchLabel: 'Пребарување места',
     nothing: 'Ништо не е пронајдено. Пробајте со латиница или кирилица, или изберете „Свет“ во „Слоеви“.',
     searchDown: 'Пребарувањето не е достапно. Проверете ја врската.',
     tilt: 'Наклон', flat: 'Рамно', look: 'Стил на картата', drawn: 'Топографска', satellite: 'Сателитска',
