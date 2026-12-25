@@ -32,9 +32,8 @@ The full credits and licences are in [DATA-CREDITS.md](DATA-CREDITS.md). In shor
 - `.gitignore` excludes `.env` files, keys, certificates and `.guardrails.local`.
 - The workflow gets read-only repository access; only the deploy step can publish to Pages.
 
-## Before making the repository public
+## Publishing
 
-1. Run `npm run check:secrets` and `npm audit`.
-2. Check the history too: `git log -p --all` and search for anything personal.
-3. Make sure commits use a GitHub no-reply email, and turn on "Keep my email addresses private" in GitHub settings.
-4. After going public, turn on secret scanning and push protection (Settings, Code security).
+The app is live at https://kota-weather.github.io/app/. Every push to `main` runs the scan, the tests and the build, and then updates the live app.
+
+Before a push, run `npm test`, `npm run build` and `npm run check:secrets`. Commits use a GitHub no-reply email.
