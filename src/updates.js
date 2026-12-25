@@ -21,6 +21,7 @@ export const UPDATES = [
       'Saved places can be renamed, and are named after where they are.',
       'Opening Saved shows all your places as pins on the map. In that list you can keep them there always.',
       'Search works better on a weak connection, and says when it is still searching.',
+      'On a weak connection, the last forecast of a place shows after three seconds while the new one loads.',
     ],
     mk: [
       'Приближете за да ги видите градовите, улиците, зградите и имињата на улиците.',
@@ -41,6 +42,7 @@ export const UPDATES = [
       'Зачуваните места може да се преименуваат, а името го добиваат според тоа каде се.',
       'Кога ќе отворите „Зачувани“, сите места се гледаат на картата. Во списокот може да изберете да стојат таму секогаш.',
       'Пребарувањето работи подобро при слаба врска и кажува кога сè уште пребарува.',
+      'При слаба врска, последната прогноза за местото се прикажува по три секунди, додека се вчитува новата.',
     ],
   },
   {

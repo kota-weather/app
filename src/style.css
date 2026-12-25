@@ -477,4 +477,5 @@ thead small { display: block; font-size: 12px; }
 
 /* A forecast kept from earlier. */
 .kept { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 10px; padding: 4px 4px 4px 12px; border-radius: 12px; font-size: 13px; color: #9b1c1c; background: #fdecec; }
+.kept span { min-height: 32px; display: flex; align-items: center; }
 .kept .retry { margin: 0; min-height: 32px; padding: 0 10px; font-size: 13px; color: inherit; background: none; border: 0; text-decoration: underline; cursor: pointer; }

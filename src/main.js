@@ -71,6 +71,8 @@ let loadedAt = 0;
 const offline = createOffline();
 // Set while the forecast on screen is one kept from earlier, because a new one cannot be had.
 let keptAt = 0;
+// How long a new forecast may take before the kept one is shown in the meantime.
+const PATIENCE_MS = 3000;
 // How old a saved place's kept forecast may get before it is renewed.
 const RENEW_MS = 3 * 60 * 60 * 1000;
 const answers = createRecent();
@@ -154,7 +156,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
     seg.style.setProperty('--at', Math.max(0, SPOT_TABS.indexOf(tab)));
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
   } else drawHead();
-  contentEl.innerHTML = parsed ? (keptAt ? renderKept(keptAt, navigator.onLine === false) : '') + renderView(tab, parsed, pick) : failed ? renderError(failed(), limited) : renderLoading();
+  contentEl.innerHTML = parsed ? (keptAt ? renderKept(keptAt, loading ? 'busy' : navigator.onLine === false ? 'offline' : 'old') : '') + renderView(tab, parsed, pick) : failed ? renderError(failed(), limited) : renderLoading();
   drawnHour = parsed ? nowIndex(parsed) : -1;
   const current = parsed && isCurrent(parsed);
   $('sheet').dataset.sky = current ? mood(parsed) : '';
@@ -164,7 +166,8 @@ function draw({ fresh = false, direction = 0 } = {}) {
     stopSky = startSky(canvas, skyWeather(parsed));
     const number = contentEl.querySelector('.hero .temp');
     if (fresh && number.dataset.value) roll(number, Number(number.dataset.value) - 8, Number(number.dataset.value), (v) => `${v}°`);
-    askRuns();
+    // One thing at a time: the forecast itself goes first.
+    if (!loading) askRuns();
     drawRuns(false);
   }
   if (direction) slideIn(contentEl, direction);
@@ -230,6 +233,12 @@ async function loadFor(next, { quiet = false } = {}) {
   draw();
   keepSpot();
   nameSpot(next);
+  const meanwhile = setTimeout(async () => {
+    const kept = await offline.find(next);
+    if (id !== requestId || !loading || !kept) return;
+    [parsed, loadedAt, keptAt] = [kept.parsed, kept.at, kept.at];
+    draw({ fresh: true });
+  }, PATIENCE_MS);
   try {
     const signal = newRequest();
     const key = answerKey(next);
@@ -241,23 +250,29 @@ async function loadFor(next, { quiet = false } = {}) {
       offline.keep(next, answer, { saved: spots.list() });
     }
     ({ value: parsed, at: loadedAt } = answers.get(key));
+    // Numbers that only replace the kept ones do not come in with a show again.
+    const fresh = !keptAt;
+    keptAt = 0;
     loading = false;
     retryAt = 0;
-    draw({ fresh: true });
+    draw({ fresh });
   } catch (err) {
     const kept = await offline.find(next);
     if (id !== requestId) return;
     loading = false;
     if (kept) {
+      const fresh = !keptAt;
       [parsed, loadedAt, keptAt] = [kept.parsed, kept.at, kept.at];
       retryAt = restUntil(err);
-      return draw({ fresh: true });
+      return draw({ fresh });
     }
     limited = Boolean(err.pause);
     failed = () => err.pause ? busyText('busy', err) : t(['offline', 'slow'].includes(err.message) ? err.message : 'failed');
     draw();
     // The shortest limit is over within a minute, so an open panel then tries by itself.
     if (err.pause?.limit === 'minute') setTimeout(() => id === requestId && isOpen() && !document.hidden && loadFor(pick), err.pause.ms);
+  } finally {
+    clearTimeout(meanwhile);
   }
 }
 

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createOffline, MAX_PLACES } from '../src/offline.js';
+import { renderKept } from '../src/render.js';
 
 // The browser's cache, as far as it is used here.
 function storage() {
@@ -49,5 +50,14 @@ describe('forecasts kept for use without a connection', () => {
     const offline = createOffline(undefined);
     await offline.keep(spot, parsed);
     expect(await offline.find(spot, now)).toBeNull();
+  });
+});
+
+describe('the line above a kept forecast', () => {
+  const at = Date.parse('2026-12-25T10:00Z');
+  it('offers to try again, but not while a new forecast is on its way', () => {
+    for (const why of ['offline', 'old']) expect(renderKept(at, why, at)).toContain('class="retry"');
+    expect(renderKept(at, 'busy', at)).toContain('Updating · forecast from');
+    expect(renderKept(at, 'busy', at)).not.toContain('retry');
   });
 });
