@@ -467,7 +467,8 @@ export function renderSettings() {
     .join('') +
     `<button type="button" class="compare" data-open="models">${t('compareModels')}${glyph('next', 16)}</button>` +
     `<button type="button" class="compare" data-open="updates">${t('updates')}${glyph('next', 16)}</button>` +
-    `<details class="privacy"><summary>${t('privacy')}</summary><p>${t('privacySent')}</p><p>${t('privacyKept')}</p><p>${t('privacyCount')}</p><p>${t('privacyNone')}</p>` +
+    `<a class="compare" href="https://tally.so/r/Eq0e62" target="_blank" rel="noopener noreferrer">${t('report')}${glyph('next', 16)}</a>` +
+    `<details class="privacy"><summary>${t('privacy')}</summary><p>${t('privacySent')}</p><p>${t('privacyKept')}</p><p>${t('privacyCount')}</p><p>${t('privacyReport')}</p><p>${t('privacyNone')}</p>` +
     `<p><a href="./licences.txt" target="_blank" rel="noopener">${t('licences')}</a></p></details>`;
 }
 
