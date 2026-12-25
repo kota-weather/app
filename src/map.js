@@ -8,7 +8,7 @@ import { BOUNDS } from './bounds.js';
 import { usableElevation } from './forecast.js';
 import { border, inCountry } from './country.js';
 import { viewVisibility } from './views.js';
-import { calm } from './motion.js';
+import { calm, isSlow } from './motion.js';
 import { NAME_IS_LATIN } from './labels.js';
 import { frame, freeArea, homePitch } from './camera.js';
 
@@ -182,6 +182,17 @@ export function createMap(container, { view, left, onPick, onOutside }) {
   }
   map.once('style.load', applyTexts);
 
+  // A phone that cannot keep up while the land rises gets a slightly less sharp map, and with it smooth movement.
+  function easeOff(ms) {
+    const times = [];
+    const count = (now) => {
+      times.push(now);
+      if (now - times[0] < ms) return requestAnimationFrame(count);
+      if (isSlow(times)) map.setPixelRatio(Math.max(1, map.getPixelRatio() * 0.65));
+    };
+    requestAnimationFrame(count);
+  }
+
   return {
     map,
     applyTexts,
@@ -217,6 +228,7 @@ export function createMap(container, { view, left, onPick, onOutside }) {
     rise(ms) {
       setTimeout(foldCredits, 5000);
       raise(RELIEF, ms);
+      if (ms) easeOff(ms);
       // Someone who already moves the map keeps it.
       if (map.isMoving() || before) return;
       if (view.onlyCountry && atHome) goHome(ms);

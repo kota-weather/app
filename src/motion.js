@@ -35,3 +35,9 @@ export function glide(el, from) {
     { duration: 280, easing: EASE, pseudoElement: '::before' },
   );
 }
+
+// Whether most frames took longer than a smooth picture allows. The middle one decides, so a single hitch does not count.
+export function isSlow(times, limit = 24) {
+  const gaps = times.slice(1).map((time, i) => time - times[i]).sort((a, b) => a - b);
+  return gaps.length > 0 && gaps[Math.floor(gaps.length / 2)] > limit;
+}
