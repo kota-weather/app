@@ -58,6 +58,8 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     maxBounds: view.onlyCountry ? AROUND : undefined,
     attributionControl: false,
     cooperativeGestures: false,
+    // A second tap chooses a spot again instead of zooming.
+    doubleClickZoom: false,
   });
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
   // The OpenStreetMap rules want its credit seen at the start. It may go after five seconds, or as soon as

@@ -15,6 +15,8 @@
 }
 
 * { box-sizing: border-box; }
+/* Two taps in a row are two taps, not the browser zooming the page. Pinching still zooms. */
+* { touch-action: manipulation; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.4; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 #map { position: fixed; inset: 0; transition: opacity 500ms ease; }
