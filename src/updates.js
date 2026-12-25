@@ -19,7 +19,7 @@ export const UPDATES = [
       'The 7-day figures are now added up from the hourly forecast, so both screens agree.',
       'The search field now says just “Search”, sometimes with a village you may not know.',
       'Saved places can be renamed, and are named after where they are.',
-      'Saved places show as pins on the map while the list is open, or always if you choose so under Layers.',
+      'Opening Saved shows all your places as pins on the map. In that list you can keep them there always.',
     ],
     mk: [
       'Приближете за да ги видите градовите, улиците, зградите и имињата на улиците.',
@@ -38,7 +38,7 @@ export const UPDATES = [
       'Бројките за 7 дена сега се пресметуваат од прогнозата по часови, па двата екрана се совпаѓаат.',
       'Полето за пребарување сега вели само „Пребарај“, понекогаш со село што можеби не го знаете.',
       'Зачуваните места може да се преименуваат, а името го добиваат според тоа каде се.',
-      'Зачуваните места се гледаат на картата додека е отворен списокот, или секогаш ако така изберете во „Слоеви“.',
+      'Кога ќе отворите „Зачувани“, сите места се гледаат на картата. Во списокот може да изберете да стојат таму секогаш.',
     ],
   },
   {

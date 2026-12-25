@@ -423,9 +423,10 @@ export const renderSavedHead = () => `<header class="where"><div class="place"><
 
 export const savedTitle = ({ name, own }) => (own ? name : name ? inScript(name, prefs.lang) : t('spot'));
 
-export function renderSaved(spots, editing = null) {
+export function renderSaved(spots, editing = null, always = false) {
   if (!spots.length) return `<p class="status">${t('savedEmpty')}</p>`;
   return (
+    `<button type="button" class="onmap" aria-pressed="${always}"><span>${t('savedPins')}</span><b>${t(always ? 'pinsOn' : 'pinsOff')}</b></button>` +
     `<ul class="list">` +
     spots
       .map((s, i) => {

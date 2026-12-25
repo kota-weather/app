@@ -143,7 +143,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
   if (showSaved) {
     $('sheet').dataset.sky = '';
     headEl.innerHTML = renderSavedHead();
-    contentEl.innerHTML = renderSaved(spots.list(), editing);
+    contentEl.innerHTML = renderSaved(spots.list(), editing, view.pins);
     return;
   }
   if (!pick) return;
@@ -367,6 +367,10 @@ contentEl.addEventListener('touchend', (e) => {
 contentEl.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button?.classList.contains('retry')) return loadFor(pick);
+  if (button?.classList.contains('onmap')) {
+    setView('pins', !view.pins);
+    return draw();
+  }
   if (button?.classList.contains('agree')) return goToTab('models');
   if (button?.classList.contains('day')) {
     const open = button.getAttribute('aria-expanded') !== 'true';
@@ -445,7 +449,8 @@ $('bar').addEventListener('click', (e) => {
     if (sheet.getState() !== 'full') sheet.setState('half');
     keepSpot();
     nameSaved();
-    return draw();
+    draw();
+    return fitSaved(spots.list(), sheet.cover());
   }
   showSpot();
 });
@@ -487,11 +492,12 @@ try {
   // The defaults are fine.
 }
 
-const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, applyTexts, clearPin, rise, showSaved: showPins, hidePin } = createMap($('map'), {
+const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, applyTexts, clearPin, rise, showSaved: showPins, fitSaved, unfitSaved, keepView, hidePin } = createMap($('map'), {
   view,
   left: memory.state,
   onPick(spot) {
     if (closePops()) return clearLoosePin();
+    keepView();
     loadFor(spot);
     follow(spot.lat, spot.lon, sheet.cover());
   },
@@ -559,6 +565,7 @@ function setView(key, value) {
 function goTo(place) {
   // Choosing a place abroad opens the world, instead of refusing.
   if (view.onlyCountry && !inCountry(place.lat, place.lon)) setView('onlyCountry', false);
+  keepView();
   dropPin([place.lon, place.lat]);
   loadFor({ lat: place.lat, lon: place.lon, name: place.name || undefined, own: place.own, mine: place.mine, elevation: null });
   show(place.lat, place.lon, sheet.cover());
@@ -686,6 +693,7 @@ map.on('pitchend', drawOptions);
 // With the list open the dropped pin steps aside.
 syncPins = () => {
   hidePin(showSaved);
+  if (!showSaved) unfitSaved();
   const list = showSaved || view.pins ? spots.list() : [];
   showPins(list.map((s) => ({ lat: s.lat, lon: s.lon, title: savedTitle(s) })), (i) => goTo(spots.list()[i]));
 };

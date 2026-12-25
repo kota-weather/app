@@ -93,12 +93,15 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 /* The pin falls, and a ring marks where it lands. */
 .pin { width: 32px; height: 42px; }
 .pin.away { display: none; }
-.savedpin { width: 26px; height: 34px; padding: 0; background: none; border: 0; cursor: pointer; }
+.savedpin { width: 21px; height: 28px; padding: 0; background: none; border: 0; cursor: pointer; }
 .savedpin svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(31, 42, 51, .35)); }
 .savedpin path { fill: var(--ink); stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
 .savedpin circle { fill: #fff; }
 .rename { display: flex; gap: 8px; width: 100%; padding: 4px 0; }
 .rename input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: inherit; background: #fff; border: 1px solid var(--shade); border-radius: 10px; }
+.onmap { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; margin-bottom: 8px; padding: 0 12px; font: inherit; color: inherit; text-align: left; background: rgba(31, 42, 51, .07); border: 0; border-radius: 12px; cursor: pointer; }
+.onmap b { color: var(--muted); }
+.onmap[aria-pressed="true"] b { color: inherit; }
 .list .rename button { min-height: 44px; padding: 0 14px; font: inherit; background: none; border: 1px solid var(--shade); border-radius: 10px; cursor: pointer; }
 .pin svg { position: relative; display: block; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 2px 3px rgba(31, 42, 51, .35)); }
 .pin path { fill: var(--orange); stroke: #fff; stroke-width: 2; stroke-linejoin: round; }

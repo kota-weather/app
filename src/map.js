@@ -148,6 +148,29 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     });
   }
 
+  // The camera from before the saved spots were all brought into view, to go back to.
+  let held = null;
+  function fitSaved(list, cover) {
+    if (!list.length) return;
+    held ??= { center: map.getCenter().wrap().toArray(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), atHome };
+    atHome = false;
+    const bounds = list.reduce((all, s) => all.extend([s.lon, s.lat]), new maplibregl.LngLatBounds());
+    // Flat and from above, so no spot hides behind a mountain.
+    map.fitBounds(bounds, { padding: { top: 90, right: 80, left: cover.left + 40, bottom: cover.bottom + 40 }, maxZoom: SHARP_ZOOM, pitch: 0, bearing: 0, duration: 1200 });
+  }
+  function unfitSaved() {
+    if (!held) return;
+    const { atHome: wasHome, ...there } = held;
+    held = null;
+    if (wasHome) goHome();
+    else map.flyTo({ ...there, duration: 1200 });
+  }
+  // A spot chosen from there keeps the map where it is; closing it goes back to where it all started.
+  function keepView() {
+    before ??= held;
+    held = null;
+  }
+
   // While the whole country is framed, it stays framed when the screen turns or changes size.
   let atHome = view.onlyCountry && !left.camera;
   let turned = 0;
@@ -161,7 +184,8 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
   }
   // The camera to remember: null while the whole country is framed.
   function camera() {
-    if (before) return before.atHome ? null : before;
+    const kept = before ?? held;
+    if (kept) return kept.atHome ? null : kept;
     if (atHome) return null;
     const { lng, lat } = map.getCenter().wrap();
     return { center: [lng, lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
@@ -171,11 +195,12 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
   let before = null;
   map.on('movestart', (e) => {
     if (!e.originalEvent) return;
-    before = null;
+    before = held = null;
     atHome = false;
   });
   // Bring a spot to the middle of the part of the map the panel leaves free.
   function flyTo(lat, lon, zoom, cover) {
+    keepView();
     before ??= { center: map.getCenter().wrap().toArray(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), atHome };
     atHome = false;
     map.flyTo({ center: [lon, lat], zoom, offset: [cover.left / 2, -cover.bottom / 2], duration: 1500, curve: 1.3 });
@@ -262,6 +287,9 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     },
     dropPin,
     showSaved,
+    fitSaved,
+    unfitSaved,
+    keepView,
     hidePin: (hide) => pinEl.classList.toggle('away', hide),
     // Whether the screen shows the country as a whole rather than one part of it.
     overview: () => view.onlyCountry && map.getZoom() < home().zoom + 0.6,
