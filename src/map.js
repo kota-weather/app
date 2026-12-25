@@ -11,6 +11,7 @@ import { viewVisibility } from './views.js';
 import { calm, isSlow } from './motion.js';
 import { NAME_IS_LATIN } from './labels.js';
 import { aim } from './aim.js';
+import { latinExpression } from './latin.js';
 import { frame, freeArea, homePitch } from './camera.js';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -204,7 +205,8 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     const high = (key) => ['concat', ['to-string', ['get', key]], ` ${t(height)}`];
     map.setLayoutProperty('places-small', 'text-field', name);
     map.setLayoutProperty('places-large', 'text-field', name);
-    map.setLayoutProperty('road-names', 'text-field', name);
+    // Streets abroad and at home are often named only in Cyrillic.
+    map.setLayoutProperty('road-names', 'text-field', lang === 'en' ? latinExpression(name) : name);
     map.setLayoutProperty('towns', 'text-field', ['get', lang]);
     map.setLayoutProperty('peaks', 'text-field', ['concat', name, '\n', high(height === 'ft' ? 'ele_ft' : 'ele')]);
     map.setLayoutProperty('contour-labels', 'text-field', high('ele'));

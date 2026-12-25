@@ -23,5 +23,15 @@ export function toLatin(text) {
   }).join('');
 }
 
+// The same spelling for names that the map library draws itself, such as streets. Its style language has no
+// way to replace letters, so each of the first LONGEST letters is looked up on its own.
+const LONGEST = 48;
+const PAIRS = Object.entries(LETTERS).flatMap(([low, latin]) => [[low, latin], [low.toUpperCase(), latin.charAt(0).toUpperCase() + latin.slice(1)]]).flat();
+
+export function latinExpression(name) {
+  const letter = (i) => ['let', 'c', ['slice', ['var', 'name'], i, i + 1], ['match', ['var', 'c'], ...PAIRS, ['var', 'c']]];
+  return ['let', 'name', ['to-string', name], ['concat', ...Array.from({ length: LONGEST }, (_, i) => letter(i)), ['slice', ['var', 'name'], LONGEST]]];
+}
+
 // The name to show in the chosen language.
 export const inScript = (name, lang) => (lang === 'en' && hasCyrillic(name) ? toLatin(name) : name);
