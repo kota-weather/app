@@ -60,16 +60,29 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     cooperativeGestures: false,
   });
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
-  // The OpenStreetMap rules want the credits seen at the start. They may fold after five seconds,
-  // or as soon as the map is used; the button opens them again.
+  // The OpenStreetMap rules want its credit seen at the start. It may go after five seconds, or as soon as
+  // the map is used. One short line does that; the full list is folded behind the button from the beginning.
+  const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+  const credit = Object.assign(document.createElement('p'), { id: 'credit' });
+  credit.innerHTML = ['© ' + link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), link('https://www.openmaptiles.org/', 'OpenMapTiles'), link('https://open-meteo.com', 'Open-Meteo'), ...(view.satellite ? [link('https://cloudless.eox.at', 'EOxCloudless')] : [])].join(' · ');
+  container.classList.add('early');
+  container.querySelector('.maplibregl-ctrl-bottom-left').append(credit);
   const foldCredits = () => {
+    if (container.classList.contains('early')) {
+      container.classList.remove('early');
+      credit.remove();
+    }
     const credits = container.querySelector('.maplibregl-ctrl-attrib');
     credits?.classList.remove('maplibregl-compact-show');
     credits?.removeAttribute('open');
   };
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: false }), 'top-right');
 
-  container.addEventListener('pointerdown', (e) => e.target.closest('.maplibregl-ctrl-attrib') || foldCredits());
+  container.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#credit')) return;
+    // Opened by the person, it stays open while they use its links.
+    if (container.classList.contains('early') || !e.target.closest('.maplibregl-ctrl-attrib')) foldCredits();
+  });
 
   // Drawn height of the mountains, raised once. Setting the terrain anew would throw away everything drawn
   // on it, so only the height of the one that is there changes.
