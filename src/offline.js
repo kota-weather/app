@@ -1,0 +1,54 @@
+// The last forecast of each place opened or saved, kept on this device so it can be read without a connection.
+import { isCurrent } from './forecast.js';
+
+// Not under the app's own cache prefix, so a new version of the app does not throw it away.
+const NAME = 'kota-forecasts';
+const HOME = 'https://forecast.invalid/';
+export const MAX_PLACES = 30;
+// "My location" is never measured twice at exactly the same point.
+const NEAR_KM = 1;
+
+export const placeKey = ({ lat, lon }) => `${lat.toFixed(4)},${lon.toFixed(4)}`;
+const km = (a, b) => 111.32 * Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180));
+const placeOf = (request) => {
+  const [lat, lon] = request.url.slice(HOME.length).split(',').map(Number);
+  return { lat, lon };
+};
+
+export function createOffline(storage = globalThis.caches) {
+  // A device that refuses to keep anything just needs a connection.
+  const open = async () => storage?.open(NAME);
+  return {
+    // `saved` are the places that must not make room for others.
+    async keep(spot, parsed, { at = Date.now(), saved = [] } = {}) {
+      try {
+        const cache = await open();
+        const url = HOME + placeKey(spot);
+        // Put anew, so the list stays in the order of use.
+        await cache?.delete(url);
+        await cache?.put(url, new Response(JSON.stringify({ at, elevation: spot.elevation ?? null, parsed })));
+        const protectedKeys = new Set(saved.map((s) => HOME + placeKey(s)));
+        const all = (await cache?.keys()) ?? [];
+        const extra = all.filter((r) => !protectedKeys.has(r.url)).slice(0, Math.max(0, all.length - MAX_PLACES));
+        await Promise.all(extra.map((r) => cache.delete(r)));
+      } catch {
+        // No room: nothing is kept.
+      }
+    },
+    // The kept forecast, or null. One that no longer reaches today is of no use.
+    async find(spot, now = new Date()) {
+      try {
+        const cache = await open();
+        let found = await cache?.match(HOME + placeKey(spot));
+        if (!found && spot.mine) {
+          const [near] = ((await cache?.keys()) ?? []).map((r) => [km(spot, placeOf(r)), r]).filter(([d]) => d <= NEAR_KM).sort((a, b) => a[0] - b[0]);
+          if (near) found = await cache.match(near[1]);
+        }
+        const entry = await found?.json();
+        return entry && isCurrent(entry.parsed, now) ? entry : null;
+      } catch {
+        return null;
+      }
+    },
+  };
+}

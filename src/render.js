@@ -55,6 +55,14 @@ export function renderError(message, busy = false) {
   return `<p class="status">${escapeHtml(message)}</p>${busy ? renderWhy() : ''}<button class="retry" type="button">${t('retry')}</button>`;
 }
 
+// Says that the forecast below is an earlier one, and from when.
+export function renderKept(at, offline, now = Date.now()) {
+  const [then, today] = [new Date(at), new Date(now)];
+  const clock = `${String(then.getHours()).padStart(2, '0')}:${String(then.getMinutes()).padStart(2, '0')}`;
+  const time = then.toDateString() === today.toDateString() ? clock : `${then.getDate()} ${t('months').split(',')[then.getMonth()]}, ${clock}`;
+  return `<p class="kept" role="status"><span>${t(offline ? 'keptOffline' : 'keptOld', { time })}</span><button class="retry" type="button">${t('retry')}</button></p>`;
+}
+
 // A dot in the agreement colour and the count. Deliberately quiet. It opens the comparison of models.
 function agreeLine(a) {
   if (a.level === 'unknown') return `<p class="agree">${agreementText(a)}</p>`;

@@ -5,7 +5,7 @@ import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
 import { fetchForecast, isCurrent, nowIndex } from './forecast.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, renderUpdates, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
+  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
 import { startCounting } from './count.js';
@@ -23,6 +23,7 @@ import { roll, slideIn, glide } from './motion.js';
 import { STEP } from './charts.js';
 import { searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
+import { createOffline } from './offline.js';
 import { findNear } from './places.js';
 import { inCountry } from './country.js';
 import { busyText, mapFailed, t, prefs, setPrefs } from './i18n.js';
@@ -62,6 +63,11 @@ let limited = false;
 let requestId = 0;
 let loading = false;
 let loadedAt = 0;
+const offline = createOffline();
+// Set while the forecast on screen is one kept from earlier, because a new one cannot be had.
+let keptAt = 0;
+// How old a saved place's kept forecast may get before it is renewed.
+const RENEW_MS = 3 * 60 * 60 * 1000;
 const answers = createRecent();
 const answerKey = (spot) => ['spot', spot.lat, spot.lon, spot.elevation].join('|');
 // Tapping from place to place asks for the chance of rain only where someone stays this long.
@@ -141,7 +147,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
     seg.style.setProperty('--at', Math.max(0, SPOT_TABS.indexOf(tab)));
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
   } else drawHead();
-  contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(failed(), limited) : renderLoading();
+  contentEl.innerHTML = parsed ? (keptAt ? renderKept(keptAt, navigator.onLine === false) : '') + renderView(tab, parsed, pick) : failed ? renderError(failed(), limited) : renderLoading();
   drawnHour = parsed ? nowIndex(parsed) : -1;
   const current = parsed && isCurrent(parsed);
   $('sheet').dataset.sky = current ? mood(parsed) : '';
@@ -209,6 +215,7 @@ async function loadFor(next, { quiet = false } = {}) {
   if (next !== pick && tab === 'models') tab = 'now';
   pick = next;
   parsed = runs = failed = null;
+  keptAt = 0;
   showSaved = false;
   hint.hidden = true;
   contentEl.scrollTop = 0;
@@ -224,14 +231,21 @@ async function loadFor(next, { quiet = false } = {}) {
       const answer = await fetchForecast(next.lat, next.lon, next.elevation, { signal });
       if (id !== requestId) return;
       answers.keep(key, answer);
+      offline.keep(next, answer, { saved: spots.list() });
     }
     ({ value: parsed, at: loadedAt } = answers.get(key));
     loading = false;
     retryAt = 0;
     draw({ fresh: true });
   } catch (err) {
+    const kept = await offline.find(next);
     if (id !== requestId) return;
     loading = false;
+    if (kept) {
+      [parsed, loadedAt, keptAt] = [kept.parsed, kept.at, kept.at];
+      retryAt = restUntil(err);
+      return draw({ fresh: true });
+    }
     limited = Boolean(err.pause);
     failed = () => err.pause ? busyText('busy', err) : t(['offline', 'slow'].includes(err.message) ? err.message : 'failed');
     draw();
@@ -271,12 +285,34 @@ async function refresh(spot) {
   if (id !== requestId) return;
   loading = false;
   retryAt = answer ? 0 : restUntil(problem);
+  // The old one stays, and says so.
+  keptAt = answer ? 0 : loadedAt;
   if (answer) {
     [parsed, loadedAt] = [answer, Date.now()];
     answers.keep(answerKey(spot), answer);
+    offline.keep(spot, answer, { saved: spots.list() });
   }
   if (!showSaved) draw();
 }
+
+// Keeps the saved places ready for a time without a connection. One after another, and at the first
+// refusal the rest wait for the next opening.
+async function renewSaved() {
+  if (document.hidden || navigator.onLine === false) return;
+  for (const spot of spots.list().slice(0, 10)) {
+    const kept = await offline.find(spot);
+    if (kept && Date.now() - kept.at < RENEW_MS) continue;
+    const place = { ...spot, elevation: kept?.elevation ?? null };
+    const answer = await fetchForecast(place.lat, place.lon, place.elevation).catch(() => null);
+    if (!answer) return;
+    await offline.keep(place, answer, { saved: spots.list() });
+  }
+}
+renewSaved();
+window.addEventListener('online', () => {
+  if (keptAt && isOpen() && !loading) loadFor(pick, { quiet: true });
+  renewSaved();
+});
 
 headEl.addEventListener('click', (e) => {
   const button = e.target.closest('button');
@@ -288,6 +324,7 @@ headEl.addEventListener('click', (e) => {
     button.setAttribute('aria-pressed', String(saved));
     button.innerHTML = saveLabel(saved, spots.kept());
     if (saved && !spots.kept()) showHint(t('notKept'), 6000);
+    if (saved && parsed && !keptAt) offline.keep(pick, parsed, { at: loadedAt, saved: spots.list() });
     return;
   }
   goToTab(button.dataset.tab);
