@@ -109,7 +109,7 @@ export function startSky(canvas, weather) {
   const loop = (now) => {
     if (!canvas.isConnected) return stop();
     raf = requestAnimationFrame(loop);
-    if (now - last < FRAME_MS) return;
+    if (now - last < FRAME_MS || canvas.closest('[data-moving]')) return;
     paint(Math.min(0.1, (now - last) / 1000));
     last = now;
   };

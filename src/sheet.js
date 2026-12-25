@@ -21,7 +21,16 @@ export function createSheet(sheetEl, grabEl, headEl) {
   const measure = () => restingHeights(window.innerHeight, side.matches, grabEl.offsetHeight + headEl.offsetHeight);
   let heights = measure();
 
+  // While the panel moves, the sky inside it holds still, so the phone has less to draw.
+  let settle = 0;
+  function hold(ms) {
+    clearTimeout(settle);
+    sheetEl.dataset.moving = '';
+    if (ms) settle = setTimeout(() => delete sheetEl.dataset.moving, ms);
+  }
+
   function apply(h, animate = true) {
+    if (animate) hold(450);
     sheetEl.style.transition = animate ? 'transform 420ms cubic-bezier(.22,1,.36,1)' : 'none';
     sheetEl.style.transform = `translateY(${h ? heights.full - h : heights.full + NAV_PX + 40}px)`;
   }
@@ -58,7 +67,10 @@ export function createSheet(sheetEl, grabEl, headEl) {
     startY = lastY = e.clientY;
     lastT = e.timeStamp;
     heights = measure();
-    startH = heights[state];
+    // From where the panel is now, which during a slide is not yet where it will rest.
+    startH = heights.full - new DOMMatrixReadOnly(getComputedStyle(sheetEl).transform).m42;
+    hold();
+    apply(startH, false);
     velocity = 0;
     moving.setPointerCapture(e.pointerId);
   };
