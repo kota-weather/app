@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RETRY_MS, STALE_MS, nextStep, restUntil } from '../src/upkeep.js';
+import { RETRY_MS, STALE_MS, askAnew, nextStep, restUntil } from '../src/upkeep.js';
 import { nowIndex, parseForecast } from '../src/forecast.js';
 
 // Two days in Skopje around the end of summer time, 25 October 2026 at 01:00 GMT.
@@ -34,6 +34,24 @@ describe('an open forecast', () => {
   it('moves on at each hour, also when the clock shows the same hour twice', () => {
     const second = at('2026-10-25T01:00Z');
     expect(step(second, { drawnHour: nowIndex(parsed, new Date(second - 1)) })).toBe('draw');
+  });
+});
+
+describe('a forecast that could not be had', () => {
+  const failure = { open: true, shown: false, loading: false, failed: true, limited: false };
+  it('is asked for again when the connection or the person returns', () => {
+    expect(askAnew(failure)).toBe(true);
+    expect(askAnew({ ...failure, online: true })).toBe(true);
+  });
+  it('is sent anew when the connection returns while it was on its way', () => {
+    const sent = { ...failure, failed: false, loading: true };
+    expect(askAnew({ ...sent, online: true })).toBe(true);
+    expect(askAnew(sent)).toBe(false);
+  });
+  it('is left alone at a limit, when closed, and when one is on screen', () => {
+    expect(askAnew({ ...failure, limited: true, online: true })).toBe(false);
+    expect(askAnew({ ...failure, open: false, online: true })).toBe(false);
+    expect(askAnew({ ...failure, shown: true, online: true })).toBe(false);
   });
 });
 

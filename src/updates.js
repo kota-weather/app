@@ -22,6 +22,7 @@ export const UPDATES = [
       'Opening Saved shows all your places as pins on the map. In that list you can keep them there always.',
       'Search works better on a weak connection, and says when it is still searching.',
       'On a weak connection, the last forecast of a place shows after three seconds while the new one loads.',
+      'A forecast that failed to load is tried again by itself when the connection returns.',
     ],
     mk: [
       'Приближете за да ги видите градовите, улиците, зградите и имињата на улиците.',
@@ -43,6 +44,7 @@ export const UPDATES = [
       'Кога ќе отворите „Зачувани“, сите места се гледаат на картата. Во списокот може да изберете да стојат таму секогаш.',
       'Пребарувањето работи подобро при слаба врска и кажува кога сè уште пребарува.',
       'При слаба врска, последната прогноза за местото се прикажува по три секунди, додека се вчитува новата.',
+      'Прогноза што не успеала да се вчита се обидува повторно сама кога ќе се врати врската.',
     ],
   },
   {

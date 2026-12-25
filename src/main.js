@@ -11,7 +11,7 @@ import {
 import { fetchRuns, runsHour } from './runs.js';
 import { startCounting } from './count.js';
 import { createRecent } from './recent.js';
-import { STALE_MS, nextStep, restUntil } from './upkeep.js';
+import { STALE_MS, askAnew, nextStep, restUntil } from './upkeep.js';
 import { createOverlay } from './overlay.js';
 import { createFieldStore } from './fieldStore.js';
 import { createLabels } from './labels.js';
@@ -194,11 +194,14 @@ function drawRuns(fresh) {
   box.innerHTML = renderRuns(runs);
 }
 
+const lost = (online) => askAnew({ open: isOpen(), shown: Boolean(parsed), loading, failed: Boolean(failed), limited, online });
+
 // Keeps an open forecast true to the clock: a new hour moves it on, and a new day, or coming back
 // after a while, brings a new forecast. The old one stays on screen until the new one is there.
 function keepUp(back = false) {
   if (document.hidden) return;
   if (back) overlay.renew();
+  if (back && lost()) return loadFor(pick);
   if (!parsed || loading) return;
   const step = nextStep({ parsed, open: isOpen(), back, loadedAt, retryAt, drawnHour });
   if (step === 'load') return loadFor(pick, { quiet: true });
@@ -332,7 +335,8 @@ async function renewSaved() {
 }
 renewSaved();
 window.addEventListener('online', () => {
-  if (keptAt && isOpen() && !loading) loadFor(pick, { quiet: true });
+  if (lost(true)) loadFor(pick);
+  else if (keptAt && isOpen() && !loading) loadFor(pick, { quiet: true });
   renewSaved();
 });
 
