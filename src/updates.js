@@ -24,6 +24,7 @@ export const UPDATES = [
       'On a weak connection, the last forecast of a place shows after three seconds while the new one loads.',
       'A forecast that failed to load is tried again by itself when the connection returns.',
       'The last place you had open shows its forecast sooner when you start the app.',
+      'The pin now stands on the mountain top once the mountains have loaded, not below it.',
     ],
     mk: [
       'Приближете за да ги видите градовите, улиците, зградите и имињата на улиците.',
@@ -47,6 +48,7 @@ export const UPDATES = [
       'При слаба врска, последната прогноза за местото се прикажува по три секунди, додека се вчитува новата.',
       'Прогноза што не успеала да се вчита се обидува повторно сама кога ќе се врати врската.',
       'Местото што последно ви било отворено побрзо ја покажува прогнозата кога ќе ја отворите апликацијата.',
+      'Ознаката сега застанува на врвот штом ќе се вчитаат планините, а не под него.',
     ],
   },
   {

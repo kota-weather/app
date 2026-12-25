@@ -2,6 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 runs its tile work in a separate file that the bundler must be told to include.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { standOnGround } from './pins.js';
 import { buildStyle, contourTiles, PALETTE, RELIEF } from './mapStyle.js';
 import { prefs, t } from './i18n.js';
 import { BOUNDS } from './bounds.js';
@@ -92,11 +93,13 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
   // Drawn height of the mountains, raised once. Setting the terrain anew would throw away everything drawn
   // on it, so only the height of the one that is there changes.
   let relief = 0.01;
+  let seatPins = () => {};
   function stretch() {
     if (!map.terrain) return;
     map.terrain.exaggeration = relief;
     map.terrain.resetElevationCache();
     map.triggerRepaint();
+    seatPins();
   }
   map.on('terrain', stretch);
   let reliefFrame = 0;
@@ -127,6 +130,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
 
   // Small pins for the saved spots. A tap on one opens it.
   let marks = [];
+  seatPins = standOnGround(map, 'dem-terrain', () => [pin, ...marks]);
   let marked = '';
   function showSaved(list, onOpen) {
     const sign = JSON.stringify(list);
