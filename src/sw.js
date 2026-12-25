@@ -1,4 +1,5 @@
-// Keeps the app itself on the device, so it opens at once and without a connection. Weather and maps are never kept here.
+// Keeps the app itself on the device, so it opens at once and without a connection. Of the map it keeps
+// the parts seen last, so those show without a connection too. Weather is never kept here.
 // The build fills in the list of files and a version made from them (see scripts/service-worker.mjs).
 const FILES = self.__FILES__;
 const VERSION = self.__VERSION__;
@@ -7,6 +8,14 @@ const VERSION = self.__VERSION__;
 const HOME = new URL(self.registration.scope).pathname;
 const MINE = `mk-weather:${HOME}:`;
 const CACHE = MINE + VERSION;
+
+// Map tiles, heights and letters stay across versions of the app, the oldest ones making room for new ones.
+const MAPS = `${MINE}maps`;
+const MAX_TILES = 600;
+const MAP_HOME = 'https://tiles.openfreemap.org/';
+// Its list of tile addresses changes when the map data is renewed, so a fresh one goes first.
+const MAP_LIST = `${MAP_HOME}planet`;
+const isMap = (url) => url.startsWith(MAP_HOME) || url.startsWith('https://s3.amazonaws.com/elevation-tiles-prod/');
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -18,7 +27,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(MINE) && key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(MINE) && key !== CACHE && key !== MAPS).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -41,7 +50,37 @@ async function answer(event) {
   }
 }
 
+let puts = 0;
+async function keepTile(cache, request, answer) {
+  try {
+    await cache.put(request, answer);
+    // Counting everything kept takes time, so only now and then.
+    if (++puts % 50) return;
+    const all = await cache.keys();
+    await Promise.all(all.slice(0, Math.max(0, all.length - MAX_TILES)).map((old) => cache.delete(old)));
+  } catch {
+    // No room on the device: the map then simply needs a connection.
+  }
+}
+
+async function answerMap(event) {
+  const { request } = event;
+  const cache = await caches.open(MAPS);
+  const kept = await cache.match(request, { ignoreVary: true });
+  // What is behind a tile's address never changes.
+  if (kept && request.url !== MAP_LIST) return kept;
+  try {
+    const fresh = await fetch(request);
+    if (fresh.ok) event.waitUntil(keepTile(cache, request, fresh.clone()));
+    return fresh;
+  } catch (err) {
+    if (kept) return kept;
+    throw err;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
+  if (event.request.method === 'GET' && isMap(event.request.url)) return event.respondWith(answerMap(event));
   const { origin, pathname } = new URL(event.request.url);
   if (event.request.method !== 'GET' || origin !== self.location.origin || !pathname.startsWith(HOME)) return;
   event.respondWith(answer(event));

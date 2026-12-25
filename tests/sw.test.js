@@ -18,6 +18,8 @@ function start({ network, others = {} }) {
         return kept?.varies && !ignoreVary ? undefined : kept;
       },
       put: async (r, res) => void store.set(full(r), res),
+      keys: async () => [...store.keys()],
+      delete: async (r) => store.delete(full(r)),
       addAll: async (all) => { for (const r of all) store.set(full(r), await network(full(r))); },
     };
   };
@@ -67,6 +69,37 @@ describe('service worker', () => {
     const sw = start({ network: down, others: { 'mk-weather:/weather/:v1': {}, 'mk-weather:/other/:v1': {}, 'sibling-app': {} } });
     await sw.send('activate');
     expect([...sw.stores.keys()]).toEqual(['mk-weather:/other/:v1', 'sibling-app']);
+  });
+  it('shows the parts of the map seen before without a connection, and keeps them across versions', async () => {
+    const tile = 'https://tiles.openfreemap.org/planet/1/9/2/3.pbf';
+    const height = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/9/2/3.png';
+    const list = 'https://tiles.openfreemap.org/planet';
+    let asked = [];
+    let network = async (url) => (asked.push(url), file(`${url}#${asked.length}`));
+    const sw = start({ network: (url) => network(url) });
+    for (const url of [tile, height, list]) await sw.get(url);
+    await sw.send('activate');
+    asked = [];
+    await sw.get(tile);
+    expect((await sw.get(list)).name).toBe(`${list}#1`);
+    expect(asked).toEqual([list]);
+    network = down;
+    for (const url of [tile, height, list]) expect((await sw.get(url)).name).toContain(url);
+    await expect(sw.get(`${tile}?never-seen`)).rejects.toThrow('offline');
+  });
+  it('makes room by dropping the oldest parts of the map, and keeps no failed ones', async () => {
+    const sw = start({ network: async (url) => file(url, !url.includes('bad')) });
+    const at = (n) => `https://tiles.openfreemap.org/planet/1/14/${n}/1.pbf`;
+    await sw.get(at('bad'));
+    for (let n = 1; n <= 650; n++) await sw.get(at(n));
+    const kept = [...sw.stores.get('mk-weather:/weather/:maps').keys()];
+    expect(kept.length).toBe(600);
+    expect(kept[0]).toBe(at(51));
+  });
+  it('never keeps a forecast', async () => {
+    const sw = start({ network: async (url) => file(url) });
+    expect(await sw.get('https://api.open-meteo.com/v1/forecast?latitude=42')).toBeUndefined();
+    expect(sw.stores.size).toBe(0);
   });
   it('keeps out of other folders and does not keep errors', async () => {
     const sw = start({ network: async (url) => file(url, false) });
