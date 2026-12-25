@@ -125,6 +125,29 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     pinEl.classList.add('drop');
   }
 
+  // Small pins for the saved spots. A tap on one opens it.
+  let marks = [];
+  let marked = '';
+  function showSaved(list, onOpen) {
+    const sign = JSON.stringify(list);
+    if (sign === marked) return;
+    marked = sign;
+    for (const mark of marks) mark.remove();
+    marks = list.map(({ lat, lon, title }, i) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'savedpin';
+      el.setAttribute('aria-label', title);
+      el.title = title;
+      el.innerHTML = '<svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 41C16 41 1.5 25.5 1.5 15.5a14.5 14.5 0 0 1 29 0C30.5 25.5 16 41 16 41Z"/><circle cx="16" cy="15.5" r="5.5"/></svg>';
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onOpen(i);
+      });
+      return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([lon, lat]).addTo(map);
+    });
+  }
+
   // While the whole country is framed, it stays framed when the screen turns or changes size.
   let atHome = view.onlyCountry && !left.camera;
   let turned = 0;
@@ -238,6 +261,8 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
       before = null;
     },
     dropPin,
+    showSaved,
+    hidePin: (hide) => pinEl.classList.toggle('away', hide),
     // Whether the screen shows the country as a whole rather than one part of it.
     overview: () => view.onlyCountry && map.getZoom() < home().zoom + 0.6,
     // A tapped spot keeps the zoom unless the map is still far out.

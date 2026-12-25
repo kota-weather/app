@@ -22,6 +22,20 @@ describe('savedSpots', () => {
     expect(s.list()).toHaveLength(1);
     expect(s.kept()).toBe(false);
   });
+  it('takes a name given to a saved spot, and keeps it', () => {
+    const storage = memory();
+    const spots = savedSpots(storage);
+    spots.toggle({ name: '', lat: 41.5, lon: 21.5 });
+    spots.name({ lat: 41.5, lon: 21.5 }, '  Grandma  ', true);
+    expect(savedSpots(storage).list()).toEqual([{ name: 'Grandma', lat: 41.5, lon: 21.5, own: true }]);
+    // Emptied, it is nameless again and can be named after the place.
+    spots.name({ lat: 41.5, lon: 21.5 }, ' ', true);
+    expect(spots.list()).toEqual([{ name: '', lat: 41.5, lon: 21.5 }]);
+  });
+  it('treats the old stand-in names as no name', () => {
+    const old = ['Selected location', 'Избрана локација', 'My location', 'Моја локација'].map((name, i) => ({ name, lat: 41, lon: 21 + i }));
+    expect(savedSpots({ getItem: () => JSON.stringify(old), setItem() {} }).list().map((s) => s.name)).toEqual(['', '', '', '']);
+  });
   it('takes only real spots from what is stored', () => {
     const stored = (value) => savedSpots({ getItem: () => JSON.stringify(value), setItem() {} });
     for (const wrong of [{}, 'x', 5, null]) expect(stored(wrong).has({ lat: 1, lon: 1 })).toBe(false);

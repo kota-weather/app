@@ -24,9 +24,10 @@ export const SPOT_TABS = ['now', 'hours', 'week'];
 const TAB_TEXT = { now: 'tabNow', hours: 'tabHours', week: 'tabWeek' };
 
 // The fixed top of the panel: which spot this is, and its three tabs. The models are a view without a tab.
-export function spotTitle({ name, mine, near }) {
+export function spotTitle({ name, own, mine, near }) {
+  if (own) return name;
   if (mine) return t('locate');
-  return (name && inScript(name, prefs.lang)) ?? (near ? (near.at ? near.name : t('nearPlace', { place: near.name })) : t('spot'));
+  return (name ? inScript(name, prefs.lang) : null) ?? (near ? (near.at ? near.name : t('nearPlace', { place: near.name })) : t('spot'));
 }
 
 export function renderHead({ lat, lon, elevation, ...spot }, saved, tab, kept) {
@@ -420,14 +421,24 @@ export function renderView(tab, parsed, ctx) {
 
 export const renderSavedHead = () => `<header class="where"><div class="place"><span class="elev">${t('savedSpots')}</span></div>${closeButton()}</header>`;
 
-export function renderSaved(spots) {
+export const savedTitle = ({ name, own }) => (own ? name : name ? inScript(name, prefs.lang) : t('spot'));
+
+export function renderSaved(spots, editing = null) {
   if (!spots.length) return `<p class="status">${t('savedEmpty')}</p>`;
   return (
     `<ul class="list">` +
     spots
-      .map((s, i) =>
-        `<li><button type="button" class="open" data-i="${i}"><b>${escapeHtml(s.name)}</b><span>${escapeHtml(coordLabel(s.lat, s.lon))}</span></button>` +
-        `<button type="button" class="remove" data-i="${i}" aria-label="${t('remove')} ${escapeHtml(s.name)}">${glyph('trash')}</button></li>`)
+      .map((s, i) => {
+        const title = escapeHtml(savedTitle(s));
+        if (i === editing) {
+          return `<li><form class="rename" data-i="${i}"><input name="name" maxlength="60" autocomplete="off" value="${title}" aria-label="${t('rename')}" /><button type="submit">${t('save')}</button></form></li>`;
+        }
+        return (
+          `<li><button type="button" class="open" data-i="${i}"><b>${title}</b><span>${escapeHtml(coordLabel(s.lat, s.lon))}</span></button>` +
+          `<button type="button" class="edit" data-i="${i}" aria-label="${t('rename')} ${title}">${glyph('pencil')}</button>` +
+          `<button type="button" class="remove" data-i="${i}" aria-label="${t('remove')} ${title}">${glyph('trash')}</button></li>`
+        );
+      })
       .join('') +
     `</ul>`
   );

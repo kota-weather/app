@@ -6,7 +6,7 @@ import { createSheet } from './sheet.js';
 import { drawVillage, searchHint } from './searchHint.js';
 import { fetchForecast, isCurrent, nowIndex } from './forecast.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
+  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
 import { startCounting } from './count.js';
@@ -53,6 +53,10 @@ try {
 const VIEWS = [...SPOT_TABS, 'models'];
 let tab = 'now';
 let showSaved = false;
+// The row of the saved list being renamed.
+let editing = null;
+// Set once the map is there: puts the saved pins on it, or takes them off.
+let syncPins = () => {};
 const memory = createMemory(storage);
 let pick = memory.state.spot;
 let parsed = null;
@@ -104,8 +108,8 @@ function close() {
 
 function keepSpot() {
   if (!pick) return;
-  const { lat, lon, elevation, name, mine } = pick;
-  memory.keep({ spot: { lat, lon, elevation, name, mine }, open: isOpen() });
+  const { lat, lon, elevation, name, own, mine } = pick;
+  memory.keep({ spot: { lat, lon, elevation, name, own, mine }, open: isOpen() });
 }
 
 // Bring the last spot back as it was, with a new forecast if the old one has aged.
@@ -122,6 +126,8 @@ function reopen() {
 const isOpen = () => sheet.getState() !== 'hidden' && !showSaved;
 
 function drawBar() {
+  if (!showSaved) editing = null;
+  syncPins();
   const at = showSaved ? 'saved' : 'map';
   const buttons = [...$('bar').children];
   $('bar').style.setProperty('--at', buttons.findIndex((b) => b.dataset.mode === at));
@@ -137,7 +143,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
   if (showSaved) {
     $('sheet').dataset.sky = '';
     headEl.innerHTML = renderSavedHead();
-    contentEl.innerHTML = renderSaved(spots.list());
+    contentEl.innerHTML = renderSaved(spots.list(), editing);
     return;
   }
   if (!pick) return;
@@ -320,8 +326,12 @@ headEl.addEventListener('click', (e) => {
   if (!button) return;
   if (button.classList.contains('close')) return close();
   if (button.classList.contains('save')) {
-    spots.toggle({ name: spotTitle(pick), lat: pick.lat, lon: pick.lon });
+    // Without a name yet it is stored without one, and named after the place as soon as that is known.
+    const name = pick.own || pick.name ? spotTitle(pick) : pick.near ? spotTitle({ near: pick.near }) : '';
+    spots.toggle({ name, own: pick.own, lat: pick.lat, lon: pick.lon });
     const saved = spots.has(pick);
+    syncPins();
+    nameSaved();
     button.setAttribute('aria-pressed', String(saved));
     button.innerHTML = saveLabel(saved, spots.kept());
     if (saved && !spots.kept()) showHint(t('notKept'), 6000);
@@ -367,7 +377,14 @@ contentEl.addEventListener('click', (e) => {
   if (button?.classList.contains('open')) return goTo(spots.list()[button.dataset.i]);
   if (button?.classList.contains('remove')) {
     spots.toggle(spots.list()[button.dataset.i]);
+    editing = null;
     return draw();
+  }
+  if (button?.classList.contains('edit')) {
+    editing = Number(button.dataset.i);
+    sheet.setState('full');
+    draw();
+    return contentEl.querySelector('.rename input').select();
   }
   const chart = e.target.closest('.chart');
   if (chart && parsed) {
@@ -381,6 +398,43 @@ contentEl.addEventListener('click', (e) => {
   }
 });
 
+contentEl.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const spot = spots.list()[e.target.dataset.i];
+  const typed = e.target.elements.name.value;
+  editing = null;
+  // Left as it was, it stays a name from the map, which follows the chosen language.
+  if (spot && typed.trim() !== savedTitle(spot)) {
+    spots.name(spot, typed, true);
+    const now = spots.list()[e.target.dataset.i];
+    if (pick && spots.has(pick) && pick.lat.toFixed(4) === now.lat.toFixed(4) && pick.lon.toFixed(4) === now.lon.toFixed(4)) {
+      Object.assign(pick, { name: now.name || undefined, own: now.own, mine: now.own ? false : pick.mine });
+    }
+    nameSaved();
+  }
+  draw();
+});
+contentEl.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || editing === null) return;
+  editing = null;
+  draw();
+});
+
+// Gives saved spots without a name the name of the place they are at. Each is looked up once.
+const lookedUp = new Set();
+async function nameSaved() {
+  for (const spot of spots.list().filter((s) => !s.name)) {
+    const key = `${spot.lat}|${spot.lon}`;
+    if (lookedUp.has(key)) continue;
+    lookedUp.add(key);
+    const near = await findNear(spot, view.onlyCountry).catch(() => void lookedUp.delete(key));
+    if (!near || spots.list().find((s) => s.lat === spot.lat && s.lon === spot.lon)?.name !== '') continue;
+    spots.name(spot, spotTitle({ near }));
+    syncPins();
+    if (showSaved && editing === null) draw();
+  }
+}
+
 $('bar').addEventListener('click', (e) => {
   const next = e.target.closest('button')?.dataset.mode;
   if (!next) return;
@@ -390,6 +444,7 @@ $('bar').addEventListener('click', (e) => {
     contentEl.scrollTop = 0;
     if (sheet.getState() !== 'full') sheet.setState('half');
     keepSpot();
+    nameSaved();
     return draw();
   }
   showSpot();
@@ -424,7 +479,7 @@ function openModels() {
 }
 
 // The map choices, remembered on this device.
-const view = { satellite: false, onlyCountry: true };
+const view = { satellite: false, onlyCountry: true, pins: false };
 try {
   const stored = JSON.parse(storage.getItem('view'));
   for (const key of Object.keys(view)) if (typeof stored?.[key] === 'boolean') view[key] = stored[key];
@@ -432,7 +487,7 @@ try {
   // The defaults are fine.
 }
 
-const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, applyTexts, clearPin, rise } = createMap($('map'), {
+const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, applyTexts, clearPin, rise, showSaved: showPins, hidePin } = createMap($('map'), {
   view,
   left: memory.state,
   onPick(spot) {
@@ -490,6 +545,7 @@ function clearLoosePin() {
 
 function setView(key, value) {
   set(key, value);
+  syncPins();
   drawOptions();
   if (key === 'onlyCountry') applyTexts();
   if (key === 'onlyCountry' && overlay.getMode()) overlay.setMode(overlay.getMode());
@@ -504,7 +560,7 @@ function goTo(place) {
   // Choosing a place abroad opens the world, instead of refusing.
   if (view.onlyCountry && !inCountry(place.lat, place.lon)) setView('onlyCountry', false);
   dropPin([place.lon, place.lat]);
-  loadFor({ lat: place.lat, lon: place.lon, name: place.name, mine: place.mine, elevation: null });
+  loadFor({ lat: place.lat, lon: place.lon, name: place.name || undefined, own: place.own, mine: place.mine, elevation: null });
   show(place.lat, place.lon, sheet.cover());
 }
 
@@ -625,6 +681,15 @@ $('options').addEventListener('click', (e) => {
   if (button) setView(button.dataset.view, Boolean(button.dataset.value));
 });
 map.on('pitchend', drawOptions);
+
+// Saved pins stand on the map while the saved list is open, or always when chosen so under Layers.
+// With the list open the dropped pin steps aside.
+syncPins = () => {
+  hidePin(showSaved);
+  const list = showSaved || view.pins ? spots.list() : [];
+  showPins(list.map((s) => ({ lat: s.lat, lon: s.lon, title: savedTitle(s) })), (i) => goTo(spots.list()[i]));
+};
+syncPins();
 
 // Every fixed text on the page, in the chosen language and units.
 function applyPrefs() {

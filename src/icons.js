@@ -26,6 +26,7 @@ export function icon(kind, night = false, size = 28) {
 const GLYPHS = {
   star: 'M12 4l2.5 5.2 5.7.8-4.1 4 1 5.7L12 17l-5.1 2.7 1-5.7-4.1-4 5.7-.8z',
   close: 'M6 6l12 12M18 6L6 18',
+  pencil: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
   trash: 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12',
   wind: 'M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 14h15a2.5 2.5 0 1 1-2.5 2.5',
   next: 'M9 5l7 7-7 7',

@@ -92,6 +92,14 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 
 /* The pin falls, and a ring marks where it lands. */
 .pin { width: 32px; height: 42px; }
+.pin.away { display: none; }
+.savedpin { width: 26px; height: 34px; padding: 0; background: none; border: 0; cursor: pointer; }
+.savedpin svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(31, 42, 51, .35)); }
+.savedpin path { fill: var(--ink); stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
+.savedpin circle { fill: #fff; }
+.rename { display: flex; gap: 8px; width: 100%; padding: 4px 0; }
+.rename input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: inherit; background: #fff; border: 1px solid var(--shade); border-radius: 10px; }
+.list .rename button { min-height: 44px; padding: 0 14px; font: inherit; background: none; border: 1px solid var(--shade); border-radius: 10px; cursor: pointer; }
 .pin svg { position: relative; display: block; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 2px 3px rgba(31, 42, 51, .35)); }
 .pin path { fill: var(--orange); stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
 .pin circle { fill: #fff; }
@@ -270,7 +278,7 @@ thead th { font-size: 12px; font-weight: 400; color: var(--muted); }
 .scroll { overflow-x: auto; }
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { display: flex; align-items: center; border-bottom: 1px solid var(--shade); }
-.list .remove { flex: none; width: 44px; height: 44px; background: none; border: 0; color: var(--muted); cursor: pointer; }
+.list .remove, .list .edit { flex: none; width: 44px; height: 44px; background: none; border: 0; color: var(--muted); cursor: pointer; }
 
 .wx { flex: none; }
 .wx .sun { fill: #f2b414; }
@@ -343,7 +351,7 @@ b, strong, th, .facts-list dd, .dn, .day .hi, .chart .dayname, .ramp, .windline 
 .save { display: inline-flex; align-items: center; gap: 8px; }
 .save[aria-pressed='true'] { color: var(--blue); }
 .save[aria-pressed='true'] .ui { fill: currentColor; }
-.list .remove { display: grid; place-items: center; }
+.list .remove, .list .edit { display: grid; place-items: center; }
 .coming i { display: grid; place-items: center; }
 .arrow { vertical-align: -2px; }
 
