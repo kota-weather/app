@@ -13,6 +13,8 @@ export const UPDATES = [
       'A lighter panel, and a lighter map on slower phones.',
       'When the weather service’s limit is reached, you can read why.',
       'The data credits at the start are now one short line.',
+      'My location no longer pulls you away from a place you chose while it was still searching.',
+      'Search results no longer reopen after you have closed them.',
     ],
     mk: [
       'Приближете за да ги видите градовите, улиците, зградите и имињата на улиците.',
@@ -25,6 +27,8 @@ export const UPDATES = [
       'Полесен панел и полесна карта на побавни телефони.',
       'Кога ќе се достигне ограничувањето на услугата за прогноза, можете да прочитате зошто.',
       'Изворите на податоците на почетокот сега се во еден краток ред.',
+      '„Моја локација“ повеќе не ве префрла од место што сте го избрале додека таа сè уште бараше.',
+      'Резултатите од пребарувањето повеќе не се отвораат сами откако ќе ги затворите.',
     ],
   },
   {

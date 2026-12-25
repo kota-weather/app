@@ -517,7 +517,7 @@ let found = [];
 async function search() {
   const id = ++searchId;
   const query = input.value.trim();
-  if (query.length < 2) return (results.hidden = true);
+  if (query.length < 2) return closeResults();
   try {
     const places = await searchPlaces(query, view.onlyCountry);
     if (id !== searchId) return;
@@ -555,11 +555,11 @@ $('locate').addEventListener('click', () => {
     return showHint(t('needSecure'), 4000);
   }
   showHint(t('finding'));
+  // Finding can take long. A place chosen in the meantime is not left for it.
+  const chosen = pick;
   navigator.geolocation.getCurrentPosition(
-    ({ coords }) => {
-      goTo({ lat: coords.latitude, lon: coords.longitude, mine: true, name: t('locate') });
-    },
-    () => showHint(t('noLocation'), 3000),
+    ({ coords }) => pick === chosen && goTo({ lat: coords.latitude, lon: coords.longitude, mine: true, name: t('locate') }),
+    () => pick === chosen && showHint(t('noLocation'), 3000),
     { enableHighAccuracy: true, timeout: 15000 },
   );
 });
@@ -568,9 +568,15 @@ if (!pick) showHint(t('tapHint'));
 
 // The two small menus. Returns whether one was open.
 const pops = { gear: 'settings', layers: 'options' };
+// Also calls off a search still on its way, so its answer cannot open the list again.
+function closeResults() {
+  clearTimeout(searchTimer);
+  searchId++;
+  results.hidden = true;
+}
 function closePops(except) {
   let was = !results.hidden && except !== 'results';
-  if (was) results.hidden = true;
+  if (except !== 'results') closeResults();
   for (const [button, pop] of Object.entries(pops)) {
     if (button === except || $(pop).hidden) continue;
     was = true;
@@ -622,7 +628,7 @@ function applyPrefs() {
   $('settings').innerHTML = renderSettings();
   if (pref) $('settings').querySelector(`[data-pref="${pref}"][data-value="${value}"]`)?.focus();
   applyTexts();
-  results.hidden = true;
+  closeResults();
   if (!pick && !hint.hidden) showHint(t('tapHint'));
   drawOptions();
   overlay.refresh();
