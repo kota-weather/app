@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from 'vitest';
-import { CHOICES, STRINGS, t, setPrefs } from '../src/i18n.js';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { CHOICES, STRINGS, t, mapFailed, setPrefs } from '../src/i18n.js';
 import {
   temp, wind, windWithUnit, agreementText, dayName, num, elevationLabel, rainAmount, rainNumber, rainWithUnit, snowWithUnit, pressureWithUnit, distanceWithUnit,
 } from '../src/format.js';
@@ -62,5 +62,15 @@ describe('units', () => {
     setPrefs({ lang: 'xx', temp: 'k', wind: 5 });
     expect(temp(10)).toBe('10°');
     expect(t('close')).toBe('Close');
+  });
+});
+
+describe('a layer that did not load', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('says so when there is no connection, instead of asking to try again in a minute', () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(mapFailed()).toBe(t('offline'));
+    vi.stubGlobal('navigator', { onLine: true });
+    expect(mapFailed()).toBe(t('mapFailed'));
   });
 });

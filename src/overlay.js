@@ -5,7 +5,7 @@ import { corners } from './mapStyle.js';
 import { covers } from './fieldStore.js';
 import { dayName, num, rainDigits, temp, toRain } from './format.js';
 import { calm } from './motion.js';
-import { busyText, t, prefs } from './i18n.js';
+import { busyText, mapFailed, t, prefs } from './i18n.js';
 import { wallTime, zoneName } from './clock.js';
 
 // Further out than this, twelve columns are too few to mean anything.
@@ -112,7 +112,7 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
         const busy = err.message === 'busy';
         if (!fits()) drop();
         status('–');
-        onProblem(busy ? busyText('mapBusy', err) : t('mapFailed'));
+        onProblem(busy ? busyText('mapBusy', err) : mapFailed(), busy);
         clearTimeout(retry);
         if (busy) retry = setTimeout(async () => mode && (await load()) && draw(), err.pause.ms + 1000);
       }

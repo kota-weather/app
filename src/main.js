@@ -5,7 +5,7 @@ import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
 import { fetchForecast, isCurrent, nowIndex } from './forecast.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
+  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, renderSavedHead, renderResults, renderSettings, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
 import { startCounting } from './count.js';
@@ -25,7 +25,7 @@ import { searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
 import { findNear } from './places.js';
 import { inCountry } from './country.js';
-import { busyText, t, prefs, setPrefs } from './i18n.js';
+import { busyText, mapFailed, t, prefs, setPrefs } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const hint = $('hint');
@@ -58,6 +58,7 @@ let runs = null;
 // The request and hour the chance of rain was last asked for.
 let runsAsked = '';
 let failed = null;
+let limited = false;
 let requestId = 0;
 let loading = false;
 let loadedAt = 0;
@@ -70,12 +71,19 @@ let drawnHour = -1;
 let hintTimer = 0;
 let stopSky = () => {};
 
-function showHint(text, ms = 0) {
+function showHint(text, ms = 0, busy = false) {
   hint.textContent = text;
+  if (busy) hint.insertAdjacentHTML('beforeend', renderWhy());
   hint.hidden = false;
   clearTimeout(hintTimer);
   if (ms) hintTimer = setTimeout(() => (hint.hidden = true), ms);
 }
+
+// Someone who reads the reason gets the time for it.
+hint.addEventListener('toggle', (e) => {
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => (hint.hidden = true), e.target.open ? 30000 : 3000);
+}, true);
 
 // Give the map the whole screen back. The spot is kept, so Map can open it again.
 function close() {
@@ -133,7 +141,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
     seg.style.setProperty('--at', Math.max(0, SPOT_TABS.indexOf(tab)));
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
   } else drawHead();
-  contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(failed()) : renderLoading();
+  contentEl.innerHTML = parsed ? renderView(tab, parsed, pick) : failed ? renderError(failed(), limited) : renderLoading();
   drawnHour = parsed ? nowIndex(parsed) : -1;
   const current = parsed && isCurrent(parsed);
   $('sheet').dataset.sky = current ? mood(parsed) : '';
@@ -224,6 +232,7 @@ async function loadFor(next, { quiet = false } = {}) {
   } catch (err) {
     if (id !== requestId) return;
     loading = false;
+    limited = Boolean(err.pause);
     failed = () => err.pause ? busyText('busy', err) : t(['offline', 'slow'].includes(err.message) ? err.message : 'failed');
     draw();
     // The shortest limit is over within a minute, so an open panel then tries by itself.
@@ -397,7 +406,7 @@ const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, ap
   onSky: () => closePops(),
 });
 const store = createFieldStore(storage);
-const problem = (text) => showHint(text, 4000);
+const problem = (text, busy) => showHint(text, busy ? 7000 : 4000, busy);
 const overlay = createOverlay({
   map, el: $('field'), scale: $('scale'), view, store, onProblem: problem,
   onDraw(playing) {
@@ -407,7 +416,7 @@ const overlay = createOverlay({
     $('layer-note').hidden = !overlay.explain();
   },
 });
-const labels = createLabels({ map, view, store, overlay, onProblem: (err) => problem(err.pause ? busyText('mapBusy', err) : t('mapFailed')) });
+const labels = createLabels({ map, view, store, overlay, onProblem: (err) => problem(err.pause ? busyText('mapBusy', err) : mapFailed(), Boolean(err.pause)) });
 $('field').querySelector('[data-part="off"]').addEventListener('click', () => setLayer(null));
 
 // The line above the country, written from the same grid as the layer that is on.

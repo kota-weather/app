@@ -47,8 +47,11 @@ export function renderLoading() {
   return `<div class="hero loading"><p>${t('fetching')}</p></div>`;
 }
 
-export function renderError(message) {
-  return `<p class="status">${escapeHtml(message)}</p><button class="retry" type="button">${t('retry')}</button>`;
+// The reason behind a reached limit, for who wants to know.
+export const renderWhy = () => `<details class="why"><summary>${t('why')}</summary><p>${t('whyBusy')}</p></details>`;
+
+export function renderError(message, busy = false) {
+  return `<p class="status">${escapeHtml(message)}</p>${busy ? renderWhy() : ''}<button class="retry" type="button">${t('retry')}</button>`;
 }
 
 // A dot in the agreement colour and the count. Deliberately quiet. It opens the comparison of models.
