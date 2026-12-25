@@ -394,6 +394,7 @@ const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, ap
     follow(spot.lat, spot.lon, sheet.cover());
   },
   onOutside: () => closePops() || showHint(t('outside'), 3500),
+  onSky: () => closePops(),
 });
 const store = createFieldStore(storage);
 const problem = (text) => showHint(text, 4000);

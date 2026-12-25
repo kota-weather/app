@@ -10,6 +10,7 @@ import { border, inCountry } from './country.js';
 import { viewVisibility } from './views.js';
 import { calm, isSlow } from './motion.js';
 import { NAME_IS_LATIN } from './labels.js';
+import { aim } from './aim.js';
 import { frame, freeArea, homePitch } from './camera.js';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -38,7 +39,7 @@ const NAMES = { peaks: ['has', 'name'], 'places-small': ofClass('village', 'subu
 const WORLD = { center: [18, 45], zoom: 2.8, pitch: 0, bearing: 0 };
 
 // `left` is how the app was left: { camera, tilt }.
-export function createMap(container, { view, left, onPick, onOutside }) {
+export function createMap(container, { view, left, onPick, onOutside, onSky }) {
   // The tilt the person chose, if any.
   let { tilt } = left;
   // The whole country, as large as this screen allows.
@@ -139,10 +140,24 @@ export function createMap(container, { view, left, onPick, onOutside }) {
     map.flyTo({ center: [lon, lat], zoom, offset: [cover.left / 2, -cover.bottom / 2], duration: 1500, curve: 1.3 });
   }
 
+  // The ground under a point of the screen, or null for the sky. The map answers for the sky with a place
+  // behind the eye, so whatever lies behind the lower edge of the screen is not what was tapped.
+  function groundAt(x, y) {
+    const { clientWidth, clientHeight } = container;
+    const spot = map.unproject([x, y]);
+    if (y > clientHeight / 2) return spot;
+    const near = map.unproject([clientWidth / 2, clientHeight]);
+    const turn = (map.getBearing() * Math.PI) / 180;
+    const ahead = (spot.lng - near.lng) * Math.cos((near.lat * Math.PI) / 180) * Math.sin(turn) + (spot.lat - near.lat) * Math.cos(turn);
+    return ahead > 0 ? spot : null;
+  }
+
   map.on('click', (e) => {
-    const { lat, lng } = e.lngLat.wrap();
+    const ground = aim(groundAt, e.point);
+    if (!ground) return onSky?.();
+    const { lat, lng } = ground.wrap();
     if (Math.abs(lat) > 85 || (view.onlyCountry && !inCountry(lat, lng))) return onOutside?.();
-    const drawn = map.getZoom() >= SHARP_ZOOM ? map.queryTerrainElevation(e.lngLat) : null;
+    const drawn = map.getZoom() >= SHARP_ZOOM ? map.queryTerrainElevation(ground) : null;
     const elevation = usableElevation(drawn === null ? null : drawn / relief);
     dropPin([lng, lat]);
     onPick({ lat, lon: lng, elevation });
