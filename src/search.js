@@ -42,9 +42,31 @@ export function toPlaces(features, onlyCountry = true) {
   return places.sort((a, b) => big(a) - big(b)).slice(0, 8);
 }
 
-export async function searchPlaces(query, onlyCountry = true, options) {
-  const answers = await Promise.all(
-    searchUrls(query, onlyCountry).map(async (url) => (await ask(url, options)).features ?? []),
-  );
-  return toPlaces((onlyCountry ? answers : answers.reverse()).flat(), onlyCountry);
+// Once something is found, how long the other requests may still take.
+const GRACE_MS = 3000;
+
+// One request that fails or hangs does not take the others down with it.
+export async function searchPlaces(query, onlyCountry = true, { grace = GRACE_MS, ...options } = {}) {
+  const urls = searchUrls(query, onlyCountry);
+  const answers = urls.map(() => null);
+  let problem = null;
+  const places = () => {
+    const known = answers.map((features) => features ?? []);
+    return toPlaces((onlyCountry ? known : known.reverse()).flat(), onlyCountry);
+  };
+  await new Promise((done) => {
+    const all = urls.map(async (url, i) => {
+      try {
+        answers[i] = (await ask(url, options)).features ?? [];
+        if (places().length) setTimeout(done, grace);
+      } catch (err) {
+        problem = err;
+      }
+    });
+    Promise.all(all).then(done);
+  });
+  const found = places();
+  // "Nothing found" is only true when every request was answered.
+  if (!found.length && problem) throw problem;
+  return found;
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { searchUrls, toPlaces } from '../src/search.js';
+import { searchPlaces, searchUrls, toPlaces } from '../src/search.js';
 
 const feature = (name, value, lon, lat, extra = {}) => ({
   geometry: { coordinates: [lon, lat] },
@@ -33,5 +33,34 @@ describe('search', () => {
     ]);
     expect(places.map((p) => p.name)).toEqual(['Galichnik', 'Hotel Neda']);
     expect(places[0]).toEqual({ name: 'Galichnik', kind: 'Village', area: 'Mavrovo', lat: 41.59, lon: 20.65 });
+  });
+});
+
+describe('a search on a bad connection', () => {
+  const bitola = { ok: true, status: 200, json: async () => ({ features: [feature('Bitola', 'city', 21.33, 41.03)] }) };
+  const none = { ok: true, status: 200, json: async () => ({ features: [] }) };
+  // One answer for each of the three requests: settlements, natural features, everything.
+  const service = (...answers) => async (url) => {
+    const tag = new URL(url).searchParams.get('osm_tag');
+    const answer = answers[['place', 'natural', null].indexOf(tag)];
+    if (answer instanceof Error) throw answer;
+    return answer;
+  };
+  const down = new Error('down');
+  const never = new Promise(() => {});
+  const names = async (...answers) => (await searchPlaces('Bitola', true, { fetchImpl: service(...answers), grace: 20 })).map((p) => p.name);
+
+  it('shows what was found when one request fails', async () => {
+    expect(await names(bitola, down, none)).toEqual(['Bitola']);
+  });
+  it('does not wait long for the rest once something was found', async () => {
+    expect(await names(bitola, never, none)).toEqual(['Bitola']);
+  });
+  it('fails when nothing came through', async () => {
+    await expect(names(down, down, down)).rejects.toThrow('down');
+  });
+  it('does not say that nothing exists when a request failed', async () => {
+    await expect(names(none, down, none)).rejects.toThrow('down');
+    expect(await names(none, none, none)).toEqual([]);
   });
 });

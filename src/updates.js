@@ -20,6 +20,7 @@ export const UPDATES = [
       'The search field now says just “Search”, sometimes with a village you may not know.',
       'Saved places can be renamed, and are named after where they are.',
       'Opening Saved shows all your places as pins on the map. In that list you can keep them there always.',
+      'Search works better on a weak connection, and says when it is still searching.',
     ],
     mk: [
       'Приближете за да ги видите градовите, улиците, зградите и имињата на улиците.',
@@ -39,6 +40,7 @@ export const UPDATES = [
       'Полето за пребарување сега вели само „Пребарај“, понекогаш со село што можеби не го знаете.',
       'Зачуваните места може да се преименуваат, а името го добиваат според тоа каде се.',
       'Кога ќе отворите „Зачувани“, сите места се гледаат на картата. Во списокот може да изберете да стојат таму секогаш.',
+      'Пребарувањето работи подобро при слаба врска и кажува кога сè уште пребарува.',
     ],
   },
   {

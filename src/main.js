@@ -590,13 +590,22 @@ async function search() {
   const id = ++searchId;
   const query = input.value.trim();
   if (query.length < 2) return closeResults();
+  // A quick answer needs no announcement.
+  setTimeout(() => {
+    if (id !== searchId || answered) return;
+    results.innerHTML = `<li class="none" role="status">${t('searching')}</li>`;
+    results.hidden = false;
+  }, 500);
+  let answered = false;
   try {
     const places = await searchPlaces(query, view.onlyCountry);
     if (id !== searchId) return;
+    answered = true;
     found = places;
     results.innerHTML = renderResults(places);
   } catch {
     if (id !== searchId) return;
+    answered = true;
     results.innerHTML = `<li class="none">${t('searchDown')}</li>`;
   }
   results.hidden = false;
