@@ -5,7 +5,7 @@ const within = (v, min, max) => typeof v === 'number' && v >= min && v <= max;
 export function cleanState(raw) {
   const state = { camera: null, tilt: null, layer: null, spot: null, open: false };
   const c = raw?.camera;
-  if (Array.isArray(c?.center) && within(c.center[0], -180, 180) && within(c.center[1], -85, 85) && within(c.zoom, 0, 14) && within(c.pitch, 0, 80) && within(c.bearing, -180, 180)) {
+  if (Array.isArray(c?.center) && within(c.center[0], -180, 180) && within(c.center[1], -85, 85) && within(c.zoom, 0, 16) && within(c.pitch, 0, 80) && within(c.bearing, -180, 180)) {
     state.camera = { center: [c.center[0], c.center[1]], zoom: c.zoom, pitch: c.pitch, bearing: c.bearing };
   }
   if (within(raw?.tilt, 0, 80)) state.tilt = raw.tilt;

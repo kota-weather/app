@@ -54,7 +54,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     ...(view.onlyCountry ? home(false) : { ...(left.camera ?? WORLD), pitch: 0, bearing: 0 }),
     maxPitch: 80,
     minZoom: view.onlyCountry ? 5.6 : 1.5,
-    maxZoom: 14,
+    maxZoom: 16,
     maxBounds: view.onlyCountry ? AROUND : undefined,
     attributionControl: false,
     cooperativeGestures: false,
@@ -189,6 +189,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     const high = (key) => ['concat', ['to-string', ['get', key]], ` ${t(height)}`];
     map.setLayoutProperty('places-small', 'text-field', name);
     map.setLayoutProperty('places-large', 'text-field', name);
+    map.setLayoutProperty('road-names', 'text-field', name);
     map.setLayoutProperty('towns', 'text-field', ['get', lang]);
     map.setLayoutProperty('peaks', 'text-field', ['concat', name, '\n', high(height === 'ft' ? 'ele_ft' : 'ele')]);
     map.setLayoutProperty('contour-labels', 'text-field', high('ele'));

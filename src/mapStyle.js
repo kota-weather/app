@@ -18,6 +18,9 @@ export const PALETTE = {
   contour: '#A9B7BD',
   shade: '#C9D2D5',
   water: '#D5E0E4',
+  built: '#D3D6D6',
+  building: '#BCC2C4',
+  street: '#FFFFFF',
   orange: '#E2622B',
 };
 
@@ -149,6 +152,23 @@ export function buildStyle() {
           'hillshade-accent-color': PALETTE.shade,
         },
       },
+      // Towns: the built-up area from afar, single buildings from close by.
+      {
+        id: 'built',
+        type: 'fill',
+        source: 'omt',
+        'source-layer': 'landuse',
+        filter: ['in', 'class', 'residential', 'suburb', 'quarter', 'neighbourhood', 'commercial', 'industrial', 'retail'],
+        paint: { 'fill-color': PALETTE.built, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0.5, 11, 0.85] },
+      },
+      {
+        id: 'buildings',
+        type: 'fill',
+        source: 'omt',
+        'source-layer': 'building',
+        minzoom: 13,
+        paint: { 'fill-color': PALETTE.building, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0, 14, 1] },
+      },
       {
         id: 'water',
         type: 'fill',
@@ -178,13 +198,26 @@ export function buildStyle() {
         paint: { 'line-color': PALETTE.ink, 'line-opacity': 0.35, 'line-width': 1.2, 'line-dasharray': [4, 3] },
       },
       {
+        id: 'streets',
+        type: 'line',
+        source: 'omt',
+        'source-layer': 'transportation',
+        minzoom: 11,
+        // The small ones only from close by, where there is room for them.
+        filter: ['any', ['in', ['get', 'class'], ['literal', ['secondary', 'tertiary']]], ['all', ['>=', ['zoom'], 13], ['any', ['in', ['get', 'class'], ['literal', ['minor', 'service']]], ['==', ['get', 'subclass'], 'pedestrian']]]],
+        paint: {
+          'line-color': PALETTE.street,
+          'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, ['match', ['get', 'class'], ['secondary', 'tertiary'], 0.8, 0.3], 14, ['match', ['get', 'class'], ['secondary', 'tertiary'], 3, 1.3], 16, ['match', ['get', 'class'], ['secondary', 'tertiary'], 9, 5]],
+        },
+      },
+      {
         id: 'roads',
         type: 'line',
         source: 'omt',
         'source-layer': 'transportation',
         minzoom: 8,
         filter: ['in', 'class', 'motorway', 'trunk', 'primary'],
-        paint: { 'line-color': PALETTE.contour, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 13, 2] },
+        paint: { 'line-color': PALETTE.contour, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 13, 2, 16, 10] },
       },
       {
         id: 'contour-minor',
@@ -215,6 +248,15 @@ export function buildStyle() {
           'text-size': 10,
         },
         paint: { 'text-color': '#5E7078', 'text-halo-color': PALETTE.paper, 'text-halo-width': 1.5 },
+      },
+      {
+        id: 'road-names',
+        type: 'symbol',
+        source: 'omt',
+        'source-layer': 'transportation_name',
+        minzoom: 13,
+        layout: { 'symbol-placement': 'line', 'text-field': NAME, 'text-font': FONT, 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 16, 13] },
+        paint: { 'text-color': '#4A5A63', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 },
       },
       // Covers everything drawn outside the country, but not the names, so none is cut at the border.
       { id: 'outside-mask', type: 'fill', source: 'outside-mask', paint: { 'fill-color': PALETTE.paper } },
