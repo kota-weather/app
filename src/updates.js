@@ -16,6 +16,7 @@ export const UPDATES = [
       'My location no longer pulls you away from a place you chose while it was still searching.',
       'Search results no longer reopen after you have closed them.',
       'Something wrong? “Report a problem” in Settings opens a short form.',
+      'The 7-day figures are now added up from the hourly forecast, so both screens agree.',
     ],
     mk: [
       'Приближете за да ги видите градовите, улиците, зградите и имињата на улиците.',
@@ -31,6 +32,7 @@ export const UPDATES = [
       '„Моја локација“ повеќе не ве префрла од место што сте го избрале додека таа сè уште бараше.',
       'Резултатите од пребарувањето повеќе не се отвораат сами откако ќе ги затворите.',
       'Нешто не е во ред? „Пријави проблем“ во Поставки отвора краток образец.',
+      'Бројките за 7 дена сега се пресметуваат од прогнозата по часови, па двата екрана се совпаѓаат.',
     ],
   },
   {

@@ -113,6 +113,24 @@ describe('isCurrent', () => {
   });
 });
 
+describe('the figures of a day', () => {
+  const stamps = Array.from({ length: 192 }, (_, h) => Date.parse('2026-12-21T23:00Z') / 1000 + h * 3600);
+  // 1 mm that falls from 23:00 to midnight on the first day stands at 00:00 of the second.
+  const parsed = parseForecast({
+    timezone: 'Europe/Skopje', utc_offset_seconds: 3600,
+    hourly: { time: stamps, precipitation_ecmwf_ifs025: stamps.map((_, i) => (i === 24 || i === 168 ? 1 : 0)), temperature_2m_ecmwf_ifs025: stamps.map((_, i) => i % 24) },
+    daily: { time: Array.from({ length: 8 }, (_, d) => stamps[0] + d * 86400), precipitation_sum_ecmwf_ifs025: Array(8).fill(9) },
+  });
+  it('are added up from its own hours, not taken from the service', () => {
+    expect(parsed.daily.precipitation_sum.ecmwf_ifs025.slice(0, 7)).toEqual([1, 0, 0, 0, 0, 0, 1]);
+    expect(parsed.daily.temperature_2m_max.ecmwf_ifs025[0]).toBe(23);
+  });
+  it('cover seven days, with one more asked for so the last one is whole', () => {
+    expect(parsed.dailyTimes).toHaveLength(7);
+    expect(new URL(buildUrl(41, 21)).searchParams.get('forecast_days')).toBe('8');
+  });
+});
+
 describe('real moments', () => {
   const at = (iso) => Date.parse(iso) / 1000;
   // The clocks in Skopje go forward on 28 March 2027 at 01:00 GMT. The service keeps one distance from GMT.
@@ -145,9 +163,9 @@ describe('real moments', () => {
       daily: { time: [0, 1, 2, 3].map((d) => from + d * 86400), precipitation_sum_ecmwf_ifs025: [9, 0, 7, 0], temperature_2m_max_ecmwf_ifs025: [11, 10, 20, 10] },
     });
     expect(p.dailyTimes).toEqual(['2026-10-24', '2026-10-25', '2026-10-26', '2026-10-27']);
-    // The first day is untouched, 23:00 belongs to the 25th, and the last day misses an hour.
-    expect(p.daily.precipitation_sum.ecmwf_ifs025).toEqual([9, 5, 2, null]);
-    expect(p.daily.temperature_2m_max.ecmwf_ifs025).toEqual([11, 20, 10, 10]);
+    // Rain stands at the end of its hour, so both amounts fell on the 25th. The last day misses hours.
+    expect(p.daily.precipitation_sum.ecmwf_ifs025).toEqual([0, 7, 0, null]);
+    expect(p.daily.temperature_2m_max.ecmwf_ifs025).toEqual([10, 20, 10, 10]);
   });
   it('keep the totals where the clocks change by half an hour', () => {
     // Lord Howe Island, 5 April 2026: from GMT+11 to GMT+10:30.

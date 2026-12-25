@@ -21,10 +21,9 @@ const HOURLY = [
   'wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m',
   'is_day', 'precipitation', 'precipitation_probability', 'snowfall', 'snow_depth', 'freezing_level_height', 'weather_code',
 ];
-const DAILY = [
-  'temperature_2m_max', 'temperature_2m_min', 'precipitation_sum', 'precipitation_probability_max', 'snowfall_sum',
-  'wind_speed_10m_max', 'wind_gusts_10m_max', 'uv_index_max', 'weather_code', 'sunrise', 'sunset',
-];
+// Only the times of the sun are taken as daily values. The other figures of a day are made from its hours.
+const DAILY = ['sunrise', 'sunset'];
+const DAYS = 7;
 
 // A model "agrees" when it is this close to the median.
 const TOLERANCE = { temperature_2m: 1.5, temperature_2m_max: 1.5 };
@@ -39,7 +38,8 @@ export function buildUrl(lat, lon, elevation) {
     timezone: 'auto',
     // Real moments, because the written times ignore a change of the clocks during the week.
     timeformat: 'unixtime',
-    forecast_days: '7',
+    // One day more than is shown: the last hour of the seventh day is stamped on the eighth.
+    forecast_days: String(DAYS + 1),
     wind_speed_unit: 'kmh',
   });
   if (elevation !== undefined && elevation !== null && Number.isFinite(elevation)) {
@@ -76,7 +76,6 @@ export function placeTime(parsed, ms) {
   return new Date(ms + parsed.utcOffsetSeconds * 1000).toISOString().slice(0, 16);
 }
 
-// How the service makes each daily figure from the hours stamped 00:00 to 23:00.
 const DAY_FIGURES = {
   temperature_2m_max: ['temperature_2m', 'max'], temperature_2m_min: ['temperature_2m', 'min'],
   precipitation_sum: ['precipitation', 'sum'], snowfall_sum: ['snowfall', 'sum'],
@@ -84,24 +83,20 @@ const DAY_FIGURES = {
   wind_gusts_10m_max: ['wind_gusts_10m', 'max'], uv_index_max: ['uv_index', 'max'], weather_code: ['weather_code', 'max'],
 };
 
-// The service counts its days with one distance from GMT for the whole week. When the clocks change during
-// that week, the days on the other side start an hour off, so their figures are made again from the hours.
-function trueDays(parsed) {
-  const fixed = parsed.moments.map((ms) => new Date(ms + parsed.utcOffsetSeconds * 1000).toISOString().slice(0, 10));
-  parsed.dailyTimes.forEach((date, d) => {
-    if (parsed.times.every((t, i) => (t.slice(0, 10) === date) === (fixed[i] === date))) return;
-    const hours = parsed.times.flatMap((t, i) => (t.slice(0, 10) === date ? [i] : []));
-    // A total needs the whole day; the last day of the week can miss an hour. The hours on both sides of a whole day have another date.
-    const isOther = (i, step) => placeTime(parsed, parsed.moments[i] + step * 3600000).slice(0, 10) !== date;
-    const whole = hours.length > 0 && isOther(hours[0], -1) && isOther(hours.at(-1), 1);
-    for (const [name, [variable, how]] of Object.entries(DAY_FIGURES)) {
-      for (const [model, days] of Object.entries(parsed.daily[name])) {
-        const values = hours.map((i) => parsed.hourly[variable][model]?.[i]);
-        const known = values.length > 0 && values.every((v) => typeof v === 'number') && (whole || how !== 'sum');
-        days[d] = !known ? null : how === 'sum' ? values.reduce((a, b) => a + b, 0) : Math[how](...values);
-      }
-    }
-  });
+// Each day is made from the same hours the other screens show. The service's own daily figures run some
+// hours early for models that give a value only every 3 or 6 hours.
+function dayFigures(parsed) {
+  const hoursOf = parsed.dailyTimes.map((date) => parsed.times.flatMap((t, i) => (t.slice(0, 10) === date ? [i] : [])));
+  for (const [name, [variable, how]] of Object.entries(DAY_FIGURES)) {
+    if (!Object.keys(parsed.hourly[variable]).length) continue;
+    const late = HOUR_BEFORE.includes(variable) ? 1 : 0;
+    parsed.daily[name] = Object.fromEntries(Object.entries(parsed.hourly[variable]).map(([model, series]) => [model, hoursOf.map((hours) => {
+      const values = hours.map((i) => series[i + late]);
+      // A day has 23 hours at least, also when the clocks change.
+      if (values.length < 23 || !values.every((v) => typeof v === 'number')) return null;
+      return how === 'sum' ? values.reduce((a, b) => a + b, 0) : Math[how](...values);
+    })]));
+  }
 }
 
 export function parseForecast(json) {
@@ -123,8 +118,9 @@ export function parseForecast(json) {
     for (const name of ['sunrise', 'sunset']) {
       for (const [model, days] of Object.entries(parsed.daily[name])) parsed.daily[name][model] = days.map((s) => (s ? placeTime(parsed, s * 1000) : null));
     }
-    trueDays(parsed);
   }
+  parsed.dailyTimes = parsed.dailyTimes.slice(0, DAYS);
+  dayFigures(parsed);
   return parsed;
 }
 
