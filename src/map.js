@@ -262,7 +262,9 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     // Streets abroad and at home are often named only in Cyrillic.
     map.setLayoutProperty('road-names', 'text-field', lang === 'en' ? latinExpression(name) : name);
     map.setLayoutProperty('towns', 'text-field', ['get', lang]);
-    map.setLayoutProperty('peaks', 'text-field', ['concat', name, '\n', high(height === 'ft' ? 'ele_ft' : 'ele')]);
+    // Some peaks have a name but no height.
+    const peak = height === 'ft' ? 'ele_ft' : 'ele';
+    map.setLayoutProperty('peaks', 'text-field', ['case', ['has', peak], ['concat', name, '\n', high(peak)], name]);
     map.setLayoutProperty('contour-labels', 'text-field', high('ele'));
     if (contourUnit !== height) map.getSource('contours').setTiles(contourTiles(height));
     contourUnit = height;
