@@ -94,7 +94,7 @@ export const STRINGS = {
     privacy: 'Privacy and licences', licences: 'Licences and credits',
     privacyKept: 'Only on this device: saved locations, settings, the last location and map view, and the parts of the map and the forecasts seen last, so they show without a connection.',
     privacySent: 'Sent over the internet: saved locations when the app is open, to keep their forecast ready; a location you pick, and your own when you use My location, goes to Open-Meteo for the forecast, also when the app reopens it. Open-Meteo may keep it in its logs for up to 90 days. What you type in the search and the locations you tap go to Photon to find names. The map services see which area you look at. The list of the models closest to the stations comes from GitHub, where the app itself is kept. Every service sees your IP address.',
-    privacyCount: 'Counted: visits and installs, with the country, the kind of browser and device, and the site you came from. This is done by GoatCounter, without cookies and without storing your IP address. The locations you pick are never part of it.',
+    privacyCount: 'Counted: visits and installs, with the country, the kind of browser and device, and the site you came from. This is done by GoatCounter, without cookies and without storing your IP address. The app keeps a note on your device that its install was counted, so it is counted only once. The locations you pick are never part of it.',
     privacyNone: 'The app has no accounts, no ads and no server of its own.',
   },
   mk: {
@@ -160,7 +160,7 @@ export const STRINGS = {
     privacy: 'Приватност и лиценци', licences: 'Лиценци и извори',
     privacyKept: 'Само на овој уред: зачуваните локации, поставките, последната локација и поглед на картата, и последно видените делови од картата и прогнози, за да се прикажуваат и без интернет.',
     privacySent: 'Се испраќа преку интернет: зачуваните локации додека апликацијата е отворена, за нивната прогноза да биде подготвена; локацијата што ќе ја изберете, и вашата кога користите „Моја локација“, оди до Open-Meteo за прогнозата, и кога апликацијата повторно ја отвора. Open-Meteo може да ја чува во своите записи до 90 дена. Она што го пишувате во пребарувањето и локациите што ги допирате одат до Photon за да се најдат имињата. Картографските услуги гледаат кое подрачје го разгледувате. Списокот на моделите најблиску до мерењата на станиците доаѓа од GitHub, каде што е и самата апликација. Секоја услуга ја гледа вашата IP-адреса.',
-    privacyCount: 'Се бројат посетите и инсталациите, со земјата, видот на прелистувачот и уредот, и страницата од која доаѓате. Тоа го прави GoatCounter, без колачиња и без да ја чува вашата IP-адреса. Локациите што ги избирате никогаш не се дел од ова.',
+    privacyCount: 'Се бројат посетите и инсталациите, со земјата, видот на прелистувачот и уредот, и страницата од која доаѓате. Тоа го прави GoatCounter, без колачиња и без да ја чува вашата IP-адреса. Апликацијата чува белешка на вашиот уред дека инсталацијата е изброена, за да се изброи само еднаш. Локациите што ги избирате никогаш не се дел од ова.',
     privacyNone: 'Апликацијата нема кориснички сметки, реклами ниту сопствен сервер.',
   },
 };

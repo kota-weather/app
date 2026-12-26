@@ -776,7 +776,7 @@ $('settings').addEventListener('click', (e) => {
 // A tap on the dimmed map around the card closes it too.
 $('news').addEventListener('click', (e) => (e.target === $('news') || e.target.closest('.close')) && $('news').close());
 applyPrefs();
-startCounting();
+startCounting(storage);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
