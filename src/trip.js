@@ -1,0 +1,136 @@
+// The weather along a planned trip, by fixed rules: when to start, when not to go, and which route.
+// A stop is { name, parsed, after }: a place, its forecast, and the hours from the start until it is reached.
+import { hourFrom, median, modelsOf } from './forecast.js';
+import { codesAt, kindOf } from './weather.js';
+
+const HOUR = 3600000;
+
+// From which value an hour is worth a note (1), needs care (2) or speaks against going (3).
+// Gusts, heat and cold use the limits of the app's own warnings for care and against.
+export const LIMITS = {
+  gusts: { variable: 'wind_gusts_10m', steps: [40, 60, 90] },
+  rain: { variable: 'precipitation', steps: [0.3, 4, 10] },
+  snow: { variable: 'snowfall', steps: [0.2, 1, 3] },
+  heat: { variable: 'temperature_2m', steps: [30, 35, 40] },
+  cold: { variable: 'temperature_2m', steps: [0, -10, -20], below: true },
+  feels: { variable: 'apparent_temperature', steps: [-10, -20, -30], below: true },
+};
+const SHARES = { thunder: (c) => c >= 95, ice: (c) => [56, 57, 66, 67].includes(c) };
+const NEEDED = ['temperature_2m', 'precipitation'];
+
+const levelOf = ({ steps, below }, value) => (value === null ? 0 : steps.filter((s) => (below ? value <= s : value >= s)).length);
+
+// One hour at one place. `level` is null when the forecast does not reach it: unknown is not good weather.
+// `doubt` tells that the middle of the models is fine, but at least a quarter of them see a reason for care.
+export function rateHour(parsed, index) {
+  if (index < 0 || NEEDED.some((v) => hourFrom(parsed, v, index).value === null)) return { level: null, reasons: [], doubt: false };
+  const reasons = [];
+  let doubt = false;
+  const wetAsSnow = (hourFrom(parsed, 'snowfall', index).value ?? 0) >= LIMITS.snow.steps[0];
+  for (const [id, limit] of Object.entries(LIMITS)) {
+    // Rain amounts count melted snow too, so in snow only the snow is judged.
+    if (id === 'rain' && wetAsSnow) continue;
+    const { value, values } = hourFrom(parsed, limit.variable, index);
+    const level = levelOf(limit, value);
+    if (level) reasons.push({ id, level, value });
+    const careful = values.filter((v) => levelOf(limit, v.value) >= 2).length;
+    if (level < 2 && careful >= 2 && careful * 4 >= values.length) doubt = true;
+  }
+  const codes = codesAt(parsed, index);
+  for (const [id, match] of Object.entries(SHARES)) {
+    const n = codes.filter(match).length;
+    const share = n / Math.max(codes.length, 1);
+    if (n >= 2 && share >= 0.4) reasons.push({ id, level: share >= 0.6 ? 3 : 2, value: Math.round(share * 100) });
+    else if (n >= 2 && share >= 0.25) doubt = true;
+  }
+  const fog = codes.filter((c) => kindOf(c) === 'fog').length;
+  if (fog * 2 >= codes.length && fog) reasons.push({ id: 'fog', level: 1, value: null });
+  const light = modelsOf(parsed).map((m) => parsed.hourly.is_day?.[m]?.[index]);
+  if (median(light) === 0) reasons.push({ id: 'dark', level: 1, value: null });
+  return { level: Math.max(0, ...reasons.map((r) => r.level)), reasons, doubt };
+}
+
+const momentOf = (parsed, i) => parsed.moments[i] ?? Date.parse(`${parsed.times[i]}Z`);
+
+function hourAt(parsed, ms) {
+  const first = momentOf(parsed, 0);
+  const i = Math.floor((ms - first) / HOUR);
+  return i >= 0 && i < parsed.times.length ? i : -1;
+}
+
+// The whole trip for one start. Each hour on the way is judged at the stop that is nearest in time.
+export function rateStart(stops, start) {
+  const end = stops.at(-1).after;
+  const hours = [];
+  for (let h = 0; h <= Math.ceil(end); h++) {
+    const at = Math.min(h, end);
+    const stop = stops.reduce((best, s) => (Math.abs(s.after - at) < Math.abs(best.after - at) ? s : best));
+    const index = hourAt(stop.parsed, start + at * HOUR);
+    hours.push({ stop: stop.name, time: stop.parsed.times[index] ?? null, ...rateHour(stop.parsed, index) });
+  }
+  // A stop that is passed between two whole hours, such as a summit, is always judged too.
+  for (const s of stops) {
+    if (hours.some((h) => h.stop === s.name)) continue;
+    const index = hourAt(s.parsed, start + s.after * HOUR);
+    hours.push({ stop: s.name, time: s.parsed.times[index] ?? null, ...rateHour(s.parsed, index) });
+  }
+  if (hours.some((h) => h.level === null)) return { start, level: null, score: Infinity, reasons: [], doubt: false };
+  const worst = new Map();
+  for (const h of hours) {
+    for (const r of h.reasons) {
+      const known = worst.get(r.id);
+      if (!known || r.level > known.level) worst.set(r.id, { ...r, stop: h.stop, time: h.time });
+    }
+  }
+  return {
+    start,
+    level: Math.max(...hours.map((h) => h.level)),
+    // One dangerous hour outweighs any number of merely unpleasant ones.
+    score: hours.reduce((sum, h) => sum + h.reasons.reduce((s, r) => s + [0, 1, 10, 100][r.level], 0), 0),
+    reasons: [...worst.values()].sort((a, b) => b.level - a.level),
+    doubt: hours.some((h) => h.doubt),
+  };
+}
+
+// Forecasts get weaker with every day: said in words, not as a made-up number.
+export const surenessOf = (day) => (day <= 2 ? 'good' : day <= 4 ? 'fair' : 'rough');
+
+// Every day with its best start. `from` and `to` are the hours of the day in which the trip may begin, at the first stop.
+export function planTrip(stops, now, { from = 5, to = 18, days = 7 } = {}) {
+  const route = [...stops].sort((a, b) => a.after - b.after);
+  const home = route[0].parsed;
+  const out = [];
+  for (const date of [...new Set(home.times.map((t) => t.slice(0, 10)))]) {
+    const starts = [];
+    let ahead = false;
+    home.times.forEach((t, i) => {
+      const hour = Number(t.slice(11, 13));
+      if (t.slice(0, 10) !== date || hour < from || hour > to || momentOf(home, i) < now) return;
+      ahead = true;
+      const rated = rateStart(route, momentOf(home, i));
+      if (rated.level !== null) starts.push({ ...rated, time: t });
+    });
+    if (!ahead) continue;
+    if (out.length === days) break;
+    const best = starts.reduce((a, b) => (a && (a.level < b.level || (a.level === b.level && a.score <= b.score)) ? a : b), null);
+    // The hours around the best start that are just as safe and nearly as pleasant.
+    let window = null;
+    if (best) {
+      const alike = (s) => s && s.level === best.level && s.score <= best.score + 2;
+      let [a, b] = [starts.indexOf(best), starts.indexOf(best)];
+      while (alike(starts[a - 1]) && starts[a].start - starts[a - 1].start === HOUR) a--;
+      while (alike(starts[b + 1]) && starts[b + 1].start - starts[b].start === HOUR) b++;
+      window = { from: starts[a].time, to: starts[b].time };
+    }
+    const day = Math.round((Date.parse(date) - Date.parse(home.times[hourAt(home, now)]?.slice(0, 10) ?? date)) / (24 * HOUR));
+    out.push({ date, best, window, go: best === null ? null : best.level < 3, sure: surenessOf(day), starts });
+  }
+  return out;
+}
+
+// Routes for the same day, best first. A route without a forecast comes last.
+export function compareRoutes(plans, date) {
+  const best = (p) => p.days.find((d) => d.date === date)?.best ?? null;
+  return plans.map((p) => ({ name: p.name, best: best(p) })).sort((a, b) =>
+    (a.best === null) - (b.best === null) || (a.best && (a.best.level - b.best.level || a.best.score - b.best.score)) || 0);
+}

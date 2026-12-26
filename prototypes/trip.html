@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trip planner (trial)</title>
+    <style>
+      body { margin: 0 auto; max-width: 720px; padding: 24px 16px 64px; background: #eef1f0; color: #1f2a33; font: 16px/1.45 Commissioner, system-ui, sans-serif; }
+      h1 { font-size: 26px; margin: 0 0 4px; }
+      h2 { font-size: 19px; margin: 28px 0 8px; }
+      p { margin: 0 0 12px; }
+      .quiet { color: #55666e; font-size: 14px; }
+      label { display: block; font-weight: 600; margin: 16px 0 4px; }
+      input, textarea, button { font: inherit; color: inherit; border: 1px solid #a9b7bd; border-radius: 10px; background: #fff; padding: 10px 12px; }
+      textarea { width: 100%; box-sizing: border-box; min-height: 104px; }
+      input[type='number'] { width: 76px; }
+      .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
+      .row label { margin: 0; font-weight: 400; }
+      button { background: #1f2a33; color: #fff; border: 0; padding: 12px 20px; cursor: pointer; }
+      ol { list-style: none; margin: 0; padding: 0; }
+      li { border-top: 1px solid #a9b7bd; padding: 12px 0; }
+      .say { font-weight: 600; }
+      .strip { display: flex; gap: 2px; margin-top: 8px; }
+      .strip span { flex: 1; font-size: 12px; text-align: center; padding: 3px 0; border-radius: 4px; background: #dfe5e4; }
+      .strip .l0 { background: #bfdcc4; } .strip .l1 { background: #e6e3b4; } .strip .l2 { background: #efc08f; } .strip .l3 { background: #d9705f; color: #fff; }
+      :focus-visible { outline: 2px solid #0b62b8; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <h1>Trip planner</h1>
+    <p class="quiet">A trial. It uses fixed rules on Kota's forecast. It knows nothing about the path, avalanches, water or your fitness.</p>
+    <form id="form">
+      <label for="a">Route 1: one stop on each line, with the hours after the start</label>
+      <textarea id="a" spellcheck="false"></textarea>
+      <label for="b">Route 2, to compare (may stay empty)</label>
+      <textarea id="b" spellcheck="false"></textarea>
+      <p class="quiet">Write a name or "41.00, 21.18", then the height if you know it, then the hours: Pelister 2601m +4</p>
+      <div class="row">
+        <label for="from">Start between</label><input id="from" type="number" min="0" max="23" value="5" />
+        <label for="to">and</label><input id="to" type="number" min="0" max="23" value="14" />
+        <button>Plan</button>
+      </div>
+    </form>
+    <div id="out" aria-live="polite"></div>
+    <script type="module" src="./trip-page.js"></script>
+  </body>
+</html>
