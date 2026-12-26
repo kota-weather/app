@@ -4,6 +4,14 @@ import { codesAt, isWet, kindOf, skyAt } from './weather.js';
 
 const AHEAD = 48;
 
+// Precipitation counts melted snow as well. 7 cm of fresh snow is 10 mm of water, the service's own rule.
+// A model that gives no snow amount counts only when it is dry or its sky says rain. One value for each model.
+export const liquidAt = (parsed, i) => consensusAt(parsed, 'precipitation', i).values.map(({ model, value }) => {
+  const flakes = parsed.hourly.snowfall?.[model]?.[i];
+  if (Number.isFinite(flakes)) return Math.max(0, value - (flakes * 10) / 7);
+  return value === 0 || ['drizzle', 'rain'].includes(kindOf(parsed.hourly.weather_code?.[model]?.[i])) ? value : null;
+}).filter((v) => v !== null);
+
 export function findWarnings(parsed, start) {
   const end = Math.min(parsed.times.length, start + AHEAD);
   const hours = [];
@@ -49,14 +57,6 @@ export function findWarnings(parsed, start) {
     if (hit.length) add(id, top >= 0.6 ? 3 : 2, hit, most, { after: 1 });
   };
 
-  // Precipitation counts melted snow as well. 7 cm of fresh snow is 10 mm of water, the service's own rule.
-  // A model that gives no snow amount counts only when it is dry or its sky says rain.
-  const liquid = (i) => median(consensusAt(parsed, 'precipitation', i).values.map(({ model, value }) => {
-    const flakes = parsed.hourly.snowfall?.[model]?.[i];
-    if (Number.isFinite(flakes)) return Math.max(0, value - (flakes * 10) / 7);
-    return value === 0 || ['drizzle', 'rain'].includes(kindOf(parsed.hourly.weather_code?.[model]?.[i])) ? value : null;
-  }));
-
   // Totals over the worst 24 hours in the window, said as one period because the total belongs to all of it.
   const total = (id, value, warn, severe) => {
     let best = 0;
@@ -75,7 +75,7 @@ export function findWarnings(parsed, start) {
   codes('thunder', (c) => c >= 95);
   codes('ice', (c) => [56, 57, 66, 67].includes(c));
   limit('gusts', (i) => med('wind_gusts_10m', i), 60, 90, 1, passed);
-  total('rain', liquid, 30, 60);
+  total('rain', (i) => median(liquidAt(parsed, i)), 30, 60);
   total('snow', (i) => med('snowfall', i), 10, 30);
   limit('heat', (i) => med('temperature_2m', i), 35, 40);
   limit('cold', (i) => med('temperature_2m', i), -10, -20, -1);

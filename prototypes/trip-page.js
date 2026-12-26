@@ -11,6 +11,7 @@ const VERDICT = ['Good', 'Fine, with something to know', 'Take care', 'Better no
 const WORDS = {
   gusts: (v) => `gusts of ${Math.round(v)} km/h`, rain: (v) => `rain, ${v.toFixed(1)} mm in an hour`, snow: (v) => `snow, ${v.toFixed(1)} cm in an hour`,
   heat: (v) => `${Math.round(v)}°`, cold: (v) => `${Math.round(v)}°`, feels: (v) => `feels like ${Math.round(v)}°`,
+  rainTotal: (v) => `${Math.round(v)} mm of rain in all`, snowTotal: (v) => `${Math.round(v)} cm of snow in all`,
   thunder: (v) => `thunder in ${v}% of the models`, ice: (v) => `freezing rain in ${v}% of the models`, fog: () => 'fog', dark: () => 'dark',
 };
 const SURE = { good: 'This day is close enough to plan by.', fair: 'Still a few days off: look again the day before.', rough: 'Far ahead: only a first idea.' };

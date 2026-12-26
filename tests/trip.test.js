@@ -25,7 +25,7 @@ const ids = (r) => r.reasons.map((x) => `${x.id}:${x.level}`);
 
 describe('rateHour', () => {
   it('has nothing to say about a calm, light hour', () => {
-    expect(rateHour(place(), 10)).toEqual({ level: 0, reasons: [], doubt: false });
+    expect(rateHour(place(), 10)).toMatchObject({ level: 0, reasons: [], doubt: false });
   });
   it('uses the limits of the warnings for gusts', () => {
     const at = (v) => ids(rateHour(place({ wind_gusts_10m: () => v }), 10));
@@ -36,8 +36,9 @@ describe('rateHour', () => {
     expect(ids(rateHour(p, 10))).toEqual(['rain:2']);
     expect(ids(rateHour(p, 11))).toEqual([]);
   });
-  it('judges snow as snow only', () => {
-    expect(ids(rateHour(place({ precipitation: () => 5, snowfall: () => 1.5 }), 10))).toEqual(['snow:2']);
+  it('does not judge melted snow as rain, nor lets a little snow hide the rain', () => {
+    expect(ids(rateHour(place({ precipitation: () => 2, snowfall: () => 1.5 }), 10))).toEqual(['snow:2']);
+    expect(ids(rateHour(place({ precipitation: () => 15, snowfall: () => 0.2 }), 10))).toEqual(['rain:3', 'snow:1']);
   });
   it('calls thunder by the share of the models', () => {
     const at = (n) => rateHour(place({ weather_code: (k) => (k < n ? 95 : 1) }), 10);
@@ -49,8 +50,14 @@ describe('rateHour', () => {
     expect(rateHour(place({ wind_gusts_10m: (k) => (k < 3 ? 80 : 10) }), 10)).toMatchObject({ level: 0, doubt: true });
     expect(rateHour(place({ wind_gusts_10m: (k) => (k < 2 ? 80 : 10) }), 10)).toMatchObject({ level: 0, doubt: false });
   });
+  it('also tells when some models see danger where the middle only asks for care', () => {
+    expect(rateHour(place({ wind_gusts_10m: (k) => (k < 4 ? 130 : 80) }), 10)).toMatchObject({ level: 2, doubt: true });
+  });
   it('does not take missing data for good weather', () => {
     expect(rateHour(place({ precipitation: () => null }), 10).level).toBe(null);
+    expect(rateHour(place({ wind_gusts_10m: () => null }), 10).level).toBe(null);
+    expect(rateHour(place({ weather_code: () => null }), 10).level).toBe(null);
+    expect(rateHour(place({ weather_code: (k) => (k < 2 ? 1 : null) }), 10).level).toBe(null);
     expect(rateHour(place(), -1).level).toBe(null);
   });
 });
@@ -82,6 +89,16 @@ describe('planTrip', () => {
     const [day] = planTrip(trip(storm), START);
     // Thunder stands at 14:00 for the hour from 13:00, so the last hour of the trip must be 12.
     expect(day).toMatchObject({ go: true, window: { from: '2026-06-01T05:00', to: '2026-06-01T08:00' } });
+  });
+  it('adds up steady rain and snow like the warnings do', () => {
+    const first = (over) => planTrip([{ name: 'A', parsed: place(over), after: 0 }, { name: 'B', parsed: place(over), after: 8 }], START)[0];
+    expect(first({ precipitation: () => 3.9 }).best).toMatchObject({ level: 2, reasons: [{ id: 'rainTotal', level: 2 }, { id: 'rain', level: 1 }] });
+    expect(first({ precipitation: () => 9.9 })).toMatchObject({ go: false });
+    expect(first({ precipitation: () => 5, snowfall: () => 3.4 })).toMatchObject({ go: false });
+  });
+  it('takes no stops and a night that passes midnight', () => {
+    expect(planTrip([], START)).toEqual([]);
+    expect(planTrip(trip(place()), START, { from: 20, to: 4 })[0].starts.map((s) => s.time.slice(11, 13))).toEqual(['00', '01', '02', '03', '04', '20', '21', '22', '23']);
   });
   it('says not to go when every start meets danger', () => {
     const [bad, good] = planTrip(trip(place({ wind_gusts_10m: (_, i) => (i <= 24 ? 95 : 10) })), START);
