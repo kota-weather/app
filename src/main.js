@@ -565,6 +565,8 @@ playOpening({ map, container: $('map'), country: view.onlyCountry, rise }).then(
   if (memory.state.layer && !overlay.getMode()) setLayer(memory.state.layer);
   // On a phone only the name and the tabs show, so that the map comes first.
   if (pick && sheet.getState() === 'hidden') reopen(sheet.beside() ? undefined : 'low');
+  // Here before a new version of the app can replace the file they are in.
+  loadNames().catch(() => {});
 });
 
 // Closing an open menu by tapping the map should not also choose a spot.
@@ -612,6 +614,8 @@ let searchId = 0;
 let found = [];
 let unanswered = false;
 
+// For screen readers, which miss a line that is only just added to the page.
+const say = (text) => ($('said').textContent = text);
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // With every letter the device's own names answer at once. The services are asked after a short rest in the typing.
@@ -623,19 +627,35 @@ async function search(rest = REST_MS) {
   const query = input.value.trim();
   if (!query) return closeResults();
   unanswered = false;
-  const known = await knownPlaces(query, spots.list());
+  say('');
+  const all = await knownPlaces(query, spots.list());
   if (id !== searchId) return;
+  const offline = navigator.onLine === false;
+  // Worldwide the names at home only take the first lines, and one that merely resembles the word waits for the service.
+  const abroad = !view.onlyCountry && !offline && query.length > 1;
+  const known = abroad ? all.filter((p) => p.fit < 4).slice(0, 3) : all;
+  const guesses = abroad ? all.filter((p) => p.fit === 4) : [];
   // The line below the places says how the rest of the search is going.
   const show = (places, note) => {
     found = places;
-    results.innerHTML = (places.length || !note ? renderResults(places) : '') + (note ? `<li class="none" role="status">${t(note)}</li>` : '');
+    const next = document.createElement('template');
+    next.innerHTML = (places.length || !note ? renderResults(places) : '') + (note ? `<li class="none">${t(note)}</li>` : '');
+    // Lines that stay the same are left alone, so a press or the keyboard's place in the list is not lost.
+    const lines = [...next.content.children];
+    while (results.children.length > lines.length) results.lastElementChild.remove();
+    lines.forEach((line, i) => {
+      const old = results.children[i];
+      if (!old) results.append(line);
+      else if (!old.isEqualNode(line)) old.replaceWith(line);
+    });
     results.hidden = false;
   };
   if (known.length) show(known);
   // One letter is too little to ask a service about.
   if (query.length < 2) return void (known.length || (results.hidden = true));
-  if (navigator.onLine === false) {
+  if (offline) {
     unanswered = true;
+    say(t('searchOffline'));
     return show(known, 'searchOffline');
   }
   await pause(rest);
@@ -643,12 +663,18 @@ async function search(rest = REST_MS) {
   // A quick answer needs no announcement.
   const wait = setTimeout(() => id === searchId && show(known, 'searching'), 500);
   try {
-    const others = await searchPlaces(query, view.onlyCountry, { signal });
-    if (id === searchId) show(joinPlaces(known, others, view.onlyCountry));
+    const adds = (others) => joinPlaces(known, others).length > known.length;
+    const others = await searchPlaces(query, view.onlyCountry, { signal, adds: view.onlyCountry ? adds : undefined });
+    if (id !== searchId) return;
+    const places = joinPlaces(joinPlaces(known, others), guesses);
+    show(places);
+    say(places.length ? t('foundCount', { n: places.length }) : t('nothing'));
   } catch {
     if (id !== searchId) return;
     unanswered = true;
-    show(known, known.length ? 'searchShort' : 'searchDown');
+    const note = all.length ? 'searchShort' : 'searchDown';
+    show(all, note);
+    say(t(note));
   } finally {
     clearTimeout(wait);
   }

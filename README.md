@@ -1,6 +1,6 @@
 # Kota
 
-A free, installable web app. Tap any point on Earth on a tilted 3D terrain map and get a forecast for that exact spot and elevation. Ten weather models are combined: the app shows the median and how many models agree.
+A free, installable web app. Tap any point on Earth on a tilted 3D terrain map and get a forecast for that exact spot and elevation. Ten weather models are combined: the app shows the median and how many models agree. In and around North Macedonia the temperature also leans towards the models that were closest to the weather stations lately.
 
 ## Run it
 
@@ -25,9 +25,9 @@ The full credits and licences are in [DATA-CREDITS.md](DATA-CREDITS.md). In shor
 - Map data: OpenStreetMap contributors via OpenFreeMap. Elevation: Mapzen terrain tiles, for Europe produced using Copernicus data and information funded by the European Union (EU-DEM), and [other sources](DATA-CREDITS.md#terrain).
 - Satellite view: [EOxCloudless](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2024), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), non-commercial use.
 - Country outline: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-- Place search: names in North Macedonia come with the app (© OpenStreetMap contributors, ODbL 1.0) and work offline. For everything else, what you type is sent to [Photon](https://photon.komoot.io), which searches OpenStreetMap data, and, when that does not answer, to Open-Meteo's search over [GeoNames](https://www.geonames.org) data.
+- Place search: names in North Macedonia come with the app (© OpenStreetMap contributors, ODbL 1.0) and work offline. For everything else, what you type is sent to [Photon](https://photon.komoot.io), which searches OpenStreetMap data, and, when needed, to Open-Meteo's search over [GeoNames](https://www.geonames.org) data.
 - Warnings are worked out from the models. They are not official warnings.
-- Privacy: the app has no server, accounts or ads. Visits and installs are counted with [GoatCounter](https://www.goatcounter.com), without cookies and never with a location; browsers that ask not to be tracked are not counted. A note on your device keeps an install from being counted twice. Saved spots, settings and the last view stay on your device. “Report a problem” opens a [Tally](https://tally.so) form, which receives only what you write and attach there, and your IP address. The spot you pick, or your own location when you use My location, is sent to Open-Meteo for its forecast, also when the app reopens it. Open-Meteo may keep coordinates in its logs for [up to 90 days](https://open-meteo.com/en/terms). A tapped spot is also sent to Photon to find its name. The map services see which area you look at, and every service sees your IP address.
+- Privacy: the app has no server, accounts or ads. Visits and installs are counted with [GoatCounter](https://www.goatcounter.com), without cookies and never with a location; browsers that ask not to be tracked are not counted. A note on your device keeps an install from being counted twice. Saved spots, settings and the last view stay on your device. “Report a problem” opens a [Tally](https://tally.so) form, which receives only what you write and attach there, and your IP address. The spot you pick, or your own location when you use My location, is sent to Open-Meteo for its forecast, also when the app reopens it. Open-Meteo may keep coordinates in its logs for [up to 90 days](https://open-meteo.com/en/terms). A spot tapped outside North Macedonia is also sent to Photon to find its name. The map services see which area you look at, and every service sees your IP address.
 - A planning aid, not a safety tool. Mountain weather can change fast.
 
 ## Guardrails against leaking private information

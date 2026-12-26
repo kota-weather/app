@@ -52,6 +52,12 @@ describe('places the app knows itself', () => {
     expect((await names('s'))[0]).toBe('Skopje');
     expect((await names('б'))[0]).toBe('Bitola');
   });
+  it('knows the highest peak, and lists a saved place once', async () => {
+    const [korab] = await knownPlaces('Korab');
+    expect(korab).toMatchObject({ name: 'Golem Korab', height: 2764 });
+    const skopje = { lat: 41.996, lon: 21.432, name: 'Skopje' };
+    expect((await knownPlaces('Skopje', [skopje])).filter((p) => p.name === 'Skopje').map((p) => p.kind)).toEqual(['Saved']);
+  });
   it('finds saved places too', async () => {
     const [first] = await knownPlaces('basecamp', [{ name: 'My basecamp', lat: 46, lon: 7, own: true }]);
     expect(first).toMatchObject({ name: 'My basecamp', kind: 'Saved', own: true });
@@ -64,7 +70,6 @@ describe('places the app knows itself', () => {
     const home = [{ name: 'Veles', lat: 41.715, lon: 21.775, fit: 0 }, { name: 'Velestovo', lat: 41.08, lon: 20.83, fit: 1 }];
     const others = [{ name: 'Велес', lat: 41.716, lon: 21.774 }, { name: 'Veles Street', lat: 42, lon: 21.4 }];
     expect(joinPlaces(home, others).map((p) => p.name)).toEqual(['Veles', 'Velestovo', 'Veles Street']);
-    expect(joinPlaces(home, others, false).map((p) => p.name)).toEqual(['Veles', 'Veles Street', 'Velestovo']);
   });
 });
 
@@ -106,13 +111,30 @@ describe('a search on a bad connection', () => {
     const mood = {};
     const ask = async (...answers) => {
       const start = Date.now();
-      await searchPlaces('Bitola', false, { fetchImpl: service(...answers), grace: 20, patience: 300, mood });
+      await searchPlaces('Bitola', false, { fetchImpl: service(...answers), grace: 20, patience: 300, courtesy: 20, mood });
       return Date.now() - start;
     };
     expect(await ask(never, never, never, second)).toBeGreaterThan(250);
     expect(await ask(never, never, never, second)).toBeLessThan(150);
     await ask(bitola, none, none, never);
     expect(await ask(never, never, never, second)).toBeGreaterThan(250);
+  });
+  it('does not hold the other service being faster against the first', async () => {
+    const later = (reply, ms) => new Promise((done) => setTimeout(done, ms, reply));
+    const mood = { doubtUntil: Date.now() + 60000 };
+    const before = mood.doubtUntil;
+    const quick = { grace: 20, patience: 300, courtesy: 20, mood };
+    await searchPlaces('Bitola', true, { ...quick, fetchImpl: service(none, none, later(bitola, 150), second) });
+    expect(mood.doubtUntil).toBe(before);
+    // In time for the courtesy, the first is heard and trusted again.
+    await searchPlaces('Bitola', true, { ...quick, courtesy: 200, fetchImpl: service(none, none, later(bitola, 60), second) });
+    expect(mood.doubtUntil).toBe(0);
+  });
+  it('waits for the first when the other service has nothing new', async () => {
+    const street = answer({ features: [feature('Bitola Street', 'residential', 21.43, 41.99)] });
+    const late = new Promise((done) => setTimeout(done, 120, street));
+    const found = await searchPlaces('Bitola', true, { fetchImpl: service(none, none, late, second), grace: 20, patience: 30, mood: {}, adds: () => false });
+    expect(found.map((p) => p.name)).toEqual(['Bitola Street']);
   });
   it('fails when nothing came through', async () => {
     await expect(names(down, down, down, down)).rejects.toThrow('down');

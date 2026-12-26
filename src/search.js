@@ -55,19 +55,20 @@ export async function knownPlaces(query, saved = []) {
   if (!typed) return [];
   const own = saved.filter((s) => s.name && ` ${soundOf(s.name)}`.includes(` ${typed}`)).map((s) => ({ ...s, kind: 'Saved', area: '', fit: 0 }));
   const names = await loadNames().catch(() => []);
-  const found = findNames(names, query).map((p) => {
+  // A place that is saved is not listed a second time.
+  const isOwn = (p) => own.some((s) => distanceKm(s, p) < 1.5 && p.sounds.includes(soundOf(s.name)));
+  const found = findNames(names, query).filter((p) => !isOwn(p)).map((p) => {
     const town = ['city', 'town'].includes(p.kind) ? null : closestTown(names, p);
     return { name: nameOf(p), kind: written(p.kind), area: town ? nameOf(town) : '', height: p.height || null, lat: p.lat, lon: p.lon, fit: p.fit };
   });
   return [...own, ...found].slice(0, MOST);
 }
 
-// The device's own answers and the service's in one list, each place once. Worldwide, a name that is only similar
-// at home does not stand before the place that was meant.
-export function joinPlaces(known, others, onlyCountry = true) {
+// The device's own answers and the service's in one list, each place once. What already stands in the list keeps its
+// place, so nothing moves under a finger.
+export function joinPlaces(known, others) {
   const more = others.filter((o) => !known.some((k) => distanceKm(k, o) < 1.5 && soundOf(k.name) === soundOf(o.name)));
-  if (onlyCountry) return [...known.slice(0, Math.max(5, MOST - more.length)), ...more].slice(0, MOST);
-  return [...known.filter((k) => k.fit === 0), ...more, ...known.filter((k) => k.fit !== 0)].slice(0, MOST);
+  return [...known, ...more].slice(0, MOST + 4);
 }
 
 // Open-Meteo's own search: towns and large mountains of the whole world, without streets.
@@ -81,6 +82,7 @@ export function greetBackup() {
 }
 export async function askBackup(query, onlyCountry, options) {
   const p = new URLSearchParams({ name: query.trim(), count: '8', language: prefs.lang });
+  if (onlyCountry) p.set('countryCode', 'MK');
   const { results = [] } = await ask(`${BACKUP}/v1/search?${p}`, options);
   return results
     .filter((r) => !onlyCountry || inCountry(r.latitude, r.longitude))
@@ -96,6 +98,8 @@ const GRACE_MS = 3000;
 // How long Photon may be silent before the other service is asked as well.
 const PATIENCE_MS = 800;
 const DOUBT_MS = 5 * 60 * 1000;
+// While both are asked at once, how long the other service's answer waits for Photon's, which knows more places.
+const COURTESY_MS = 250;
 const LIMIT_MS = 8000;
 
 // One request that fails or hangs does not take the others down with it.
@@ -126,31 +130,37 @@ async function askPhoton(query, onlyCountry, { grace = GRACE_MS, limit = LIMIT_M
 }
 
 // The first of the two services that finds something wins. "Nothing found" needs both to have nothing.
-// `mood` remembers that Photon was silent, so that for a while both are asked at once.
+// `mood` remembers that Photon was silent, so that for a while both are asked at once. `adds` says whether the other
+// service's answer brings anything new; if not, Photon still gets its time.
 const shared = { doubtUntil: 0 };
-export async function searchPlaces(query, onlyCountry = true, { patience = PATIENCE_MS, signal, mood = shared, ...options } = {}) {
+export async function searchPlaces(query, onlyCountry = true, { patience = PATIENCE_MS, signal, mood = shared, adds = () => true, courtesy = COURTESY_MS, ...options } = {}) {
   const stop = new AbortController();
   const callOff = () => stop.abort();
   signal?.addEventListener('abort', callOff);
   const asking = { ...options, signal: stop.signal };
   let begin;
   const turn = new Promise((resolve) => (begin = resolve));
-  const timer = setTimeout(begin, Date.now() < mood.doubtUntil ? 0 : patience);
-  let answered = false;
-  const some = (places) => {
-    if (places.length) return places;
-    begin();
-    throw new Error('none');
-  };
+  const started = Date.now();
+  const doubted = started < mood.doubtUntil;
+  const timer = setTimeout(begin, doubted ? 0 : patience);
+  let photon = 'silent';
+  const none = () => new Error('none');
   const first = askPhoton(query, onlyCountry, asking).then((places) => {
-    answered = true;
-    return some(places);
+    photon = 'well';
+    if (!places.length) throw none();
+    return places;
   });
-  first.catch(begin);
-  const second = turn.then(() => {
-    if (stop.signal.aborted) throw new Error('none');
-    return askBackup(query, onlyCountry, asking);
-  }).then(some);
+  first.catch(() => {
+    if (photon === 'silent') photon = 'failed';
+    begin();
+  });
+  const second = turn.then(async () => {
+    if (stop.signal.aborted) throw none();
+    const places = await askBackup(query, onlyCountry, asking);
+    if (!places.length || !adds(places)) throw none();
+    if (doubted && photon === 'silent') await Promise.race([first.catch(() => {}), new Promise((done) => setTimeout(done, courtesy))]);
+    return places;
+  });
   try {
     return await Promise.any([first, second]);
   } catch ({ errors }) {
@@ -158,8 +168,9 @@ export async function searchPlaces(query, onlyCountry = true, { patience = PATIE
     if (problem) throw problem;
     return [];
   } finally {
-    // A search that was called off says nothing about the service.
-    if (!signal?.aborted) mood.doubtUntil = answered ? 0 : Date.now() + DOUBT_MS;
+    // A search that was called off, or won by the other service before Photon had its time, says nothing about Photon.
+    if (photon === 'well') mood.doubtUntil = 0;
+    else if (!signal?.aborted && (photon === 'failed' || Date.now() - started >= patience)) mood.doubtUntil = Date.now() + DOUBT_MS;
     signal?.removeEventListener('abort', callOff);
     clearTimeout(timer);
     stop.abort();
