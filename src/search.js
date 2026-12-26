@@ -9,6 +9,8 @@ import { findNames, loadNames, nameOf, soundOf } from './names.js';
 import { closestTown, distanceKm } from './places.js';
 
 const MOST = 8;
+// Ski lifts and paths are named after the peaks and places they lead to, and would be taken for them.
+const NOT_PLACES = ['aerialway', ...['footway', 'path', 'track', 'steps', 'cycleway', 'bridleway'].map((way) => `highway:${way}`)];
 const FIRST = ['city', 'town', 'village', 'hamlet', 'suburb', 'peak', 'saddle', 'valley', 'lake', 'reservoir', 'national_park'];
 
 export function searchUrls(query, onlyCountry = true) {
@@ -18,7 +20,7 @@ export function searchUrls(query, onlyCountry = true) {
   return (onlyCountry ? [null] : ['place', 'natural', null]).map((tag) => {
     const p = new URLSearchParams({ q: query.trim(), limit: '8', lang: prefs.lang === 'mk' ? 'default' : 'en' });
     if (onlyCountry) p.set('bbox', bbox);
-    if (tag) p.set('osm_tag', tag);
+    for (const only of tag ? [tag] : NOT_PLACES.map((kind) => `!${kind}`)) p.append('osm_tag', only);
     return `https://photon.komoot.io/api/?${p}`;
   });
 }

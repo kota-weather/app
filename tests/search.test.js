@@ -12,7 +12,15 @@ describe('search', () => {
     expect(new URL(searchUrls(' Korab ')[0]).searchParams.get('bbox')).toBe('20.45,40.85,23.05,42.4');
     const urls = searchUrls(' Korab ', false).map((u) => new URL(u));
     expect(urls.map((u) => u.searchParams.get('q'))).toEqual(['Korab', 'Korab', 'Korab']);
-    expect(urls.map((u) => u.searchParams.get('osm_tag'))).toEqual(['place', 'natural', null]);
+    expect(urls.slice(0, 2).map((u) => u.searchParams.getAll('osm_tag'))).toEqual([['place'], ['natural']]);
+  });
+  it('leaves out lifts and paths, which carry the names of peaks', () => {
+    for (const url of [searchUrls('Sin Vrv')[0], searchUrls('Sin Vrv', false)[2]]) {
+      const tags = new URL(url).searchParams.getAll('osm_tag');
+      expect(tags).toContain('!aerialway');
+      expect(tags).toContain('!highway:footway');
+      expect(tags.every((tag) => tag.startsWith('!'))).toBe(true);
+    }
   });
   it('searches everywhere when the whole world is on', () => {
     expect(new URL(searchUrls('Tokyo', false)[0]).searchParams.has('bbox')).toBe(false);
