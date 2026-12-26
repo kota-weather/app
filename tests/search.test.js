@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { joinPlaces, knownPlaces, searchPlaces, searchUrls, toPlaces } from '../src/search.js';
 
 const feature = (name, value, lon, lat, extra = {}) => ({
@@ -82,6 +82,16 @@ describe('places the app knows itself', () => {
 });
 
 describe('a search on a bad connection', () => {
+  // The clock is moved by hand: with a real one these tests failed now and then on a busy computer.
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const search = async (...args) => {
+    let open = true;
+    const found = searchPlaces(...args).finally(() => (open = false));
+    found.catch(() => {});
+    while (open) await vi.advanceTimersByTimeAsync(5);
+    return found;
+  };
   const answer = (body) => ({ ok: true, status: 200, json: async () => body });
   const bitola = answer({ features: [feature('Bitola', 'city', 21.33, 41.03)] });
   const none = answer({ features: [] });
@@ -97,7 +107,7 @@ describe('a search on a bad connection', () => {
     if (reply instanceof Error) throw reply;
     return reply;
   };
-  const names = async (...answers) => (await searchPlaces('Bitola', false, { fetchImpl: service(...answers), grace: 20, patience: 40, mood: {} })).map((p) => p.name);
+  const names = async (...answers) => (await search('Bitola', false, { fetchImpl: service(...answers), grace: 20, patience: 40, mood: {} })).map((p) => p.name);
 
   it('shows what was found when one request fails', async () => {
     expect(await names(bitola, down, none, down)).toEqual(['Bitola']);
@@ -119,7 +129,7 @@ describe('a search on a bad connection', () => {
     const mood = {};
     const ask = async (...answers) => {
       const start = Date.now();
-      await searchPlaces('Bitola', false, { fetchImpl: service(...answers), grace: 20, patience: 300, courtesy: 20, mood });
+      await search('Bitola', false, { fetchImpl: service(...answers), grace: 20, patience: 300, courtesy: 20, mood });
       return Date.now() - start;
     };
     expect(await ask(never, never, never, second)).toBeGreaterThan(250);
@@ -132,16 +142,16 @@ describe('a search on a bad connection', () => {
     const mood = { doubtUntil: Date.now() + 60000 };
     const before = mood.doubtUntil;
     const quick = { grace: 20, patience: 300, courtesy: 20, mood };
-    await searchPlaces('Bitola', true, { ...quick, fetchImpl: service(none, none, later(bitola, 150), second) });
+    await search('Bitola', true, { ...quick, fetchImpl: service(none, none, later(bitola, 150), second) });
     expect(mood.doubtUntil).toBe(before);
     // In time for the courtesy, the first is heard and trusted again.
-    await searchPlaces('Bitola', true, { ...quick, courtesy: 200, fetchImpl: service(none, none, later(bitola, 60), second) });
+    await search('Bitola', true, { ...quick, courtesy: 200, fetchImpl: service(none, none, later(bitola, 60), second) });
     expect(mood.doubtUntil).toBe(0);
   });
   it('waits for the first when the other service has nothing new', async () => {
     const street = answer({ features: [feature('Bitola Street', 'residential', 21.43, 41.99)] });
     const late = new Promise((done) => setTimeout(done, 120, street));
-    const found = await searchPlaces('Bitola', true, { fetchImpl: service(none, none, late, second), grace: 20, patience: 30, mood: {}, adds: () => false });
+    const found = await search('Bitola', true, { fetchImpl: service(none, none, late, second), grace: 20, patience: 30, mood: {}, adds: () => false });
     expect(found.map((p) => p.name)).toEqual(['Bitola Street']);
   });
   it('fails when nothing came through', async () => {
