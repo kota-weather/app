@@ -7,7 +7,8 @@ import { serviceWorker } from './scripts/service-worker.mjs';
 export default defineConfig({
   base: './',
   plugins: [contentPolicy(), licences(), serviceWorker()],
-  // The page preloads no scripts, so the build tool's code for older browsers stays out.
+  // The page preloads no scripts, so the build tool's code for older browsers stays out. What little it adds for loading
+  // the names on demand is credited in licences.txt.
   build: { chunkSizeWarningLimit: 1500, modulePreload: { polyfill: false } },
   test: { environment: 'node' },
 });

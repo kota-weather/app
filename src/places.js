@@ -1,8 +1,10 @@
-// Names a spot that was only tapped: "Near Veles". Uses Photon, the same free service as the search.
+// Names a spot that was only tapped: "Near Veles". At home from the app's own list of names, elsewhere through Photon,
+// the same free service as the search.
 import { ask } from './ask.js';
 import { inCountry } from './country.js';
 import { prefs } from './i18n.js';
 import { inScript } from './latin.js';
+import { loadNames, nameOf } from './names.js';
 
 const TOWNS = ['place:city', 'place:town'];
 const SMALL = ['place:village', 'place:hamlet', 'natural:peak'];
@@ -26,9 +28,9 @@ export function distanceKm(a, b) {
 }
 
 // The place that names the spot best: the one it stands on, else a town close by, else the closest.
-export function namePlace(features, spot, onlyCountry) {
-  const places = features
-    .map(({ geometry: { coordinates: [lon, lat] }, properties: p }) => ({ name: p.name && inScript(p.name, prefs.lang), kind: p.osm_value, km: distanceKm(spot, { lat, lon }), lat, lon }))
+export function namePlace(found, spot, onlyCountry) {
+  const places = found
+    .map((p) => ({ ...p, km: distanceKm(spot, p) }))
     .filter((p) => p.name && p.km <= REACH.small && (!onlyCountry || inCountry(p.lat, p.lon)))
     .sort((a, b) => a.km - b.km);
   const here = places.find((p) => p.km <= (AT[p.kind] ?? 0));
@@ -36,7 +38,21 @@ export function namePlace(features, spot, onlyCountry) {
   return best ? { name: best.name, at: Boolean(here) } : null;
 }
 
+export const fromFeature = ({ geometry: { coordinates: [lon, lat] }, properties: p }) => ({ name: p.name && inScript(p.name, prefs.lang), kind: p.osm_value, lat, lon });
+
+const TITLES = ['city', 'town', 'village', 'hamlet', 'peak'];
+// The town a village or a peak belongs to, as the crow flies: tells places with the same name apart.
+export function closestTown(names, spot) {
+  let best = null;
+  for (const p of names) if ((p.kind === 'city' || p.kind === 'town') && (!best || distanceKm(spot, p) < distanceKm(spot, best))) best = p;
+  return best;
+}
+
 export async function findNear(spot, onlyCountry, options) {
+  if (inCountry(spot.lat, spot.lon)) {
+    const names = await loadNames().catch(() => null);
+    if (names) return namePlace(names.filter((p) => TITLES.includes(p.kind)).map((p) => ({ name: nameOf(p), kind: p.kind, lat: p.lat, lon: p.lon })), spot, true);
+  }
   const answers = await Promise.all(nearUrls(spot.lat, spot.lon).map(async (url) => (await ask(url, options)).features ?? []));
-  return namePlace(answers.flat(), spot, onlyCountry);
+  return namePlace(answers.flat().map(fromFeature), spot, onlyCountry);
 }

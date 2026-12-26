@@ -495,8 +495,8 @@ export function renderSettings() {
 export function renderResults(places) {
   if (!places.length) return `<li class="none">${t('nothing')}</li>`;
   const kinds = Object.fromEntries(t('kinds').split(',').map((pair) => pair.split(':')));
-  const kindName = (kind) => (prefs.lang === 'en' ? kind : kinds[kind]);
+  const kindName = (kind) => (kind === 'Saved' ? t('tabSaved') : prefs.lang === 'en' ? kind : kinds[kind]);
   return places
-    .map((p, i) => `<li><button type="button" data-i="${i}"><b>${escapeHtml(p.name)}</b><span>${escapeHtml([kindName(p.kind), p.area].filter(Boolean).join(' · '))}</span></button></li>`)
+    .map((p, i) => `<li><button type="button" data-i="${i}"><b>${escapeHtml(p.name)}</b><span>${escapeHtml([kindName(p.kind), p.height && elevationLabel(p.height), p.area].filter(Boolean).join(' · '))}</span></button></li>`)
     .join('');
 }

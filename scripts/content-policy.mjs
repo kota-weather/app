@@ -4,7 +4,7 @@ const ELEVATION = 'https://s3.amazonaws.com/elevation-tiles-prod/';
 const MAPS = ['https://tiles.openfreemap.org', 'https://tiles.maps.eox.at', ELEVATION];
 // The one file with what was learned from the stations (src/learn.js).
 const LEARNED = 'https://raw.githubusercontent.com/kota-weather/app/scores/trust.json';
-const SERVICES = [LEARNED, 'https://api.open-meteo.com', 'https://ensemble-api.open-meteo.com', 'https://photon.komoot.io', 'https://kota-weather.goatcounter.com'];
+const SERVICES = [LEARNED, 'https://api.open-meteo.com', 'https://ensemble-api.open-meteo.com', 'https://geocoding-api.open-meteo.com', 'https://photon.komoot.io', 'https://kota-weather.goatcounter.com'];
 
 export const POLICY = Object.entries({
   'default-src': ["'none'"],

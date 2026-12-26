@@ -23,10 +23,11 @@ import { createMemory } from './remember.js';
 import { startSky } from './sky.js';
 import { roll, slideIn, glide } from './motion.js';
 import { STEP } from './charts.js';
-import { searchPlaces } from './search.js';
+import { greetBackup, joinPlaces, knownPlaces, searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
 import { createAhead } from './ahead.js';
 import { createOffline } from './offline.js';
+import { loadNames } from './names.js';
 import { findNear } from './places.js';
 import { inCountry } from './country.js';
 import { keptView } from './views.js';
@@ -590,7 +591,7 @@ function goTo(place) {
   if (view.onlyCountry && !inCountry(place.lat, place.lon)) setView('onlyCountry', false);
   keepView();
   dropPin([place.lon, place.lat]);
-  loadFor({ lat: place.lat, lon: place.lon, name: place.name || undefined, own: place.own, mine: place.mine, elevation: null });
+  loadFor({ lat: place.lat, lon: place.lon, name: place.name || undefined, own: place.own, mine: place.mine, elevation: place.height ?? null });
   show(place.lat, place.lon, sheet.cover());
 }
 
@@ -605,44 +606,66 @@ input.addEventListener('blur', () => {
   input.placeholder = searchHint(village);
 });
 const results = $('results');
-let searchTimer = 0;
+const REST_MS = 300;
+let asking = null;
 let searchId = 0;
 let found = [];
+let unanswered = false;
 
-async function search() {
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+// With every letter the device's own names answer at once. The services are asked after a short rest in the typing.
+async function search(rest = REST_MS) {
   const id = ++searchId;
+  asking?.abort();
+  asking = new AbortController();
+  const { signal } = asking;
   const query = input.value.trim();
-  if (query.length < 2) return closeResults();
-  // A quick answer needs no announcement.
-  setTimeout(() => {
-    if (id !== searchId || answered) return;
-    results.innerHTML = `<li class="none" role="status">${t('searching')}</li>`;
-    results.hidden = false;
-  }, 500);
-  let answered = false;
-  try {
-    const places = await searchPlaces(query, view.onlyCountry);
-    if (id !== searchId) return;
-    answered = true;
+  if (!query) return closeResults();
+  unanswered = false;
+  const known = await knownPlaces(query, spots.list());
+  if (id !== searchId) return;
+  // The line below the places says how the rest of the search is going.
+  const show = (places, note) => {
     found = places;
-    results.innerHTML = renderResults(places);
+    results.innerHTML = (places.length || !note ? renderResults(places) : '') + (note ? `<li class="none" role="status">${t(note)}</li>` : '');
+    results.hidden = false;
+  };
+  if (known.length) show(known);
+  // One letter is too little to ask a service about.
+  if (query.length < 2) return void (known.length || (results.hidden = true));
+  if (navigator.onLine === false) {
+    unanswered = true;
+    return show(known, 'searchOffline');
+  }
+  await pause(rest);
+  if (id !== searchId) return;
+  // A quick answer needs no announcement.
+  const wait = setTimeout(() => id === searchId && show(known, 'searching'), 500);
+  try {
+    const others = await searchPlaces(query, view.onlyCountry, { signal });
+    if (id === searchId) show(joinPlaces(known, others, view.onlyCountry));
   } catch {
     if (id !== searchId) return;
-    answered = true;
-    results.innerHTML = `<li class="none">${t('searchDown')}</li>`;
+    unanswered = true;
+    show(known, known.length ? 'searchShort' : 'searchDown');
+  } finally {
+    clearTimeout(wait);
   }
-  results.hidden = false;
 }
+// Back online with a search still open that got no full answer: it is asked again by itself.
+window.addEventListener('online', () => unanswered && !results.hidden && search(0));
 
-input.addEventListener('focus', () => closePops('results'));
-input.addEventListener('input', () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(search, 450);
+input.addEventListener('focus', () => {
+  closePops('results');
+  // On its way before the first letter.
+  loadNames().catch(() => {});
+  greetBackup();
 });
+input.addEventListener('input', () => search());
 $('search').addEventListener('submit', (e) => {
   e.preventDefault();
-  clearTimeout(searchTimer);
-  search();
+  search(0);
 });
 results.addEventListener('click', (e) => {
   const button = e.target.closest('button');
@@ -674,7 +697,7 @@ if (!pick) showHint(t('tapHint'));
 const pops = { gear: 'settings', layers: 'options' };
 // Also calls off a search still on its way, so its answer cannot open the list again.
 function closeResults() {
-  clearTimeout(searchTimer);
+  asking?.abort();
   searchId++;
   results.hidden = true;
 }

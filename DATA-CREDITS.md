@@ -5,6 +5,7 @@ What the data in this repository and in the running app is, who made it, and und
 ## Files in this repository made from other people's data
 
 - `src/border.json`: the outline of North Macedonia. Contains information from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, made available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Coordinates are rounded to four decimals. This file is offered under the same licence.
+- `src/names.json`: names, positions and peak heights of places in North Macedonia. Contains information from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, made available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). This file is offered under the same licence. Taken on 26 December 2026 through the Overpass service: named cities, towns, villages, hamlets, suburbs, peaks, saddles, lakes, reservoirs, mountain huts and national parks inside the country; `scripts/names.mjs` turns the answer into this file.
 - `src/contours.json`: contour lines of North Macedonia, worked out from the terrain tiles below.
 
 ## Terrain
@@ -33,5 +34,5 @@ Heights, shading and contour lines come from the [Terrain Tiles](https://registr
 ## Maps, places and satellite images
 
 - Map: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
-- Place names and search: [Photon](https://photon.komoot.io) over OpenStreetMap data.
+- Place names and search: [Photon](https://photon.komoot.io) over OpenStreetMap data. When it does not answer: Open-Meteo's search over [GeoNames](https://www.geonames.org) data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Satellite: [EOxCloudless](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2024), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), non-commercial use only.

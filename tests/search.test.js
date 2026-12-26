@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { searchPlaces, searchUrls, toPlaces } from '../src/search.js';
+import { joinPlaces, knownPlaces, searchPlaces, searchUrls, toPlaces } from '../src/search.js';
 
 const feature = (name, value, lon, lat, extra = {}) => ({
   geometry: { coordinates: [lon, lat] },
@@ -7,11 +7,12 @@ const feature = (name, value, lon, lat, extra = {}) => ({
 });
 
 describe('search', () => {
-  it('asks separately for settlements and peaks, then everything', () => {
-    const urls = searchUrls(' Korab ').map((u) => new URL(u));
+  it('asks separately for settlements and peaks abroad, and once at home', () => {
+    expect(searchUrls(' Korab ')).toHaveLength(1);
+    expect(new URL(searchUrls(' Korab ')[0]).searchParams.get('bbox')).toBe('20.45,40.85,23.05,42.4');
+    const urls = searchUrls(' Korab ', false).map((u) => new URL(u));
     expect(urls.map((u) => u.searchParams.get('q'))).toEqual(['Korab', 'Korab', 'Korab']);
     expect(urls.map((u) => u.searchParams.get('osm_tag'))).toEqual(['place', 'natural', null]);
-    expect(urls[0].searchParams.get('bbox')).toBe('20.45,40.85,23.05,42.4');
   });
   it('searches everywhere when the whole world is on', () => {
     expect(new URL(searchUrls('Tokyo', false)[0]).searchParams.has('bbox')).toBe(false);
@@ -36,31 +37,88 @@ describe('search', () => {
   });
 });
 
+describe('places the app knows itself', () => {
+  const names = async (query) => (await knownPlaces(query)).map((p) => p.name);
+  it('finds a peak in either alphabet, with or without its marks, and with a mistake in it', async () => {
+    for (const typed of ['Ceripashina', 'ceripasina', 'Ceripašina', 'Церипашина', 'церипаш', 'Ceripahsina', 'Cerpashina']) expect((await names(typed))[0]).toBe('Ceripashina');
+    for (const typed of ['Skopje', 'Скопје', 'Skoplje']) expect((await names(typed))[0]).toBe('Skopje');
+    expect((await names('Tetovë'))[0]).toBe('Tetovo');
+  });
+  it('says how high a peak is and which town is close, to tell equal names apart', async () => {
+    const [peak] = await knownPlaces('Sin Vrv');
+    expect(peak).toMatchObject({ kind: 'Peak', height: 2550, area: 'Tetovo' });
+  });
+  it('suggests from the first letter, the big places first', async () => {
+    expect((await names('s'))[0]).toBe('Skopje');
+    expect((await names('б'))[0]).toBe('Bitola');
+  });
+  it('finds saved places too', async () => {
+    const [first] = await knownPlaces('basecamp', [{ name: 'My basecamp', lat: 46, lon: 7, own: true }]);
+    expect(first).toMatchObject({ name: 'My basecamp', kind: 'Saved', own: true });
+  });
+  it('finds nothing where there is nothing', async () => {
+    expect(await names('Tokyo')).toEqual([]);
+    expect(await names('!')).toEqual([]);
+  });
+  it('shows each place once, and abroad only the same name before the rest', () => {
+    const home = [{ name: 'Veles', lat: 41.715, lon: 21.775, fit: 0 }, { name: 'Velestovo', lat: 41.08, lon: 20.83, fit: 1 }];
+    const others = [{ name: 'Велес', lat: 41.716, lon: 21.774 }, { name: 'Veles Street', lat: 42, lon: 21.4 }];
+    expect(joinPlaces(home, others).map((p) => p.name)).toEqual(['Veles', 'Velestovo', 'Veles Street']);
+    expect(joinPlaces(home, others, false).map((p) => p.name)).toEqual(['Veles', 'Veles Street', 'Velestovo']);
+  });
+});
+
 describe('a search on a bad connection', () => {
-  const bitola = { ok: true, status: 200, json: async () => ({ features: [feature('Bitola', 'city', 21.33, 41.03)] }) };
-  const none = { ok: true, status: 200, json: async () => ({ features: [] }) };
-  // One answer for each of the three requests: settlements, natural features, everything.
-  const service = (...answers) => async (url) => {
-    const tag = new URL(url).searchParams.get('osm_tag');
-    const answer = answers[['place', 'natural', null].indexOf(tag)];
-    if (answer instanceof Error) throw answer;
-    return answer;
-  };
+  const answer = (body) => ({ ok: true, status: 200, json: async () => body });
+  const bitola = answer({ features: [feature('Bitola', 'city', 21.33, 41.03)] });
+  const none = answer({ features: [] });
+  const second = answer({ results: [{ name: 'Bitola', feature_code: 'PPLA', latitude: 41.03, longitude: 21.33, country: 'North Macedonia' }] });
+  const empty = answer({});
   const down = new Error('down');
   const never = new Promise(() => {});
-  const names = async (...answers) => (await searchPlaces('Bitola', true, { fetchImpl: service(...answers), grace: 20 })).map((p) => p.name);
+  // One answer for each of the three requests to Photon, settlements, natural features and everything, then the other service's.
+  const service = (place, natural, all, backup, asked = []) => async (url) => {
+    const { host, searchParams } = new URL(url);
+    asked.push(host);
+    const reply = host.startsWith('geocoding') ? backup : { place, natural }[searchParams.get('osm_tag')] ?? all;
+    if (reply instanceof Error) throw reply;
+    return reply;
+  };
+  const names = async (...answers) => (await searchPlaces('Bitola', false, { fetchImpl: service(...answers), grace: 20, patience: 40, mood: {} })).map((p) => p.name);
 
   it('shows what was found when one request fails', async () => {
-    expect(await names(bitola, down, none)).toEqual(['Bitola']);
+    expect(await names(bitola, down, none, down)).toEqual(['Bitola']);
   });
   it('does not wait long for the rest once something was found', async () => {
-    expect(await names(bitola, never, none)).toEqual(['Bitola']);
+    expect(await names(bitola, never, none, never)).toEqual(['Bitola']);
+  });
+  it('asks the other service when the first is down, silent or finds nothing', async () => {
+    expect(await names(down, down, down, second)).toEqual(['Bitola']);
+    expect(await names(never, never, never, second)).toEqual(['Bitola']);
+    expect(await names(none, none, none, second)).toEqual(['Bitola']);
+  });
+  it('leaves the other service alone when the first answers', async () => {
+    const asked = [];
+    await names(bitola, none, none, second, asked);
+    expect(asked.some((host) => host.startsWith('geocoding'))).toBe(false);
+  });
+  it('asks both at once after the first was silent, until it answers again', async () => {
+    const mood = {};
+    const ask = async (...answers) => {
+      const start = Date.now();
+      await searchPlaces('Bitola', false, { fetchImpl: service(...answers), grace: 20, patience: 300, mood });
+      return Date.now() - start;
+    };
+    expect(await ask(never, never, never, second)).toBeGreaterThan(250);
+    expect(await ask(never, never, never, second)).toBeLessThan(150);
+    await ask(bitola, none, none, never);
+    expect(await ask(never, never, never, second)).toBeGreaterThan(250);
   });
   it('fails when nothing came through', async () => {
-    await expect(names(down, down, down)).rejects.toThrow('down');
+    await expect(names(down, down, down, down)).rejects.toThrow('down');
   });
   it('does not say that nothing exists when a request failed', async () => {
-    await expect(names(none, down, none)).rejects.toThrow('down');
-    expect(await names(none, none, none)).toEqual([]);
+    await expect(names(none, down, none, empty)).rejects.toThrow('down');
+    expect(await names(none, none, none, empty)).toEqual([]);
   });
 });

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { distanceKm, findNear, namePlace, nearUrls } from '../src/places.js';
+import { distanceKm, findNear, fromFeature, namePlace, nearUrls } from '../src/places.js';
 import { renderHead } from '../src/render.js';
 
-const at = (name, kind, lon, lat) => ({ geometry: { coordinates: [lon, lat] }, properties: { name, osm_value: kind } });
+const at = (name, kind, lon, lat) => fromFeature({ geometry: { coordinates: [lon, lat] }, properties: { name, osm_value: kind } });
 const veles = at('Veles', 'town', 21.775, 41.715);
 const rashtani = at('Rashtani', 'village', 21.712, 41.724);
 const korab = at('Golem Korab', 'peak', 20.5469, 41.7903);
@@ -22,10 +22,17 @@ describe('naming a tapped spot', () => {
   it('measures distance', () => {
     expect(distanceKm({ lat: 41, lon: 21 }, { lat: 42, lon: 21 })).toBeCloseTo(111.2, 0);
   });
+  it('names a spot at home without asking anyone', async () => {
+    const fetchImpl = async () => {
+      throw new Error('asked');
+    };
+    expect(await findNear({ lat: 42.0159, lon: 20.8535 }, true, { fetchImpl })).toEqual({ name: 'Ceripashina', at: true });
+    expect(await findNear({ lat: 41.725, lon: 21.78 }, false, { fetchImpl })).toMatchObject({ name: 'Veles' });
+  });
   it('asks for towns and for small places separately', async () => {
     const urls = [];
-    await findNear({ lat: 41.7, lon: 21.7 }, true, { fetchImpl: async (url) => (urls.push(url), { ok: true, json: async () => ({ features: [] }) }) });
-    expect(urls).toEqual(nearUrls(41.7, 21.7));
+    await findNear({ lat: 45.9, lon: 7.7 }, false, { fetchImpl: async (url) => (urls.push(url), { ok: true, json: async () => ({ features: [] }) }) });
+    expect(urls).toEqual(nearUrls(45.9, 7.7));
     expect(new URL(urls[0]).searchParams.getAll('osm_tag')).toEqual(['place:city', 'place:town']);
   });
   it('shows the name with height and coordinates below, and never a bare height as title', () => {

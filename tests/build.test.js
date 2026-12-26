@@ -34,14 +34,13 @@ describe('production build', () => {
     expect(new Set(asked).size).toBe(7);
     for (const host of asked) expect(policy).toContain(host);
     expect(policy).toContain(`${SOURCE} `);
+    // The search's second service, whose address stands in a constant.
+    expect(policy).toContain('https://geocoding-api.open-meteo.com ');
     expect(source).not.toMatch(/<script(?![^>]*src=)/);
-  });
-  it('has no code of the build tool that needs another notice', () => {
-    for (const f of output.filter((x) => x.type === 'chunk')) expect(f.code).not.toContain('modulepreload');
   });
   it('ships the licence texts of the libraries and the font, and the data credits', () => {
     const { source } = output.find((f) => f.fileName === 'licences.txt');
-    for (const text of ['maplibre-gl 6', 'MapLibre contributors', 'maplibre-contour 0', 'murmurhash-js', 'rolldown 1', 'VoidZero', 'The Commissioner Project Authors', 'SIL OPEN FONT LICENSE', 'EU-DEM', 'Open Database License']) {
+    for (const text of ['maplibre-gl 6', 'MapLibre contributors', 'maplibre-contour 0', 'murmurhash-js', 'rolldown 1', 'vite 8', 'Vite contributors', 'The Commissioner Project Authors', 'SIL OPEN FONT LICENSE', 'EU-DEM', 'Open Database License']) {
       expect(source).toContain(text);
     }
   });
