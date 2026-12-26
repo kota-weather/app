@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { CHOICES, STRINGS, t, mapFailed, setPrefs } from '../src/i18n.js';
+import { CHOICES, STRINGS, t, loadPrefs, mapFailed, prefs, setPrefs } from '../src/i18n.js';
 import {
   temp, wind, windWithUnit, agreementText, dayName, num, elevationLabel, rainAmount, rainNumber, rainWithUnit, snowWithUnit, pressureWithUnit, distanceWithUnit,
 } from '../src/format.js';
@@ -21,6 +21,28 @@ describe('Macedonian', () => {
     expect(agreementText({ agree: 4, total: 5, level: 'lime' })).toBe('4 од 5 модели се согласуваат');
     expect(num(2.5, 1)).toBe('2,5');
     expect(t('close')).toBe('Затвори');
+  });
+});
+
+describe('loadPrefs', () => {
+  const memory = (start = {}) => ({ data: { ...start }, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } });
+  it('takes the language of the page that led here, and keeps it', () => {
+    const storage = memory();
+    loadPrefs(storage, '?lang=mk');
+    expect(prefs.lang).toBe('mk');
+    setPrefs(defaults);
+    loadPrefs(storage, '');
+    expect(prefs.lang).toBe('mk');
+  });
+  it('never overrules a choice made in the app', () => {
+    loadPrefs(memory({ prefs: '{"lang":"en","temp":"f"}' }), '?lang=mk');
+    expect([prefs.lang, prefs.temp]).toEqual(['en', 'f']);
+  });
+  it('ignores an unknown language and closed storage', () => {
+    loadPrefs(memory(), '?lang=<b>');
+    expect(prefs.lang).toBe('en');
+    loadPrefs({ getItem() { throw new Error('closed'); }, setItem() { throw new Error('closed'); } }, '?lang=mk');
+    expect(prefs.lang).toBe('mk');
   });
 });
 

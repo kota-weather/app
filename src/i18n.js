@@ -12,6 +12,24 @@ export function setPrefs(next) {
   }
 }
 
+// The choices of this device. Before any were made, the language of the website page that led here (?lang=mk), kept from then on.
+export function loadPrefs(storage, search) {
+  let stored = null;
+  try {
+    stored = JSON.parse(storage.getItem('prefs'));
+  } catch {
+    // The defaults are fine.
+  }
+  const lang = new URLSearchParams(search).get('lang');
+  if (stored || !CHOICES.lang.includes(lang)) return setPrefs(stored);
+  setPrefs({ lang });
+  try {
+    storage.setItem('prefs', JSON.stringify(prefs));
+  } catch {
+    // Not remembered, still applied.
+  }
+}
+
 export const STRINGS = {
   en: {
     appName: 'Kota',

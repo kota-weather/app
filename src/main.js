@@ -29,7 +29,7 @@ import { createOffline } from './offline.js';
 import { findNear } from './places.js';
 import { inCountry } from './country.js';
 import { keptView } from './views.js';
-import { busyText, mapFailed, t, prefs, setPrefs } from './i18n.js';
+import { busyText, loadPrefs, mapFailed, t, prefs, setPrefs } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const hint = $('hint');
@@ -45,11 +45,7 @@ try {
   // Blocked: the app still works, it just forgets.
 }
 const spots = savedSpots(storage);
-try {
-  setPrefs(JSON.parse(storage.getItem('prefs')));
-} catch {
-  // The defaults are fine.
-}
+loadPrefs(storage, window.location.search);
 
 // What the panel shows: one of the spot's tabs, its models, or the saved list.
 const VIEWS = [...SPOT_TABS, 'models'];
