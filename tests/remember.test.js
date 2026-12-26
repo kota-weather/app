@@ -11,8 +11,8 @@ const camera = { center: [21.4, 41.9], zoom: 9, pitch: 45, bearing: -20 };
 describe('remembering how the app was left', () => {
   it('brings back the camera, layer and spot after a restart', () => {
     const storage = store();
-    createMemory(storage).keep({ camera, layer: 'rain', tilt: 45, spot: { lat: 41.7, lon: 21.7, elevation: 200, name: 'Veles' }, open: true });
-    expect(createMemory(storage).state).toEqual({ camera, layer: 'rain', tilt: 45, spot: { lat: 41.7, lon: 21.7, elevation: 200, name: 'Veles' }, open: true });
+    createMemory(storage).keep({ camera, layer: 'rain', tilt: 45, spot: { lat: 41.7, lon: 21.7, elevation: 200, name: 'Veles', height: 201 }, open: true });
+    expect(createMemory(storage).state).toEqual({ camera, layer: 'rain', tilt: 45, spot: { lat: 41.7, lon: 21.7, elevation: 200, name: 'Veles', height: 201 }, open: true });
   });
   it('starts fresh from missing, broken or impossible values', () => {
     const fresh = { camera: null, tilt: null, layer: null, spot: null, open: false };

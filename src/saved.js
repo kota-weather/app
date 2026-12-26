@@ -1,13 +1,16 @@
 // Spots kept on this device only.
 import { STRINGS } from './i18n.js';
+import { mapHeight } from './remember.js';
 
 // Earlier versions stored these words when a spot had no name yet. They say nothing about where it is.
 const NAMELESS = Object.values(STRINGS).flatMap((s) => [s.spot, s.locate]);
 // A spot's name: one the person typed (`own`) is kept as typed, one taken from the map may be rewritten.
-const named = ({ lat, lon }, name, own) => {
+// The height from the map, where it has one, stays with the spot.
+const named = ({ lat, lon, height }, name, own) => {
+  const at = mapHeight(height) === null ? { lat, lon } : { lat, lon, height };
   const text = String(name ?? '').trim().slice(0, 60);
-  if (own && text) return { name: text, lat, lon, own: true };
-  return { name: NAMELESS.includes(text) ? '' : text, lat, lon };
+  if (own && text) return { name: text, ...at, own: true };
+  return { name: NAMELESS.includes(text) ? '' : text, ...at };
 };
 const usable = (s) => Number.isFinite(s?.lat) && Math.abs(s.lat) <= 90 && Number.isFinite(s.lon) && Math.abs(s.lon) <= 180;
 const clean = (stored) => (Array.isArray(stored) ? stored.filter(usable).map((s) => named(s, s.name, s.own === true)) : []);

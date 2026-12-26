@@ -117,8 +117,8 @@ function close() {
 
 function keepSpot() {
   if (!pick) return;
-  const { lat, lon, elevation, name, own, mine } = pick;
-  memory.keep({ spot: { lat, lon, elevation, name, own, mine }, open: isOpen() });
+  const { lat, lon, elevation, height, name, own, mine } = pick;
+  memory.keep({ spot: { lat, lon, elevation, height, name, own, mine }, open: isOpen() });
 }
 
 // Bring the last spot back as it was, with a new forecast if the old one has aged.
@@ -336,7 +336,7 @@ async function renewSaved() {
   for (const spot of spots.list().slice(0, 10)) {
     const kept = await offline.find(spot);
     if (kept && Date.now() - kept.at < RENEW_MS) continue;
-    const place = { ...spot, elevation: kept?.elevation ?? null };
+    const place = { ...spot, elevation: spot.height ?? kept?.elevation ?? null };
     const answer = await fetchForecast(place.lat, place.lon, place.elevation).catch(() => null);
     if (!answer) return;
     await offline.keep(place, answer, { saved: spots.list() });
@@ -356,7 +356,7 @@ headEl.addEventListener('click', (e) => {
   if (button.classList.contains('save')) {
     // Without a name yet it is stored without one, and named after the place as soon as that is known.
     const name = pick.own || pick.name ? spotTitle(pick) : pick.near ? spotTitle({ near: pick.near }) : '';
-    spots.toggle({ name, own: pick.own, lat: pick.lat, lon: pick.lon });
+    spots.toggle({ name, own: pick.own, lat: pick.lat, lon: pick.lon, height: pick.height });
     const saved = spots.has(pick);
     syncPins();
     nameSaved();
@@ -601,7 +601,7 @@ function goTo(place) {
   if (view.onlyCountry && !inCountry(place.lat, place.lon)) setView('onlyCountry', false);
   keepView();
   dropPin([place.lon, place.lat]);
-  loadFor({ lat: place.lat, lon: place.lon, name: place.name || undefined, own: place.own, mine: place.mine, elevation: place.height ?? null });
+  loadFor({ lat: place.lat, lon: place.lon, name: place.name || undefined, own: place.own, mine: place.mine, elevation: place.height ?? null, height: place.height ?? undefined });
   show(place.lat, place.lon, sheet.cover());
 }
 

@@ -26,6 +26,13 @@ describe('savedSpots', () => {
     expect(spots.list().map((s) => s.name)).toEqual(['N41', 'N42', 'N43']);
     expect(savedSpots(storage).list()).toEqual(spots.list());
   });
+  it('keeps the height a peak has on the map, also when it is renamed', () => {
+    const storage = memory();
+    const spots = savedSpots(storage);
+    spots.toggle({ name: 'Ceripashina', lat: 42.01582, lon: 20.85345, height: 2437 });
+    spots.name(spots.list()[0], 'Ski', true);
+    expect(savedSpots(storage).list()[0].height).toBe(2437);
+  });
   it('works when storage is blocked or damaged', () => {
     const blocked = { getItem: () => '{nonsense', setItem: () => { throw new Error('no'); } };
     const s = savedSpots(blocked);

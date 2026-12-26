@@ -2,6 +2,9 @@
 const LAYERS = ['rain', 'chance', 'temp'];
 const within = (v, min, max) => typeof v === 'number' && v >= min && v <= max;
 
+// The height written on the map for a peak, or null.
+export const mapHeight = (v) => (within(v, -500, 9000) ? v : null);
+
 export function cleanState(raw) {
   const state = { camera: null, tilt: null, layer: null, spot: null, open: false };
   const c = raw?.camera;
@@ -15,6 +18,7 @@ export function cleanState(raw) {
     state.spot = { lat: s.lat, lon: s.lon, elevation: within(s.elevation, -500, 9000) ? s.elevation : null };
     if (typeof s.name === 'string') state.spot.name = s.name;
     if (s.mine === true) state.spot.mine = true;
+    if (mapHeight(s.height) !== null) state.spot.height = s.height;
     if (s.own === true) state.spot.own = true;
     state.open = raw.open === true;
   }
