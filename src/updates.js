@@ -3,7 +3,7 @@ export const UPDATES = [
   {
     date: '2026-12-27',
     en: ['Places and peaks that have a name only in Chinese, Arabic, Korean, Greek or other letters no longer disappear from the map. Greek, Georgian, Armenian and Korean names are written in Latin letters.'],
-    mk: ['Местата и врвовите што имаат име само на кинески, арапски, корејски, грчки или друго писмо веќе не исчезнуваат од картата. Грчките, грузиските, ерменските и корејските имиња се напишани со латиница.'],
+    mk: ['Кога апликацијата е на англиски, местата и врвовите што имаат име само на кинески, арапски, корејски, грчки или друго писмо веќе не исчезнуваат од картата. Грчките, грузиските, ерменските и корејските имиња се напишани со латиница.'],
   },
   {
     date: '2026-12-26',
