@@ -1,6 +1,6 @@
 // Interface texts in English and literary Macedonian, plus the display choices.
 export const CHOICES = {
-  lang: ['en', 'mk'], temp: ['c', 'f'], wind: ['kmh', 'ms', 'mph', 'kn', 'bft'], height: ['m', 'ft'],
+  lang: ['en', 'mk'], clock: ['h24', 'h12'], temp: ['c', 'f'], wind: ['kmh', 'ms', 'mph', 'kn', 'bft'], height: ['m', 'ft'],
   label: ['none', 'temp', 'wind', 'rain', 'chance'], rain: ['mm', 'in'], snow: ['cm', 'in'], pressure: ['hpa', 'mmhg', 'inhg'], distance: ['km', 'mi'],
 };
 // The first choice is the default. Units change only what is shown, never what is asked or stored.
@@ -81,7 +81,7 @@ export const STRINGS = {
     tempLow: 'Colder', tempHigh: 'Warmer', rainLow: 'Light', rainHigh: 'Heavy', chanceLow: 'Unlikely', chanceHigh: 'Very likely',
     freezeAbove: 'Freezing level is {value} above you', freezeBelow: 'You are {value} above the freezing level', you: 'You', daylight: '{h} h {m} min of daylight', details: 'Details',
     save: 'Save', saved: 'Saved', savedNow: 'Saved for now', notKept: 'This device does not let the app store anything, so the location is saved only until you close the app.', close: 'Close', settings: 'Settings', language: 'Language',
-    temperatureUnit: 'Temperature', windUnit: 'Wind speed', heightUnit: 'Elevation', rainUnit: 'Precipitation', snowUnit: 'Snow', pressureUnit: 'Air pressure', distanceUnit: 'Visibility', elevationUnknown: 'Elevation unknown',
+    clockUnit: 'Clock', h24: '24-hour', h12: '12-hour', am: 'AM', pm: 'PM', temperatureUnit: 'Temperature', windUnit: 'Wind speed', heightUnit: 'Elevation', rainUnit: 'Precipitation', snowUnit: 'Snow', pressureUnit: 'Air pressure', distanceUnit: 'Visibility', elevationUnknown: 'Elevation unknown',
     fetching: 'Loading the forecast from ten weather models', retry: 'Try again',
     offline: 'You are offline. Connect to the internet to get a forecast.',
     keptBusy: 'Updating · forecast from {time}', keptOffline: 'Offline · forecast from {time}', keptOld: 'Not updated · forecast from {time}',
@@ -147,7 +147,7 @@ export const STRINGS = {
     tempLow: 'Постудено', tempHigh: 'Потопло', rainLow: 'Слаби', rainHigh: 'Обилни', chanceLow: 'Малку веројатно', chanceHigh: 'Многу веројатно',
     freezeAbove: 'Нултата изотерма е {value} над вас', freezeBelow: 'Вие сте {value} над нултата изотерма', you: 'Вие', daylight: '{h} ч {m} мин дневна светлина', details: 'Детали',
     save: 'Зачувај', saved: 'Зачувано', savedNow: 'Привремено', notKept: 'Овој уред не дозволува апликацијата да чува податоци, па локацијата е зачувана само додека не ја затворите апликацијата.', close: 'Затвори', settings: 'Поставки', language: 'Јазик',
-    temperatureUnit: 'Температура', windUnit: 'Брзина на ветерот', heightUnit: 'Надморска височина', rainUnit: 'Врнежи', snowUnit: 'Снег', pressureUnit: 'Воздушен притисок', distanceUnit: 'Видливост', elevationUnknown: 'Непозната надморска височина',
+    clockUnit: 'Часовник', h24: '24 часа', h12: '12 часа', am: 'претпл.', pm: 'попл.', temperatureUnit: 'Температура', windUnit: 'Брзина на ветерот', heightUnit: 'Надморска височина', rainUnit: 'Врнежи', snowUnit: 'Снег', pressureUnit: 'Воздушен притисок', distanceUnit: 'Видливост', elevationUnknown: 'Непозната надморска височина',
     fetching: 'Се вчитува прогнозата од десет метеоролошки модели', retry: 'Обидете се повторно',
     offline: 'Немате интернет-врска. Поврзете се за да добиете прогноза.',
     keptBusy: 'Се освежува · прогноза од {time}', keptOffline: 'Без интернет · прогноза од {time}', keptOld: 'Не е освежено · прогноза од {time}',

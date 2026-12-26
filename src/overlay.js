@@ -3,7 +3,7 @@ import { COUNTRY_BOX, SCALES, boxAround, colour, mercY, paint } from './field.js
 import { WIDTH, groundUnder, heightFor } from './ground.js';
 import { corners } from './mapStyle.js';
 import { covers } from './fieldStore.js';
-import { dayName, num, rainDigits, temp, toRain } from './format.js';
+import { clockText, dayName, num, rainDigits, temp, toRain } from './format.js';
 import { calm } from './motion.js';
 import { busyText, mapFailed, t, prefs } from './i18n.js';
 import { wallTime, zoneName } from './clock.js';
@@ -36,7 +36,7 @@ export function timeParts(ms, onlyCountry, now = Date.now(), device) {
   const [date, time] = wallTime(ms, zone).split('T');
   const days = Math.round((Date.parse(date) - Date.parse(wallTime(now, zone).slice(0, 10))) / 86400000);
   const plain = onlyCountry && wallTime(ms, device) === `${date}T${time}`;
-  return { day: dayName(date, days), time, zone: plain ? '' : zoneName(ms, zone) };
+  return { day: dayName(date, days), time: clockText(time), zone: plain ? '' : zoneName(ms, zone) };
 }
 export function timeText(...args) {
   const { day, time, zone } = timeParts(...args);

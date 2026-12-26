@@ -88,8 +88,15 @@ export function shortDay(dateStr, index) {
   return index === 0 || index === 1 ? dayName(dateStr, index) : dayName(dateStr, index).slice(0, 3);
 }
 
+// "16:05" as this device wants it: the same, or "4:05 PM". A bare hour, "16", becomes "4 PM".
+export function clockText(time) {
+  const [, hour, rest] = /^(\d\d)(:\d\d)?$/.exec(time) ?? [];
+  if (prefs.clock === 'h24' || !hour) return time;
+  return `${hour % 12 || 12}${rest ?? ''}\u00a0${t(hour < 12 ? 'am' : 'pm')}`;
+}
+
 export function hourLabel(iso) {
-  return escapeHtml(iso.slice(11, 16));
+  return escapeHtml(clockText(iso.slice(11, 16)));
 }
 
 export function agreementText({ agree, total, level }) {

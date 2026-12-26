@@ -10,6 +10,7 @@ import { SNOW_CM, WET_MM } from './runs.js';
 import {
   MODEL_LABEL, agreementText, temp, num, wind, windWithUnit, toTemp, toWind, rainWithUnit, rainAmount, rainNumber, snowWithUnit, pressureWithUnit, distanceWithUnit,
   elevationLabel, coordLabel, dayName, shortDay, escapeHtml,
+  clockText, hourLabel,
 } from './format.js';
 import { t, prefs, CHOICES } from './i18n.js';
 
@@ -60,7 +61,7 @@ export function renderError(message, busy = false) {
 // `why` is 'busy' while a new one is still on its way, 'offline', or 'old' when it could not be had.
 export function renderKept(at, why, now = Date.now()) {
   const [then, today] = [new Date(at), new Date(now)];
-  const clock = `${String(then.getHours()).padStart(2, '0')}:${String(then.getMinutes()).padStart(2, '0')}`;
+  const clock = clockText(`${String(then.getHours()).padStart(2, '0')}:${String(then.getMinutes()).padStart(2, '0')}`);
   const time = then.toDateString() === today.toDateString() ? clock : `${then.getDate()} ${t('months').split(',')[then.getMonth()]}, ${clock}`;
   return `<p class="kept" role="status"><span>${t({ busy: 'keptBusy', offline: 'keptOffline', old: 'keptOld' }[why], { time })}</span>${why === 'busy' ? '' : `<button class="retry" type="button">${t('retry')}</button>`}</p>`;
 }
@@ -72,7 +73,7 @@ function agreeLine(a) {
 }
 
 const range = (values) => (values.length > 1 ? `${temp(Math.min(...values))} ${t('to')} ${temp(Math.max(...values))}` : '');
-const hhmm = (iso) => escapeHtml(String(iso ?? '').slice(11, 16) || '–');
+const hhmm = (iso) => (iso ? hourLabel(iso) : '–');
 
 // Days from today at the place, or null for a day the forecast does not have.
 function dayAt(parsed, iso, now) {
@@ -337,7 +338,7 @@ function hoursTab(parsed) {
         return { i, text: shortDay(h.time.slice(0, 10), dayAt(parsed, h.time)), day: true };
       }
       // The hours next to midnight would run into the day name.
-      return i % 3 === 0 && clock !== '23' && clock !== '01' ? { i, text: escapeHtml(clock) } : null;
+      return i % 3 === 0 && clock !== '23' && clock !== '01' ? { i, text: escapeHtml(clockText(clock)) } : null;
     })
     .filter(Boolean);
   const skies = hours
@@ -453,7 +454,7 @@ export function renderSaved(spots, editing = null, always = false, removed = nul
 }
 
 const SETTINGS = {
-  lang: 'language', label: 'labelUnit', temp: 'temperatureUnit', wind: 'windUnit', height: 'heightUnit',
+  lang: 'language', label: 'labelUnit', clock: 'clockUnit', temp: 'temperatureUnit', wind: 'windUnit', height: 'heightUnit',
   rain: 'rainUnit', snow: 'snowUnit', pressure: 'pressureUnit', distance: 'distanceUnit',
 };
 const CHOICE_TEXT = { lang: { en: 'English', mk: 'Македонски' }, temp: { c: '°C', f: '°F' } };
