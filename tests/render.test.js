@@ -59,11 +59,21 @@ describe('moving sky', () => {
 
 describe('ensemble runs', () => {
   it('shows the chance as a number and in plain words', () => {
-    const html = renderRuns([0, 0.1, 2, 9]);
+    const html = renderRuns([0, 0.1, 2, 9].map((rain) => ({ rain, snow: 0 })));
     expect(html).toContain('50%');
     expect(html).toContain('About 5 in 10 forecasts');
-    expect(renderRuns([0, 0, 0])).toContain('Hardly any');
+    expect(html).toContain('Chance of rain');
+    expect(html).not.toMatch(/snow/i);
+    expect(renderRuns([0, 0, 0].map((rain) => ({ rain, snow: 0 })))).toContain('Hardly any');
     expect(renderRuns([])).toBe('');
+  });
+  it('never leaves open whether it is rain or snow', () => {
+    const snow = renderRuns([{ rain: 0, snow: 10 }, { rain: 0, snow: 0 }]);
+    expect(snow).toContain('Chance of snow');
+    expect(snow).toContain('7.0 cm');
+    expect(snow).not.toMatch(/rain/i);
+    const both = renderRuns([{ rain: 3, snow: 0 }, { rain: 3, snow: 4 }, { rain: 3, snow: 0 }, { rain: 0, snow: 0 }]);
+    expect(both).toMatch(/Chance of rain.*75%.*Chance of snow.*25%/s);
   });
 });
 

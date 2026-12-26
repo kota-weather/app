@@ -6,7 +6,7 @@ import { findWarnings, hoursKnown, outlook, wetSpells } from './warnings.js';
 import { lineChart, numberRow } from './charts.js';
 import { colour } from './field.js';
 import { icon, glyph } from './icons.js';
-import { WET_MM } from './runs.js';
+import { SNOW_CM, WET_MM } from './runs.js';
 import {
   MODEL_LABEL, agreementText, temp, num, wind, windWithUnit, toTemp, toWind, rainWithUnit, rainAmount, rainNumber, snowWithUnit, pressureWithUnit, distanceWithUnit,
   elevationLabel, coordLabel, dayName, shortDay, escapeHtml,
@@ -145,17 +145,23 @@ function comingBlock(parsed, start) {
   );
 }
 
-// The chance of rain or snow: the share of forecasts that expect it.
-export function renderRuns(totals) {
-  if (!totals?.length) return '';
-  const wet = totals.filter((mm) => mm >= WET_MM);
-  const share = wet.length / totals.length;
-  const tens = Math.round(share * 10);
-  return (
-    `<h2>${t('runsTitle')}</h2><div class="runs-line"><b>${Math.round(share * 100)}%</b>` +
-    `</div>` +
-    `<p>${t(tens === 0 ? 'runsNone' : tens === 10 ? 'runsAll' : 'runsLine', { n: tens })}${tens ? ` ${t('runsAmount', { value: rainAmount(wet[Math.floor(wet.length / 2)]) })}` : ''}</p>`
-  );
+// The chance of rain and the chance of snow, each as the share of forecasts that expect it. They are never put
+// together as "rain or snow": only what is expected gets a number, and when both are, each has its own.
+export function renderRuns(runs) {
+  if (!runs?.length) return '';
+  const block = (title, amounts, text) =>
+    `<h2>${t(title)}</h2><div class="runs-line"><b>${Math.round((amounts.length / runs.length) * 100)}%</b></div><p>${text}</p>`;
+  const tensOf = (amounts) => Math.round((amounts.length / runs.length) * 10);
+  const expected = [['runsRain', 'rain', rainAmount], ['runsSnow', 'snow', (mm) => snowWithUnit(mm * SNOW_CM)]]
+    .map(([title, kind, write]) => ({ title, write, amounts: runs.map((run) => run[kind]).filter((mm) => mm >= WET_MM).sort((a, b) => a - b) }))
+    .filter(({ amounts }) => tensOf(amounts) > 0);
+  if (!expected.length) return block('runsTitle', runs.filter((run) => run.rain + run.snow >= WET_MM), t('runsNone'));
+  return expected
+    .map(({ title, write, amounts }) => {
+      const tens = tensOf(amounts);
+      return block(title, amounts, `${t(tens === 10 ? 'runsAll' : 'runsLine', { n: tens })} ${t('runsAmount', { value: write(amounts[Math.floor(amounts.length / 2)]) })}`);
+    })
+    .join('');
 }
 
 // Set aside for now, to keep the panel short. Turn on to bring the drawing back.

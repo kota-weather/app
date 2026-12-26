@@ -13,20 +13,33 @@ export const WET_MM = 0.2;
 
 export function runsUrl(lat, lon) {
   const p = new URLSearchParams({
-    latitude: String(lat), longitude: String(lon), hourly: 'precipitation',
+    latitude: String(lat), longitude: String(lon), hourly: 'precipitation,snowfall',
     models: CENTRES.join(','), forecast_hours: String(HOURS + 1), timezone: 'GMT',
   });
   return `https://ensemble-api.open-meteo.com/v1/ensemble?${p}`;
 }
 
-// Rain over the next 24 hours in every run, driest first. A run with a gap cannot be called dry, so it is left out.
+// 0.7 cm of fresh snow is 1 mm of water, the service's own rule.
+export const SNOW_CM = 0.7;
+
+// The next 24 hours of one series added up, or null when an hour is missing.
+function total(series) {
+  const hours = series?.slice(1, HOURS + 1) ?? [];
+  return hours.length === HOURS && hours.every((v) => typeof v === 'number') ? hours.reduce((sum, v) => sum + v, 0) : null;
+}
+
+// Rain and snow over the next 24 hours in every run, both in mm of water. A run with a gap cannot be called dry,
+// so it is left out.
 export function runTotals(json) {
-  return Object.entries(json?.hourly ?? {})
-    .filter(([key]) => key.startsWith('precipitation'))
-    .map(([, hours]) => hours.slice(1, HOURS + 1))
-    .filter((hours) => hours.length === HOURS && hours.every((v) => typeof v === 'number'))
-    .map((hours) => hours.reduce((sum, v) => sum + v, 0))
-    .sort((a, b) => a - b);
+  const hourly = json?.hourly ?? {};
+  return Object.keys(hourly)
+    .filter((key) => key.startsWith('precipitation'))
+    .map((key) => [total(hourly[key]), total(hourly[key.replace('precipitation', 'snowfall')])])
+    .filter(([all, cm]) => all !== null && cm !== null)
+    .map(([all, cm]) => {
+      const snow = Math.min(all, cm / SNOW_CM);
+      return { rain: all - snow, snow };
+    });
 }
 
 // The hour the next 24 are counted from.
