@@ -4,7 +4,8 @@ import './style.css';
 import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
 import { drawVillage, searchHint } from './searchHint.js';
-import { fetchForecast, isCurrent, nowIndex } from './forecast.js';
+import { fetchForecast as askForecast, isCurrent, nowIndex } from './forecast.js';
+import { createLearning } from './learn.js';
 import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
@@ -44,6 +45,9 @@ try {
 } catch {
   // Blocked: the app still works, it just forgets.
 }
+const learning = createLearning({ storage });
+learning.start();
+const fetchForecast = (lat, lon, elevation, options) => askForecast(lat, lon, elevation, { ...options, learning });
 const spots = savedSpots(storage);
 loadPrefs(storage, window.location.search);
 
@@ -517,7 +521,7 @@ const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, ap
   onOutside: () => closePops() || showHint(t('outside'), 3500),
   onSky: () => closePops(),
 });
-const store = createFieldStore(storage);
+const store = createFieldStore(storage, undefined, learning);
 const problem = (text, busy) => showHint(text, busy ? 7000 : 4000, busy);
 const overlay = createOverlay({
   map, el: $('field'), scale: $('scale'), view, store, onProblem: problem,

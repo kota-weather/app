@@ -6,7 +6,7 @@ on:
   # Also after a change to the script, so that a mistake shows at once.
   push:
     branches: [main]
-    paths: ['scripts/score.mjs', '.github/workflows/score.yml']
+    paths: ['scripts/score.mjs', 'scripts/learn.mjs', '.github/workflows/score.yml']
   workflow_dispatch:
     inputs:
       days:
@@ -35,10 +35,13 @@ jobs:
       - run: node scripts/score.mjs results "$DAYS"
         env:
           DAYS: ${{ inputs.days }}
+      - run: node scripts/learn.mjs results
+        if: ${{ !cancelled() }}
       - name: Save the results
+        if: ${{ !cancelled() }}
         run: |
           cd results
-          git add scores.json README.md
+          git add -A
           git diff --cached --quiet && exit 0
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Scores up to $(date -u +%F)"
           git push origin scores

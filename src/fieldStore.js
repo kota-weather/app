@@ -3,11 +3,11 @@
 // How the service counts: variables x models / 10, at least 1, for every grid point. One measure from
 // all ten models is therefore exactly 1 call per point, and asking per measure never wastes any.
 import { ask } from './ask.js';
-import { COUNTRY_BOX, fieldUrl, mercY, parseField } from './field.js';
+import { COUNTRY_BOX, fieldUrl, gridPoints, mercY, parseField } from './field.js';
 
 // The models themselves renew every 1 to 12 hours, so an hour-old grid is still current.
 export const FRESH_MS = 60 * 60 * 1000;
-const KEY = 'grid-3-';
+const KEY = 'grid-4-';
 
 // `area` says what is asked for: { onlyCountry, box, zoom, lat, lon }.
 export function covers(field, area, now = Date.now()) {
@@ -19,7 +19,7 @@ export function covers(field, area, now = Date.now()) {
   return u > 0.25 && u < 0.75 && v > 0.25 && v < 0.75 && Math.abs(area.zoom - field.zoom) < 1.2;
 }
 
-export function createFieldStore(storage, fetchImpl) {
+export function createFieldStore(storage, fetchImpl, learning) {
   const fields = {};
   // The country and the world are kept apart, so a late answer for one never pushes out the other.
   const slot = (measure, onlyCountry) => `${measure}|${onlyCountry}`;
@@ -62,7 +62,8 @@ export function createFieldStore(storage, fetchImpl) {
         throw refused();
       });
       refusals = 0;
-      const field = Object.assign(parseField(answers, box, measure), {
+      const trusts = measure === 'temp' && learning ? await Promise.all(gridPoints(box).map((p) => learning.at(p.lat, p.lon))) : [];
+      const field = Object.assign(parseField(answers, box, measure, trusts), {
         loadedAt: Date.now(), onlyCountry: area.onlyCountry, zoom: area.zoom,
       });
       fields[slot(measure, area.onlyCountry)] = field;

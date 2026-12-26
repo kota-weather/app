@@ -1,3 +1,4 @@
+import { SOURCE } from '../src/learn.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { build } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -32,6 +33,7 @@ describe('production build', () => {
     const asked = [...code.matchAll(/['`](https:\/\/[a-z0-9.-]+)\/[^'`]*[{?]/g)].map((m) => m[1]);
     expect(new Set(asked).size).toBe(7);
     for (const host of asked) expect(policy).toContain(host);
+    expect(policy).toContain(`${SOURCE} `);
     expect(source).not.toMatch(/<script(?![^>]*src=)/);
   });
   it('has no code of the build tool that needs another notice', () => {

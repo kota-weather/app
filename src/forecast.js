@@ -1,5 +1,6 @@
 import { ask } from './ask.js';
 import { wallTime } from './clock.js';
+import { dayFade, hourFade } from './learn.js';
 
 // Separate models with worldwide data. The Dutch, Danish and Norwegian feeds are left out on purpose:
 // outside their own region they return ECMWF's numbers, which would count one model several times.
@@ -131,6 +132,17 @@ export function median(values) {
   return nums.length % 2 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
 }
 
+// The middle of all models, moved towards the middle of those that came closest lately (see learn.js).
+// With fewer than three of them there is nothing to lean on. `byModel` holds [model, value] pairs.
+export function lean(byModel, trust, fade = 1) {
+  const all = median(byModel.map(([, v]) => v));
+  if (all === null || !trust || fade <= 0) return all;
+  const best = byModel.filter(([m, v]) => trust.models.includes(m) && Number.isFinite(v)).map(([, v]) => v);
+  return best.length < 3 ? all : all + (median(best) - all) * trust.share * fade;
+}
+
+const LEARNED = ['temperature_2m', 'temperature_2m_max', 'temperature_2m_min'];
+
 export function consensusAt(parsed, variable, index, scope = 'hourly') {
   const byModel = parsed[scope]?.[variable] ?? {};
   const values = [];
@@ -139,8 +151,18 @@ export function consensusAt(parsed, variable, index, scope = 'hourly') {
     if (typeof v === 'number' && Number.isFinite(v)) values.push({ model, value: v });
   }
   const nums = values.map((x) => x.value);
+  let value = median(nums);
+  if (parsed.trust) {
+    const fade = scope === 'daily' ? dayFade(index) : hourFade(index);
+    if (LEARNED.includes(variable)) value = lean(values.map((x) => [x.model, x.value]), parsed.trust, fade);
+    // What it feels like moves along with the temperature.
+    else if (variable === 'apparent_temperature' && value !== null) {
+      const temps = Object.entries(parsed[scope].temperature_2m ?? {}).map(([m, arr]) => [m, arr?.[index]]);
+      value += lean(temps, parsed.trust, fade) - lean(temps, null);
+    }
+  }
   return {
-    value: median(nums),
+    value,
     values,
     count: values.length,
     spread: nums.length ? Math.max(...nums) - Math.min(...nums) : null,
@@ -177,7 +199,10 @@ export const todayIndex = (parsed, now = new Date()) => parsed.dailyTimes.indexO
 // Whether the forecast still covers this hour and this day. Without both there is nothing true to show.
 export const isCurrent = (parsed, now = new Date()) => nowIndex(parsed, now) >= 0 && todayIndex(parsed, now) >= 0;
 
-export const fetchForecast = async (lat, lon, elevation, options) => parseForecast(await ask(buildUrl(lat, lon, elevation), options));
+export async function fetchForecast(lat, lon, elevation, { learning, ...options } = {}) {
+  const [json, trust] = await Promise.all([ask(buildUrl(lat, lon, elevation), options), learning?.at(lat, lon)]);
+  return { ...parseForecast(json), trust: trust ?? null };
+}
 
 // Terrain queries return 0 (or null) until elevation tiles load, so anything under 30 m is treated
 // as "unknown" and the weather service supplies the height instead.

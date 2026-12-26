@@ -1,6 +1,6 @@
 // Scores each model's day-ahead temperature against what weather stations measured.
 // Usage: node scripts/score.mjs <folder> [days back]. Without a number it looks ten days back,
-// or three months on the first run. Nothing in the app reads these results.
+// or three months on the first run. What the app learns from is made by learn.mjs.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { MODELS, median } from '../src/forecast.js';
@@ -104,6 +104,28 @@ async function get(url) {
   }
 }
 
+// One station's measurements against the forecasts for its place, day by day.
+export async function compare(id, start, end) {
+  const years = [...new Set([start.slice(0, 4), end.slice(0, 4)])];
+  const texts = [];
+  for (const year of years) {
+    const url = `https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/${year}/psv/GHCNh_${id}_${year}.psv`;
+    // A new year's file appears some days late.
+    texts.push(await get(url).catch((err) => (years.length > 1 ? null : Promise.reject(err))));
+  }
+  const parts = texts.filter(Boolean).map(readStation);
+  const place = parts.find((p) => p.place)?.place;
+  if (!place) throw new Error('no readings');
+  const measured = new Map(parts.flatMap((p) => [...p.measured]));
+  const query = new URLSearchParams({
+    latitude: place.lat, longitude: place.lon, elevation: Math.round(place.elevation),
+    hourly: 'temperature_2m_previous_day1', models: SCORED.join(','), start_date: start, end_date: end, timeformat: 'unixtime',
+  });
+  const forecast = JSON.parse(await get(`https://previous-runs-api.open-meteo.com/v1/forecast?${query}`));
+  const scored = score(measured, forecast.hourly);
+  return { place, scored };
+}
+
 async function main(folder, back) {
   const file = `${folder}/scores.json`;
   let all = {};
@@ -115,27 +137,11 @@ async function main(folder, back) {
   const days = Number(back) || (Object.keys(all).length ? 10 : 92);
   const date = (ms) => new Date(ms).toISOString().slice(0, 10);
   const [start, end] = [date(Date.now() - days * 24 * HOUR), date(Date.now() - 24 * HOUR)];
-  const years = [...new Set([start.slice(0, 4), end.slice(0, 4)])];
   const failed = [];
 
   for (const station of STATIONS) {
     try {
-      const texts = [];
-      for (const year of years) {
-        const url = `https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/${year}/psv/GHCNh_${station.id}_${year}.psv`;
-        // A new year's file appears some days late.
-        texts.push(await get(url).catch((err) => (years.length > 1 ? null : Promise.reject(err))));
-      }
-      const parts = texts.filter(Boolean).map(readStation);
-      const place = parts.find((p) => p.place)?.place;
-      if (!place) throw new Error('no readings');
-      const measured = new Map(parts.flatMap((p) => [...p.measured]));
-      const query = new URLSearchParams({
-        latitude: place.lat, longitude: place.lon, elevation: Math.round(place.elevation),
-        hourly: 'temperature_2m_previous_day1', models: SCORED.join(','), start_date: start, end_date: end, timeformat: 'unixtime',
-      });
-      const forecast = JSON.parse(await get(`https://previous-runs-api.open-meteo.com/v1/forecast?${query}`));
-      const scored = score(measured, forecast.hourly);
+      const { scored } = await compare(station.id, start, end);
       // Days are replaced, not added to, so running twice changes nothing.
       all[station.name] = { ...all[station.name], ...scored };
       console.log(`${station.name}: ${Object.keys(scored).length} days`);
