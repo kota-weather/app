@@ -68,8 +68,10 @@ export function summaryText(measure, field, ground, now = Date.now()) {
   const start = hourAt(field, now);
   if (measure === 'chance') {
     let top = null;
+    // Worked out once: asking for each hour anew made this line take 48 times as long.
+    const points = POINTS(field.box);
     for (let h = start; h < field.times.length; h++) {
-      for (const { i, region } of POINTS(field.box)) {
+      for (const { i, region } of points) {
         const value = field.values[h][i];
         if (value !== null && (!top || value > top.value)) top = { value, region, time: field.times[h] };
       }
