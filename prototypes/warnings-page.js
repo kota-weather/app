@@ -22,8 +22,12 @@ function credit(answer) {
   return p;
 }
 
+// The terms ask for a delay under five minutes on average, so an open page asks again by itself.
+let again;
 document.getElementById('form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  clearTimeout(again);
+  again = setTimeout(() => e.target.requestSubmit(), 4 * 60000);
   out.replaceChildren(make('p', 'Asking…'));
   try {
     const [place] = await searchPlaces(document.getElementById('q').value, false);
@@ -38,7 +42,7 @@ document.getElementById('form').addEventListener('submit', async (e) => {
     if (!answer.warnings.length) out.append(make('p', 'No official warnings here now.'));
     for (const w of answer.warnings) {
       const card = make('article', '', `l${w.level}`);
-      card.append(make('strong', `${LEVEL[w.level] ?? ''}: ${w.headline}`), make('p', `${when(w.from)} to ${when(w.to)}${w.area ? `, ${w.area}` : ''}`));
+      card.append(make('strong', `${LEVEL[w.level] ?? ''}: ${w.headline}`), make('p', `${when(w.from)} ${w.to === null ? 'on, no end given' : `to ${when(w.to)}`}${w.area ? `, ${w.area}` : ''}`));
       if (w.description) card.append(make('p', w.description));
       if (w.instruction) card.append(make('p', w.instruction));
       card.append(make('p', `Issued ${when(w.sent)} by ${w.sender}`, 'quiet'));

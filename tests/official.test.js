@@ -37,6 +37,9 @@ describe('warningsAt', () => {
   it('keeps a warning that has not begun yet', () => {
     expect(at(alert({}, info({ onset: '2026-12-26T18:00:00Z' })))).toHaveLength(1);
   });
+  it('keeps a warning without an end until it is cancelled', () => {
+    expect(at(alert({}, info({ expires: undefined })))).toMatchObject([{ to: null }]);
+  });
   it('follows updates and cancellations', () => {
     const update = alert({ identifier: 'b', msgType: 'Update', references: 'x@y,a,2026-12-26T09:00:00Z' }, info({ headline: 'Newer' }));
     expect(at(alert(), update).map((w) => w.headline)).toEqual(['Newer']);

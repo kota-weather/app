@@ -1,6 +1,6 @@
 // Official warnings of the national weather services, as MeteoAlarm passes them on. Pure rules on one country's feed:
 // which warnings hold at a spot, now or later. The terms of use ask for the source, the time of issue, the link and
-// the sentence about delays wherever these are shown, and for no delay above ten minutes.
+// the sentence about delays wherever these are shown, and for a delay under five minutes on average and never above ten.
 export const SITE = 'https://www.meteoalarm.org';
 export const DELAY = 'Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org.';
 export const MAX_AGE_MS = 10 * 60000;
@@ -46,8 +46,9 @@ export function warningsAt(feed, spot, { now = Date.now(), lang = 'en' } = {}) {
     if (!info) continue;
     const level = Number.parseInt(said(info, 'awareness_level'), 10);
     const from = Date.parse(info.onset ?? info.effective ?? alert.sent);
-    const to = Date.parse(info.expires);
-    if (!(level >= 2) || !(to > now) || listed(info.responseType).includes('AllClear')) continue;
+    // Some services give no end: such a warning holds until it is replaced or cancelled, and `to` is null.
+    const to = info.expires ? Date.parse(info.expires) : null;
+    if (!(level >= 2) || (to !== null && !(to > now)) || listed(info.responseType).includes('AllClear')) continue;
     const type = TYPES[Number.parseInt(said(info, 'awareness_type'), 10)] ?? 'other';
     const area = listed(info.area).find((a) => covers(a, spot));
     const warning = {

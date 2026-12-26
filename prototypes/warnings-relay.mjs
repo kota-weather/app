@@ -19,14 +19,6 @@ const zones = JSON.parse(readFileSync(`${folder}/zones.json`, 'utf8')).features.
   code: p.code, country: p.country, name: p.name, rings: g.type === 'Polygon' ? g.coordinates : g.coordinates.flat(),
 }));
 const aliases = Map.groupBy(readFileSync(`${folder}/alias.csv`, 'utf8').split(/\r?\n/).slice(1).map((l) => l.split(',')), ([code]) => code);
-const cities = JSON.parse(readFileSync(new URL('../src/cities.json', import.meta.url), 'utf8'));
-
-// Nine countries have no zones in the list and send shapes. For those the page says the country; without it the closest
-// large city decides, which is wrong in places like Tromso (the closest one is Murmansk).
-function countryAt(lat, lon) {
-  const far = ([, y, x]) => (y - lat) ** 2 + ((x - lon) * Math.cos((lat * Math.PI) / 180)) ** 2;
-  return cities.reduce((a, b) => (far(b) < far(a) ? b : a))[0];
-}
 
 const kept = new Map();
 function feedOf(country) {
@@ -47,8 +39,11 @@ createServer(async (req, res) => {
   const [lat, lon] = ['lat', 'lon'].map((n) => Number.parseFloat(url.searchParams.get(n)));
   if (url.pathname !== '/at' || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) return send(400, { error: 'asked wrongly' });
   try {
-    const here = zonesAt(zones, lat, lon);
-    const country = here[0]?.country ?? url.searchParams.get('country')?.toUpperCase() ?? countryAt(lat, lon);
+    // The page says the country. Zones are drawn roughly and overlap at borders, and nine countries have none and send shapes.
+    const around = zonesAt(zones, lat, lon);
+    const country = url.searchParams.get('country')?.toUpperCase() || around[0]?.country;
+    if (!country) return send(502, { error: 'country not known' });
+    const here = around.filter((z) => z.country === country);
     if (!Object.hasOwn(FEEDS, country)) return send(200, { country, covered: false });
     const codes = here.flatMap((z) => [z.code, ...(aliases.get(z.code) ?? []).map(([, alias]) => alias)]);
     const { feed, readAt } = await feedOf(country);
