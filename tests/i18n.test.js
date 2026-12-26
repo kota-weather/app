@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { CHOICES, STRINGS, t, loadPrefs, mapFailed, prefs, setPrefs } from '../src/i18n.js';
+import { readFileSync } from 'node:fs';
+import { CHOICES, STRINGS, t, choosePref, loadPrefs, manifestFile, mapFailed, prefs, setPrefs } from '../src/i18n.js';
 import {
   temp, wind, windWithUnit, agreementText, dayName, num, elevationLabel, rainAmount, rainNumber, rainWithUnit, snowWithUnit, pressureWithUnit, distanceWithUnit,
 } from '../src/format.js';
@@ -37,6 +38,39 @@ describe('loadPrefs', () => {
   it('never overrules a choice made in the app', () => {
     loadPrefs(memory({ prefs: '{"lang":"en","temp":"f"}' }), '?lang=mk');
     expect([prefs.lang, prefs.temp]).toEqual(['en', 'f']);
+  });
+  it('follows the device while no language was picked, and falls back to English', () => {
+    const lang = (languages, storage = memory(), search = '') => (setPrefs(defaults), loadPrefs(storage, search, languages), prefs.lang);
+    expect([['mk-MK', 'en'], ['MK'], ['sq', 'mk', 'en'], ['en-GB', 'mk'], ['de-DE'], [], undefined].map((l) => lang(l))).toEqual(['mk', 'mk', 'mk', 'en', 'en', 'en', 'en']);
+    // The website page counts for more than the device, a picked language for more than both.
+    expect(lang(['en'], memory(), '?lang=mk')).toBe('mk');
+    expect(lang(['mk'], memory({ prefs: '{"lang":"en"}' }), '?lang=mk')).toBe('en');
+  });
+  it('does not take a changed unit for a picked language', () => {
+    const storage = memory();
+    loadPrefs(storage, '', ['mk']);
+    choosePref(storage, 'temp', 'f');
+    loadPrefs(storage, '', ['en']);
+    expect([prefs.lang, prefs.temp]).toEqual(['en', 'f']);
+    loadPrefs(storage, '?lang=mk', ['en']);
+    expect([prefs.lang, prefs.temp]).toEqual(['mk', 'f']);
+    choosePref(storage, 'lang', 'en');
+    loadPrefs(storage, '?lang=mk', ['mk']);
+    expect(prefs.lang).toBe('en');
+  });
+  it('installs the app in a picked Macedonian, and as the same app', () => {
+    const file = (name) => JSON.parse(readFileSync(`public/${name}`, 'utf8'));
+    const { id, lang, start_url: start, description, ...rest } = file('manifest.mk.webmanifest');
+    const { start_url: plain, description: _, ...same } = file('manifest.webmanifest');
+    expect(rest).toEqual(same);
+    expect([id, lang, start, plain]).toEqual(['/app/', 'mk', './?lang=mk', './']);
+    const storage = memory();
+    loadPrefs(storage, '', ['mk']);
+    expect(manifestFile()).toBe('./manifest.webmanifest');
+    choosePref(storage, 'lang', 'mk');
+    expect(manifestFile()).toBe('./manifest.mk.webmanifest');
+    choosePref(storage, 'lang', 'en');
+    expect(manifestFile()).toBe('./manifest.webmanifest');
   });
   it('ignores an unknown language and closed storage', () => {
     loadPrefs(memory(), '?lang=<b>');

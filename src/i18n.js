@@ -12,23 +12,49 @@ export function setPrefs(next) {
   }
 }
 
-// The choices of this device. Before any were made, the language of the website page that led here (?lang=mk), kept from then on.
-export function loadPrefs(storage, search) {
+// Whether the language was picked, in Settings or by the website page that led here. If not, it follows the device.
+let langPicked = false;
+
+// The first language of the device that Kota has, English when it has none of them.
+const deviceLang = (languages) => (languages ?? []).map((l) => l.toLowerCase().split('-')[0]).find((l) => CHOICES.lang.includes(l)) ?? CHOICES.lang[0];
+
+function savePrefs(storage) {
+  const { lang, ...units } = prefs;
+  try {
+    storage.setItem('prefs', JSON.stringify(langPicked ? { lang, ...units } : units));
+  } catch {
+    // Not remembered, still applied.
+  }
+}
+
+// The choices of this device. Before a language was picked, the website page that led here decides (?lang=mk), and is kept
+// from then on; without one, the language of the device.
+export function loadPrefs(storage, search, languages) {
   let stored = null;
   try {
     stored = JSON.parse(storage.getItem('prefs'));
   } catch {
     // The defaults are fine.
   }
-  const lang = new URLSearchParams(search).get('lang');
-  if (stored || !CHOICES.lang.includes(lang)) return setPrefs(stored);
-  setPrefs({ lang });
-  try {
-    storage.setItem('prefs', JSON.stringify(prefs));
-  } catch {
-    // Not remembered, still applied.
-  }
+  const led = new URLSearchParams(search).get('lang');
+  langPicked = CHOICES.lang.includes(stored?.lang);
+  setPrefs({ lang: deviceLang(languages), ...stored });
+  if (langPicked || !CHOICES.lang.includes(led)) return;
+  langPicked = true;
+  setPrefs({ lang: led });
+  savePrefs(storage);
 }
+
+// One choice made in Settings.
+export function choosePref(storage, pref, value) {
+  setPrefs({ [pref]: value });
+  if (pref === 'lang') langPicked = true;
+  savePrefs(storage);
+}
+
+// What installing from here installs. On an iPhone the installed app starts with an empty memory, so a picked language
+// has to travel in the address it opens.
+export const manifestFile = () => (langPicked && prefs.lang === 'mk' ? './manifest.mk.webmanifest' : './manifest.webmanifest');
 
 export const STRINGS = {
   en: {
