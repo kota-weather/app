@@ -26,6 +26,7 @@ import { STEP } from './charts.js';
 import { greetBackup, joinPlaces, knownPlaces, searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
 import { createAhead } from './ahead.js';
+import { createBack } from './back.js';
 import { createOffline } from './offline.js';
 import { loadNames } from './names.js';
 import { findNear } from './places.js';
@@ -443,11 +444,6 @@ contentEl.addEventListener('submit', (e) => {
   }
   draw();
 });
-contentEl.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || editing === null) return;
-  editing = null;
-  draw();
-});
 
 // Gives saved spots without a name the name of the place they are at. Each is looked up once.
 const lookedUp = new Set();
@@ -746,7 +742,28 @@ for (const [button, pop] of Object.entries(pops)) {
     if (pop === 'options') drawOptions();
   });
 }
-document.addEventListener('keydown', (e) => e.key === 'Escape' && closePops());
+// One step back: the menu on top, then a name being changed, then the comparison of models, then the panel itself.
+function stepBack() {
+  if (closePops()) return;
+  if (editing !== null) {
+    editing = null;
+    return draw();
+  }
+  if (isOpen() && tab === 'models') return goToTab('now');
+  if (sheet.getState() !== 'hidden') close();
+}
+const layered = [$('results'), ...Object.values(pops).map($)];
+const back = createBack({
+  isOpen: () => sheet.getState() !== 'hidden' || layered.some((el) => !el.hidden),
+  step: stepBack,
+  Watcher: window.CloseWatcher,
+});
+const opened = new MutationObserver(back.sync);
+for (const el of layered) opened.observe(el, { attributeFilter: ['hidden'] });
+opened.observe($('sheet'), { attributeFilter: ['data-state'] });
+back.sync();
+// Browsers without a watcher have no such back button, but they do have Escape.
+if (!window.CloseWatcher) document.addEventListener('keydown', (e) => e.key === 'Escape' && !$('news').open && stepBack());
 for (const id of ['sheet', 'field']) $(id).addEventListener('pointerdown', () => closePops());
 
 function drawOptions() {
