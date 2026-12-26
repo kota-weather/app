@@ -1,6 +1,11 @@
 // What a user would notice, newest first. Add to this with every change that reaches the live app and can be seen.
 export const UPDATES = [
   {
+    date: '2026-12-26',
+    en: ['Outside Macedonia, Kota now opens with the whole world. You can change this under Layers, Area.'],
+    mk: ['Надвор од Македонија, Kota сега се отвора со целиот свет. Ова може да се смени во Слоеви, Подрачје.'],
+  },
+  {
     date: '2026-12-25',
     en: [
       'Zoom in to see towns, streets, buildings and street names.',

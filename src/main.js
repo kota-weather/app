@@ -28,6 +28,7 @@ import { createAhead } from './ahead.js';
 import { createOffline } from './offline.js';
 import { findNear } from './places.js';
 import { inCountry } from './country.js';
+import { keptView } from './views.js';
 import { busyText, mapFailed, t, prefs, setPrefs } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -506,13 +507,7 @@ function openModels() {
 }
 
 // The map choices, remembered on this device.
-const view = { satellite: false, onlyCountry: true, pins: false };
-try {
-  const stored = JSON.parse(storage.getItem('view'));
-  for (const key of Object.keys(view)) if (typeof stored?.[key] === 'boolean') view[key] = stored[key];
-} catch {
-  // The defaults are fine.
-}
+const view = keptView(storage, Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, applyTexts, clearPin, rise, showSaved: showPins, fitSaved, unfitSaved, keepView, hidePin } = createMap($('map'), {
   view,
