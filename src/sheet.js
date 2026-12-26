@@ -6,11 +6,11 @@ const NAV_PX = 58;
 const SIDE = '(min-width: 720px), (orientation: landscape) and (max-height: 500px)';
 
 // Heights for any screen, always in rising order.
-// `head` is the height of the handle, the name and the tabs together.
-export function restingHeights(screen, side, head) {
+// `head` is the height of the handle, the name and the tabs together, `text` how large the text is, 1 being the usual size.
+export function restingHeights(screen, side, head, text = 1) {
   const free = screen - NAV_PX;
   const full = Math.round(side ? free - 8 : Math.min(free - 8, screen * 0.88 - NAV_PX));
-  const peek = Math.round(Math.min(PEEK_PX, free * 0.48));
+  const peek = Math.round(Math.min(PEEK_PX * text, free * 0.48));
   const half = Math.round(Math.min(full, Math.max(peek + 40, screen * 0.58 - NAV_PX)));
   return { hidden: 0, low: Math.min(head, peek), peek, half, full };
 }
@@ -18,7 +18,8 @@ export function restingHeights(screen, side, head) {
 export function createSheet(sheetEl, grabEl, headEl) {
   const side = window.matchMedia(SIDE);
   let state = 'hidden';
-  const measure = () => restingHeights(window.innerHeight, side.matches, grabEl.offsetHeight + headEl.offsetHeight);
+  const textSize = () => parseFloat(getComputedStyle(document.body).fontSize) / 16;
+  const measure = () => restingHeights(window.innerHeight, side.matches, grabEl.offsetHeight + headEl.offsetHeight, textSize());
   let heights = measure();
 
   // While the panel moves, the sky inside it holds still, so the phone has less to draw.
