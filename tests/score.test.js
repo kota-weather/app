@@ -12,6 +12,15 @@ describe('station readings', () => {
     expect([...measured]).toEqual([[at, 2]]);
     expect(place).toEqual({ lat: 42, lon: 21.6, elevation: 238 });
   });
+  it('leaves out a jump up or down and back within about an hour, also when it is written twice', () => {
+    const read = (...values) => [...readStation([head, ...values.map(([time, v]) => row(`2026-12-20T${time}:00`, v))].join('\n')).measured.values()];
+    expect(read(['05:00', 4], ['06:00', 24], ['06:00', 24], ['07:00', 5])).toEqual([4, 5]);
+    expect(read(['05:00', 4], ['06:00', -4], ['07:00', 3])).toEqual([4, 3]);
+    // A real change stays, a small one too, and so does one with a gap beside it.
+    expect(read(['05:00', 4], ['06:00', 14], ['07:00', 15])).toEqual([4, 14, 15]);
+    expect(read(['05:00', 4], ['06:00', 8], ['07:00', 4])).toEqual([4, 8, 4]);
+    expect(read(['03:00', 4], ['06:00', 24], ['09:00', 5])).toEqual([4, 24, 5]);
+  });
 });
 
 describe('scoring', () => {

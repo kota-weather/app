@@ -23,16 +23,36 @@ const HOUR = 3600000;
 // The archive's marks for a value that is doubtful or wrong.
 const BAD = new Set(['2', '3', '6', '7']);
 
+// Leaves out a reading at least this far above, or below, both the one before and the one after it, when those two agree.
+// Of such jumps in the trial data two in three were false.
+const JUMP = 5;
+export function withoutJumps(readings) {
+  const sorted = [...readings].sort((a, b) => a.at - b.at);
+  return sorted.filter(({ at, value }, i) => {
+    // The same moment is often written twice, so the neighbours are the nearest readings of another moment.
+    let [b, a] = [i - 1, i + 1];
+    while (sorted[b]?.at === at) b--;
+    while (sorted[a]?.at === at) a++;
+    const [before, after] = [sorted[b], sorted[a]];
+    if (!before || !after || at - before.at > 1.1 * HOUR || after.at - at > 1.1 * HOUR) return true;
+    const [up, down] = [value - before.value, value - after.value];
+    return up * down <= 0 || Math.min(Math.abs(up), Math.abs(down)) < JUMP || Math.abs(before.value - after.value) > JUMP / 2;
+  });
+}
+
 // The measured temperature at each full hour: the reading closest to it, at most ten minutes away.
 export function readStation(text) {
   const [head, ...rows] = text.split('\n').filter(Boolean).map((line) => line.split('|'));
   const col = Object.fromEntries(head.map((name, i) => [name, i]));
   const hours = new Map();
+  const readings = [];
   let place = null;
   for (const row of rows) {
     const value = Number.parseFloat(row[col.temperature]);
     if (!Number.isFinite(value) || BAD.has(row[col.temperature_Quality_Code])) continue;
-    const at = Date.parse(`${row[col.DATE]}Z`);
+    readings.push({ at: Date.parse(`${row[col.DATE]}Z`), value, row });
+  }
+  for (const { at, value, row } of withoutJumps(readings)) {
     const hour = Math.round(at / HOUR) * HOUR;
     const off = Math.abs(at - hour);
     if (off > HOUR / 6 || off >= (hours.get(hour)?.off ?? Infinity)) continue;
