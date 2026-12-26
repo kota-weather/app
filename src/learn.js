@@ -39,6 +39,8 @@ export const dayFade = (day) => (day < 3 ? 1 : day === 3 ? 0.5 : 0);
 export function createLearning({ storage, fetchImpl = (...a) => fetch(...a), now = Date.now } = {}) {
   let trust = null;
   let ready = Promise.resolve();
+  // The same moment of patience for all forecasts together, not one for each.
+  let waited = ready;
   return {
     start() {
       let kept = null;
@@ -60,11 +62,12 @@ export function createLearning({ storage, fetchImpl = (...a) => fetch(...a), now
           // Without the list, or without room to keep it, the middle of all models stands.
         }
       })();
+      waited = Promise.race([ready, new Promise((r) => setTimeout(r, PATIENCE))]);
       return ready;
     },
     // For a forecast on its way: waits a moment for the first list, never when one is already here.
     async at(lat, lon) {
-      if (!trust) await Promise.race([ready, new Promise((r) => setTimeout(r, PATIENCE))]);
+      if (!trust) await waited;
       return trustAt(trust, lat, lon);
     },
   };

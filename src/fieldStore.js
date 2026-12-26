@@ -3,7 +3,7 @@
 // How the service counts: variables x models / 10, at least 1, for every grid point. One measure from
 // all ten models is therefore exactly 1 call per point, and asking per measure never wastes any.
 import { ask } from './ask.js';
-import { COUNTRY_BOX, fieldUrl, gridPoints, mercY, parseField } from './field.js';
+import { COUNTRY_BOX, MEASURES, fieldUrl, gridPoints, mercY, parseField } from './field.js';
 
 // The models themselves renew every 1 to 12 hours, so an hour-old grid is still current.
 export const FRESH_MS = 60 * 60 * 1000;
@@ -21,6 +21,8 @@ export function covers(field, area, now = Date.now()) {
 
 export function createFieldStore(storage, fetchImpl, learning) {
   const fields = {};
+  // Grids of an earlier version of the app are of no use any more.
+  for (const measure of Object.keys(MEASURES)) storage.removeItem?.(`grid-3-${measure}`);
   // The country and the world are kept apart, so a late answer for one never pushes out the other.
   const slot = (measure, onlyCountry) => `${measure}|${onlyCountry}`;
   const pending = {};
