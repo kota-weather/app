@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { hourReadout, renderHead, renderRuns, renderSettings, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
+import { hourReadout, renderHead, renderRuns, renderSaved, renderSettings, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
 import { parseForecast, MODELS } from '../src/forecast.js';
 
 beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-22T11:30:00Z') }));
@@ -19,6 +19,19 @@ function forecast(missing = false) {
   }
   return parseForecast({ elevation: 1064, utc_offset_seconds: 3600, hourly, daily });
 }
+
+describe('the saved list', () => {
+  const spots = [{ name: 'A', lat: 41, lon: 21, own: true }, { name: 'B', lat: 42, lon: 21, own: true }];
+  it('offers to bring a removed place back where it stood', () => {
+    const html = renderSaved(spots, null, false, { spot: { name: '<C>', lat: 43, lon: 21, own: true }, at: 1 });
+    expect(html.indexOf('>A<')).toBeLessThan(html.indexOf('&lt;C&gt; removed'));
+    expect(html.indexOf('class="undo"')).toBeLessThan(html.indexOf('>B<'));
+  });
+  it('still offers it when that was the only place', () => {
+    expect(renderSaved([], null, false, { spot: spots[0], at: 0 })).toContain('class="undo"');
+    expect(renderSaved([])).not.toContain('class="undo"');
+  });
+});
 
 describe('times in sentences', () => {
   it('always names the day, so tomorrow is never read as today', () => {

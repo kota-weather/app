@@ -59,6 +59,8 @@ let tab = 'now';
 let showSaved = false;
 // The row of the saved list being renamed.
 let editing = null;
+// The saved place just removed and where it stood, for as long as the list stays open.
+let removed = null;
 // Set once the map is there: puts the saved pins on it, or takes them off.
 let syncPins = () => {};
 const memory = createMemory(storage);
@@ -133,7 +135,7 @@ function reopen(height = sheet.opening()) {
 const isOpen = () => sheet.getState() !== 'hidden' && !showSaved;
 
 function drawBar() {
-  if (!showSaved) editing = null;
+  if (!showSaved) editing = removed = null;
   syncPins();
   const at = showSaved ? 'saved' : 'map';
   const buttons = [...$('bar').children];
@@ -150,7 +152,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
   if (showSaved) {
     $('sheet').dataset.sky = '';
     headEl.innerHTML = renderSavedHead();
-    contentEl.innerHTML = renderSaved(spots.list(), editing, view.pins);
+    contentEl.innerHTML = renderSaved(spots.list(), editing, view.pins, removed);
     return;
   }
   if (!pick) return;
@@ -406,9 +408,19 @@ contentEl.addEventListener('click', (e) => {
   }
   if (button?.classList.contains('open')) return goTo(spots.list()[button.dataset.i]);
   if (button?.classList.contains('remove')) {
-    spots.toggle(spots.list()[button.dataset.i]);
+    const at = Number(button.dataset.i);
+    removed = { spot: spots.list()[at], at };
+    spots.toggle(removed.spot);
     editing = null;
-    return draw();
+    draw();
+    return contentEl.querySelector('.undo').focus();
+  }
+  if (button?.classList.contains('undo')) {
+    const { spot, at } = removed;
+    removed = editing = null;
+    spots.restore(spot, at);
+    draw();
+    return contentEl.querySelectorAll('.list .open')[at]?.focus();
   }
   if (button?.classList.contains('edit')) {
     editing = Number(button.dataset.i);

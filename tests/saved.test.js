@@ -15,6 +15,17 @@ describe('savedSpots', () => {
     again.toggle({ lat: 41.5, lon: 21.5 });
     expect(again.list()).toEqual([]);
   });
+  it('puts a removed spot back where it was, once, and keeps it', () => {
+    const storage = memory();
+    const spots = savedSpots(storage);
+    for (const lat of [41, 42, 43]) spots.toggle({ name: `N${lat}`, lat, lon: 21, own: true });
+    const removed = spots.list()[1];
+    spots.toggle(removed);
+    spots.restore(removed, 1);
+    spots.restore(removed, 1);
+    expect(spots.list().map((s) => s.name)).toEqual(['N41', 'N42', 'N43']);
+    expect(savedSpots(storage).list()).toEqual(spots.list());
+  });
   it('works when storage is blocked or damaged', () => {
     const blocked = { getItem: () => '{nonsense', setItem: () => { throw new Error('no'); } };
     const s = savedSpots(blocked);

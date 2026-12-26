@@ -38,6 +38,12 @@ export function savedSpots(storage) {
     has: (spot) => spots.some(same(spot)),
     // False when this device refused to store the list, which then lasts only until the app is closed.
     kept: () => kept,
+    // Puts a removed spot back where it was in the list.
+    restore(spot, at) {
+      if (spots.some(same(spot))) return;
+      spots = [...spots.slice(0, at), spot, ...spots.slice(at)];
+      write();
+    },
     toggle(spot) {
       spots = spots.some(same(spot)) ? spots.filter((s) => !same(spot)(s)) : [...spots, spot];
       write();

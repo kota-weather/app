@@ -103,6 +103,10 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .onmap { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; margin-bottom: 8px; padding: 0 12px; font: inherit; color: inherit; text-align: left; background: rgba(31, 42, 51, .07); border: 0; border-radius: 12px; cursor: pointer; }
 .onmap b { color: var(--muted); }
 .onmap[aria-pressed="true"] b { color: inherit; }
+/* Where a saved place was just removed. */
+.list .gone { justify-content: space-between; gap: 12px; min-height: 60px; padding-left: 12px; color: var(--muted); }
+.gone span { overflow: hidden; text-overflow: ellipsis; }
+.undo { flex: none; min-width: 44px; min-height: 44px; padding: 0 14px; font: inherit; font-weight: 500; color: var(--blue); background: none; border: 0; cursor: pointer; }
 .list .rename button { min-height: 44px; padding: 0 14px; font: inherit; background: none; border: 1px solid var(--shade); border-radius: 10px; cursor: pointer; }
 .pin svg { position: relative; display: block; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 2px 3px rgba(31, 42, 51, .35)); }
 .pin path { fill: var(--orange); stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
