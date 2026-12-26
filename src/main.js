@@ -162,7 +162,8 @@ function draw({ fresh = false, direction = 0 } = {}) {
   contentEl.innerHTML = parsed ? (keptAt ? renderKept(keptAt, loading ? 'busy' : navigator.onLine === false ? 'offline' : 'old') : '') + renderView(tab, parsed, pick) : failed ? renderError(failed(), limited) : renderLoading();
   drawnHour = parsed ? nowIndex(parsed) : -1;
   const current = parsed && isCurrent(parsed);
-  $('sheet').dataset.sky = current ? mood(parsed) : '';
+  // While a new spot loads, the panel keeps the last tint, so it does not flash white in between.
+  if (parsed || failed) $('sheet').dataset.sky = current ? mood(parsed) : '';
   if (!current) return;
   if (tab === 'now') {
     const canvas = contentEl.querySelector('.hero canvas');
