@@ -13,7 +13,7 @@ import latinBold from '@fontsource/commissioner/files/commissioner-latin-700-nor
 import latinExtBold from '@fontsource/commissioner/files/commissioner-latin-ext-700-normal.woff2?url';
 import cyrillicBold from '@fontsource/commissioner/files/commissioner-cyrillic-700-normal.woff2?url';
 
-const close = closeUp(import.meta.env.VITE_ESRI_KEY);
+const close = closeUp(__ESRI_KEY__);
 
 export const PALETTE = {
   paper: '#EEF1F0',

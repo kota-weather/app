@@ -1,9 +1,13 @@
 // The sharp satellite picture for when the map is close. It needs a free key from Esri, which the build puts in
-// (VITE_ESRI_KEY). Without a key, and wherever or whenever Esri sends nothing, the wide picture below it stays.
+// (ESRI_KEY, see vite.config.js). Without a key, and wherever or whenever Esri sends nothing, the wide picture below it stays.
 export const CLOSE_FROM = 11;
 
+// What Esri's keys look like. Anything else, such as another service's key pasted by mistake, must never reach the
+// published app, where everyone could read it.
+export const esriKey = (text) => (/^AAP[TK][\w.-]{40,}$/.test(text?.trim() ?? '') ? text.trim() : '');
+
 export function closeUp(key) {
-  if (!/^[\w.-]+$/.test(key ?? '')) return { sources: {}, layers: [] };
+  if (!esriKey(key)) return { sources: {}, layers: [] };
   return {
     sources: {
       closeup: {

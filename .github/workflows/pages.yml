@@ -23,7 +23,7 @@ jobs:
       - run: npm run build
         env:
           # The key for the close satellite picture. Everyone who opens the app can see it, so it only works on the app's own address.
-          VITE_ESRI_KEY: ${{ secrets.ESRI_KEY }}
+          ESRI_KEY: ${{ secrets.ESRI_KEY }}
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         with:
           path: dist
