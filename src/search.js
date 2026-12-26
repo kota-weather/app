@@ -2,6 +2,7 @@
 // data. Photon is often overloaded, so when it fails, Open-Meteo's search is asked.
 import { ask } from './ask.js';
 import { BOUNDS } from './bounds.js';
+import { countryName, findCities, loadCities } from './cities.js';
 import { inCountry } from './country.js';
 import { prefs } from './i18n.js';
 import { inScript } from './latin.js';
@@ -9,6 +10,8 @@ import { findNames, loadNames, nameOf, soundOf } from './names.js';
 import { closestTown, distanceKm } from './places.js';
 
 const MOST = 8;
+// Two lists can put the middle of a large city this far apart.
+const CITY_KM = 30;
 // Ski lifts and paths are named after the peaks and places they lead to, and would be taken for them.
 const NOT_PLACES = ['aerialway', ...['footway', 'path', 'track', 'steps', 'cycleway', 'bridleway'].map((way) => `highway:${way}`)];
 const FIRST = ['city', 'town', 'village', 'hamlet', 'suburb', 'peak', 'saddle', 'valley', 'lake', 'reservoir', 'national_park'];
@@ -51,8 +54,9 @@ export function toPlaces(features, onlyCountry = true) {
 
 const written = (kind) => (kind.charAt(0).toUpperCase() + kind.slice(1)).replace(/_/g, ' ');
 
-// What the device knows by itself: the saved places and the names at home. Works without a connection.
-export async function knownPlaces(query, saved = []) {
+// What the device knows by itself: the saved places, the names at home and, with `world`, the large cities of the world.
+// Works without a connection.
+export async function knownPlaces(query, saved = [], world = false) {
   const typed = soundOf(query);
   if (!typed) return [];
   const own = saved.filter((s) => s.name && ` ${soundOf(s.name)}`.includes(` ${typed}`)).map((s) => ({ ...s, kind: 'Saved', area: '', fit: 0 }));
@@ -63,13 +67,19 @@ export async function knownPlaces(query, saved = []) {
     const town = ['city', 'town'].includes(p.kind) ? null : closestTown(names, p);
     return { name: nameOf(p), kind: written(p.kind), area: town ? nameOf(town) : '', height: p.height || null, lat: p.lat, lon: p.lon, fit: p.fit };
   });
-  return [...own, ...found].slice(0, MOST);
+  if (!world) return [...own, ...found].slice(0, MOST);
+  const abroad = findCities(await loadCities().catch(() => []), query).map((c) => (
+    { name: c[prefs.lang], kind: 'City', area: countryName(c.country), lat: c.lat, lon: c.lon, fit: c.fit, large: true }
+  )).filter((c) => !own.some((s) => distanceKm(s, c) < CITY_KM && soundOf(s.name) === soundOf(c.name)));
+  // A city, at home or abroad, goes before a village that fits as well.
+  const small = (p) => (['City', 'Town'].includes(p.kind) ? 0 : 1);
+  return [...own, ...[...found, ...abroad].sort((a, b) => a.fit - b.fit || small(a) - small(b))].slice(0, MOST);
 }
 
 // The device's own answers and the service's in one list, each place once. What already stands in the list keeps its
 // place, so nothing moves under a finger.
 export function joinPlaces(known, others) {
-  const more = others.filter((o) => !known.some((k) => distanceKm(k, o) < 1.5 && soundOf(k.name) === soundOf(o.name)));
+  const more = others.filter((o) => !known.some((k) => distanceKm(k, o) < (k.large ? CITY_KM : 1.5) && soundOf(k.name) === soundOf(o.name)));
   return [...known, ...more].slice(0, MOST + 4);
 }
 

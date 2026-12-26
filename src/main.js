@@ -28,6 +28,7 @@ import { savedSpots } from './saved.js';
 import { createAhead } from './ahead.js';
 import { createBack } from './back.js';
 import { createOffline } from './offline.js';
+import { loadCities } from './cities.js';
 import { loadNames } from './names.js';
 import { findNear } from './places.js';
 import { inCountry } from './country.js';
@@ -636,12 +637,12 @@ async function search(rest = REST_MS) {
   if (!query) return closeResults();
   unanswered = false;
   say('');
-  const all = await knownPlaces(query, spots.list());
+  const all = await knownPlaces(query, spots.list(), !view.onlyCountry);
   if (id !== searchId) return;
   const offline = navigator.onLine === false;
-  // Worldwide the names at home only take the first lines, and one that merely resembles the word waits for the service.
+  // Worldwide the app's own names only take the first lines, and one that merely resembles the word waits for the service.
   const abroad = !view.onlyCountry && !offline && query.length > 1;
-  const known = abroad ? all.filter((p) => p.fit < 4).slice(0, 3) : all;
+  const known = abroad ? all.filter((p) => p.fit < 4).slice(0, 5) : all;
   const guesses = abroad ? all.filter((p) => p.fit === 4) : [];
   // The line below the places says how the rest of the search is going.
   const show = (places, note) => {
@@ -663,8 +664,9 @@ async function search(rest = REST_MS) {
   if (query.length < 2) return void (known.length || (results.hidden = true));
   if (offline) {
     unanswered = true;
-    say(t('searchOffline'));
-    return show(known, 'searchOffline');
+    const note = view.onlyCountry ? 'searchOffline' : 'searchOfflineWorld';
+    say(t(note));
+    return show(known, note);
   }
   await pause(rest);
   if (id !== searchId) return;
@@ -694,6 +696,7 @@ input.addEventListener('focus', () => {
   closePops('results');
   // On its way before the first letter.
   loadNames().catch(() => {});
+  if (!view.onlyCountry) loadCities().catch(() => {});
   greetBackup();
 });
 input.addEventListener('input', () => search());
