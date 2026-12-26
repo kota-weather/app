@@ -3,7 +3,7 @@
 // or three months on the first run. What the app learns from is made by learn.mjs.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { MODELS, median } from '../src/forecast.js';
+import { MODELS, lean, median } from '../src/forecast.js';
 
 export const STATIONS = [
   { id: 'MKI0000LWSK', name: 'Skopje', kind: 'valley' },
@@ -18,6 +18,7 @@ export const STATIONS = [
 // The finer ECMWF model is scored too, but it is not part of Kota's median.
 const SCORED = [...MODELS, 'ecmwf_ifs'];
 const KOTA = 'kota_median';
+export const LEARNED = 'kota_learned';
 const HOUR = 3600000;
 // The archive's marks for a value that is doubtful or wrong.
 const BAD = new Set(['2', '3', '6', '7']);
@@ -43,7 +44,8 @@ export function readStation(text) {
 
 // Per day and model: how many hours, the summed size of the errors, and their sum (above zero is too warm).
 // An hour counts only when every model has a value, so that all are judged on the same hours.
-export function score(measured, hourly) {
+// With `trustOn`, which gives what the app leaned towards for a day, the learned temperature is scored too.
+export function score(measured, hourly, trustOn = () => null) {
   const days = {};
   hourly.time.forEach((seconds, i) => {
     const real = measured.get(seconds * 1000);
@@ -51,7 +53,10 @@ export function score(measured, hourly) {
     const values = Object.fromEntries(SCORED.map((m) => [m, hourly[`temperature_2m_previous_day1_${m}`]?.[i]]));
     if (Object.values(values).some((v) => typeof v !== 'number')) return;
     values[KOTA] = median(MODELS.map((m) => values[m]));
-    const day = (days[new Date(seconds * 1000).toISOString().slice(0, 10)] ??= {});
+    const date = new Date(seconds * 1000).toISOString().slice(0, 10);
+    const trust = trustOn(date);
+    if (trust) values[LEARNED] = lean(MODELS.map((m) => [m, values[m]]), trust);
+    const day = (days[date] ??= {});
     for (const [model, v] of Object.entries(values)) {
       const sum = (day[model] ??= [0, 0, 0]);
       sum[0] += 1;
@@ -104,8 +109,8 @@ async function get(url) {
   }
 }
 
-// One station's measurements against the forecasts for its place, day by day.
-export async function compare(id, start, end) {
+// One station's measurements against the forecasts for its place, day by day. `trustOn` gets the day and the place.
+export async function compare(id, start, end, trustOn) {
   const years = [...new Set([start.slice(0, 4), end.slice(0, 4)])];
   const texts = [];
   for (const year of years) {
@@ -122,7 +127,7 @@ export async function compare(id, start, end) {
     hourly: 'temperature_2m_previous_day1', models: SCORED.join(','), start_date: start, end_date: end, timeformat: 'unixtime',
   });
   const forecast = JSON.parse(await get(`https://previous-runs-api.open-meteo.com/v1/forecast?${query}`));
-  const scored = score(measured, forecast.hourly);
+  const scored = score(measured, forecast.hourly, trustOn && ((day) => trustOn(day, place)));
   return { place, scored };
 }
 

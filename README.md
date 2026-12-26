@@ -15,7 +15,7 @@ npm run build    # production build in dist/
 
 Once a day `scripts/score.mjs` compares each model's day-ahead temperature with what eight weather stations in and around North Macedonia measured (NOAA GHCNh, a few days behind). The results are on the branch [`scores`](https://github.com/kota-weather/app/tree/scores).
 
-After that `scripts/learn.mjs` compares the models with some eighty stations in the region over the past month and writes the four closest ones to `trust.json` on the same branch. In that region the app moves its temperature halfway from the median of all models to the median of those four, for the first three days. In a test on 70 stations from 24 October to 23 December 2026, each one judged only by what the others had taught, the average error a day ahead fell from 1.63° to 1.56°, and at 64 of the 70 it got smaller. Five days ahead it no longer helped.
+After that `scripts/learn.mjs` compares the models with some eighty stations in the region over the past month and writes the four closest ones to `trust.json` on the same branch. In that region the app moves its temperature halfway from the median of all models to the median of those four, for the first three days. In a test on 70 stations from 24 October to 23 December 2026, each one judged only by what the others had taught, the average error a day ahead fell from 1.63° to 1.56°, and at 64 of the 70 it got smaller. Five days ahead it no longer helped. `live.json` on that branch keeps, for each day since the learning began in the app (26 December 2026), the average error without and with it, judged by the list that was public the day before. The website draws those days.
 
 ## Data and credits
 

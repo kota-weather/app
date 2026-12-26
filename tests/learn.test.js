@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { rank } from '../scripts/learn.mjs';
+import { listFor, liveDays, rank } from '../scripts/learn.mjs';
+import { score } from '../scripts/score.mjs';
 import { createLearning, cleanTrust, trustAt, hourFade, dayFade } from '../src/learn.js';
 import { MODELS, consensusAt, lean, fetchForecast } from '../src/forecast.js';
 import { parseField, COLS, ROWS } from '../src/field.js';
@@ -22,6 +23,30 @@ describe('ranking', () => {
     const good = station(() => 1);
     expect(rank([good, station(() => 9), station(() => 1, 5), {}], { enough: 1 }).stations).toBe(1);
     expect(() => rank([good])).toThrow('Only 1 stations');
+  });
+});
+
+describe('the days in the app', () => {
+  const four = MODELS.slice(0, 4);
+  it('judges a day by the list published before it', () => {
+    const lists = { '2026-12-26': ['a'], '2026-12-28': ['b'] };
+    expect(['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2027-01-02'].map((d) => listFor(lists, d)?.[0])).toEqual([undefined, 'a', 'a', 'b', 'b']);
+  });
+  it('scores the temperature the app showed, only where there was a list', () => {
+    const times = ['2026-12-26T06:00Z', '2026-12-27T06:00Z'].map((d) => Date.parse(d));
+    const hourly = { time: times.map((t) => t / 1000), temperature_2m_previous_day1_ecmwf_ifs: [0, 0] };
+    MODELS.forEach((m, i) => (hourly[`temperature_2m_previous_day1_${m}`] = i < 4 ? [2, 2] : [6, 6]));
+    const days = score(new Map(times.map((t) => [t, 3])), hourly, (day) => (day > '2026-12-26' ? { models: four, share: 0.5 } : null));
+    expect(days['2026-12-26'].kota_learned).toBe(undefined);
+    expect([days['2026-12-27'].kota_median, days['2026-12-27'].kota_learned]).toEqual([[1, 3, 3], [1, 1, 1]]);
+  });
+  it('averages the stations, needs enough of them, and keeps the fuller day', () => {
+    const at = (n, plain, learned) => ({ '2026-12-27': { kota_median: [n, n * plain, 0], ...(learned && { kota_learned: [n, n * learned, 0] }) } });
+    const all = [at(24, 2, 1), at(8, 1, 1), at(8, 9, 9), at(8, 1), {}];
+    expect(liveDays(all, {}, { enough: 2 })).toEqual({ '2026-12-27': [1.5, 1, 2] });
+    expect(liveDays(all, {}, { enough: 3 })).toEqual({});
+    const kept = { '2026-12-28': [1, 1, 60], '2026-12-27': [2, 2, 3] };
+    expect(Object.entries(liveDays(all, kept, { enough: 2 }))).toEqual([['2026-12-27', [2, 2, 3]], ['2026-12-28', [1, 1, 60]]]);
   });
 });
 
