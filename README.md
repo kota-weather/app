@@ -1,6 +1,51 @@
 # Kota
 
+**[Open the app](https://kota-weather.github.io/app/)** · [Website](https://kota-weather.github.io/)
+
 A free, installable web app. Tap any point on Earth on a tilted 3D terrain map and get a forecast for that exact spot and elevation. Ten weather models are combined: the app shows the median and how many models agree. The temperature also leans towards the four models that together came closest to weather stations around the world.
+
+## The problem
+
+Weather apps are good for cities. For a bare ridge or a small village they often show the nearest town, sometimes a thousand metres lower, or nothing. Checking three or more sources by hand helps less than it seems, because many of them reuse the same few global models. And hardly any of them says how sure it is.
+
+Kota is a Macedonian word (кота) for a point on a map marked with its elevation.
+
+## How it works
+
+1. You tap a point. The app reads its height from the terrain and asks [Open-Meteo](https://open-meteo.com) for ten models at that spot and height.
+2. Every value shown is the median of the models, so one model that is far off cannot pull it away. Beside the temperature stands how many models agree with it to within 1.5°.
+3. For the first three days the temperature is moved halfway towards the four models that did best at weather stations over the past year ([Forecast scores](#forecast-scores)).
+4. Warnings, rain periods and "coming up" are worked out from the same hours by fixed rules in the app.
+5. The last forecasts of saved and recent places stay on the device and open without a connection, with a note about their age.
+
+There is no server: the app is a set of static files, and the browser talks to the weather and map services itself.
+
+## Decisions behind it
+
+- Any point, not a list of cities. That is the reason the app exists.
+- Models compared openly, with the disagreement shown, instead of one number that looks certain.
+- Forecast models only, no scraping of weather sites.
+- A plain map with numbers is the default; the satellite picture is a switch.
+- One learned list for the whole world. Separate lists for regions were tested and did not do better.
+- Free services only, no accounts and no ads.
+- What a regular person would not understand is left out or moved to the settings.
+
+## What broke on the way
+
+- The seven-day view and the 48-hour view disagreed. The weather service's daily figures are cut at other hours for some models, so the app now makes each day from the hours it shows.
+- A tap near the edge of a mountain landed behind it, and the map raced away when it was dragged towards the horizon.
+- One failed request used to break the whole search. Now a second service steps in, and names that come with the app work without a connection.
+- Three regional weather services had to be left out: outside their own region they answer with another model's numbers, which would have counted that model several times.
+- Drawing the contour lines in a background thread, meant to make the map smoother, left the map unfinished and was undone.
+
+## What is still inaccurate
+
+- A day ahead the temperature is off by 1.3° to 1.4° on average at the stations it was tested with, and single hours can be much worse. Every further day is less certain.
+- Those stations are mostly in open or inhabited places. A narrow valley on a clear night can be far colder than any of the models says, and a peak windier.
+- Only temperature learns from stations. Wind, rain and snow are the plain median of the models.
+- "Seven of ten models agree" is not a chance of being right. Models can be wrong together.
+- The warnings are not official ones. For safety in the mountains, ask the national weather service and people who know the place.
+- Names in some scripts, such as Chinese, Arabic or Thai, are shown as they are written there.
 
 ## Run it
 
