@@ -29,6 +29,7 @@ export function viewVisibility({ satellite, onlyCountry }) {
   const show = (on) => (on ? 'visible' : 'none');
   return {
     satellite: show(satellite),
+    closeup: show(satellite),
     ...Object.fromEntries(DRAWN.map((id) => [id, show(!satellite)])),
     'outside-mask': show(onlyCountry),
     'country-outline': show(onlyCountry),

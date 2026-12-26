@@ -35,4 +35,4 @@ Heights, shading and contour lines come from the [Terrain Tiles](https://registr
 
 - Map: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
 - Place names and search: [Photon](https://photon.komoot.io) over OpenStreetMap data. When it does not answer: Open-Meteo's search over [GeoNames](https://www.geonames.org) data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- Satellite: [EOxCloudless](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2024), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), non-commercial use only.
+- Satellite: [EOxCloudless](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2024), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), non-commercial use only; close up, where a key is set: [Esri World Imagery](https://www.esri.com), powered by Esri (Esri, Vantor, Earthstar Geographics, and the GIS User Community).

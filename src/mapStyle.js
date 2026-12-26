@@ -1,5 +1,6 @@
 import mlcontour from 'maplibre-contour';
 import * as maplibregl from 'maplibre-gl';
+import { closeUp } from './closeup.js';
 import { border, outsideMask } from './country.js';
 import { COUNTRY_BOX } from './field.js';
 import { DEM_URL } from './heights.js';
@@ -11,6 +12,8 @@ import cyrillic from '@fontsource/commissioner/files/commissioner-cyrillic-400-n
 import latinBold from '@fontsource/commissioner/files/commissioner-latin-700-normal.woff2?url';
 import latinExtBold from '@fontsource/commissioner/files/commissioner-latin-ext-700-normal.woff2?url';
 import cyrillicBold from '@fontsource/commissioner/files/commissioner-cyrillic-700-normal.woff2?url';
+
+const close = closeUp(import.meta.env.VITE_ESRI_KEY);
 
 export const PALETTE = {
   paper: '#EEF1F0',
@@ -115,6 +118,7 @@ export function buildStyle() {
         attribution:
           '<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024), <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>',
       },
+      ...close.sources,
       'outside-mask': { type: 'geojson', data: outsideMask() },
       'country-outline': { type: 'geojson', data: border, attribution: 'Border © OpenStreetMap contributors, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>' },
       field: { type: 'image', coordinates: corners(COUNTRY_BOX) },
@@ -135,6 +139,7 @@ export function buildStyle() {
     layers: [
       { id: 'paper', type: 'background', paint: { 'background-color': PALETTE.paper } },
       { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: 'none' } },
+      ...close.layers,
       {
         id: 'heights',
         type: 'color-relief',

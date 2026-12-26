@@ -234,7 +234,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
   });
 
   function applyView() {
-    for (const [id, visibility] of Object.entries(viewVisibility(view))) map.setLayoutProperty(id, 'visibility', visibility);
+    for (const [id, visibility] of Object.entries(viewVisibility(view))) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
     filterNames();
   }
   let readable = [];
