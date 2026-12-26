@@ -1,3 +1,5 @@
+import { romanise } from './scripts.js';
+
 // Names that OpenStreetMap has only in Cyrillic, written in Latin letters for the English interface.
 // Macedonian letters follow the romanisation used in Macedonian passports (Штип is Shtip, Ѓорче is Gjorche).
 const LETTERS = {
@@ -33,5 +35,5 @@ export function latinExpression(name) {
   return ['let', 'name', ['to-string', name], ['concat', ...Array.from({ length: LONGEST }, (_, i) => letter(i)), ['slice', ['var', 'name'], LONGEST]]];
 }
 
-// The name to show in the chosen language.
-export const inScript = (name, lang) => (lang === 'en' && hasCyrillic(name) ? toLatin(name) : name);
+// The name to show in the chosen language. Greek, Georgian, Armenian and Korean names are written in Latin letters in both.
+export const inScript = (name, lang) => (lang === 'en' && hasCyrillic(name) ? toLatin(romanise(name)) : name && romanise(name));

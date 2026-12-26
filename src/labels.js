@@ -1,11 +1,12 @@
 // The names on the map, and the one extra value under them.
 // In Macedonia every name is placed here, so that none crosses the border. Abroad the map tiles place
-// their own names, unless a value is shown or a name exists only in Cyrillic.
+// their own names, unless a value is shown or a name exists only in letters other than Latin ones.
 import { LAPSE, sampleAt } from './field.js';
 import { groundAt, groundUnder } from './ground.js';
 import { areaOf, hourAt, tooFar } from './overlay.js';
 import { inCountry } from './country.js';
-import { hasCyrillic, inScript } from './latin.js';
+import { inScript } from './latin.js';
+import { beyondLatin } from './scripts.js';
 import { TOWNS } from './towns.js';
 import { elevationLabel, num, rainWithUnit, temp, windWithUnit } from './format.js';
 import { prefs } from './i18n.js';
@@ -85,7 +86,7 @@ export function createLabels({ map, view, store, overlay, onProblem }) {
       const key = `${name}|${Math.round(lat * 10)}|${Math.round(lon * 10)}`;
       // At home names just off the screen are kept too, so they are there when the map is moved.
       if (!name || found.has(key) || !(view.onlyCountry ? inCountry(lat, lon) : bounds.contains([lon, lat]))) return;
-      found.set(key, { name: inScript(name, prefs.lang), foreign: prefs.lang === 'en' && hasCyrillic(name), lat, lon, ...rest });
+      found.set(key, { name: inScript(name, prefs.lang), foreign: prefs.lang === 'en' && beyondLatin(name), lat, lon, ...rest });
     };
     const near = map.getZoom() >= VILLAGES_FROM;
     const classes = near ? ['city', 'town', 'village', 'suburb', 'hamlet'] : ['city', 'town'];

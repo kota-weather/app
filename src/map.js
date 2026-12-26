@@ -253,7 +253,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     const local = view.onlyCountry ? ['name', 'name:latin'] : ['name:latin', 'name'];
     const keys = lang === 'mk' ? ['name:mk', ...local] : ['name:en', 'name:latin', 'name'];
     const name = ['coalesce', ...keys.map((key) => ['get', key])];
-    // Abroad, names known only in Cyrillic are left to labels.js, which spells them in Latin letters.
+    // Abroad, names known only in other letters are left to labels.js, which spells them in Latin ones where it can.
     readable = lang === 'en' && !view.onlyCountry ? [NAME_IS_LATIN] : [];
     filterNames();
     const high = (key) => ['concat', ['to-string', ['get', key]], ` ${t(height)}`];

@@ -18,6 +18,9 @@ describe('names in Latin letters', () => {
     expect(inScript('Црн Врв', 'mk')).toBe('Црн Врв');
     expect(inScript('Čaška', 'en')).toBe('Čaška');
     expect(inScript('Титов Врв', 'en')).toBe('Titov Vrv');
+    expect(inScript('Ναύπλιο', 'en')).toBe('Nafplio');
+    expect(inScript('Ναύπλιο', 'mk')).toBe('Nafplio');
+    expect(inScript(undefined, 'mk')).toBeUndefined();
   });
 });
 
