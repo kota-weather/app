@@ -8,18 +8,18 @@ Measurements: NOAA GHCNh. Forecasts: Open-Meteo.com (CC BY 4.0).
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| ecmwf_aifs025_single | 1.43 | +0.07 | 5272 |
-| kota_median | 1.58 | +0.33 | 5272 |
-| icon_seamless | 1.68 | +0.67 | 5272 |
-| meteofrance_seamless | 1.77 | +0.53 | 5272 |
-| ecmwf_ifs | 1.78 | -0.11 | 5272 |
-| ukmo_seamless | 1.82 | +0.20 | 5272 |
-| ecmwf_ifs025 | 1.84 | +0.05 | 5272 |
-| jma_seamless | 1.91 | +0.68 | 5272 |
-| gfs_seamless | 1.96 | +0.76 | 5272 |
-| ncep_aigfs025 | 1.99 | +0.61 | 5272 |
-| cma_grapes_global | 2.13 | +0.12 | 5272 |
-| gem_seamless | 2.44 | -1.79 | 5272 |
+| ecmwf_aifs025_single | 1.43 | +0.07 | 5271 |
+| kota_median | 1.58 | +0.33 | 5271 |
+| icon_seamless | 1.68 | +0.67 | 5271 |
+| meteofrance_seamless | 1.77 | +0.53 | 5271 |
+| ecmwf_ifs | 1.78 | -0.11 | 5271 |
+| ukmo_seamless | 1.82 | +0.20 | 5271 |
+| ecmwf_ifs025 | 1.84 | +0.05 | 5271 |
+| jma_seamless | 1.91 | +0.68 | 5271 |
+| gfs_seamless | 1.96 | +0.76 | 5271 |
+| ncep_aigfs025 | 1.99 | +0.61 | 5271 |
+| cma_grapes_global | 2.13 | +0.12 | 5271 |
+| gem_seamless | 2.44 | -1.79 | 5271 |
 
 ## Mountain stations
 
@@ -46,18 +46,18 @@ Measurements: NOAA GHCNh. Forecasts: Open-Meteo.com (CC BY 4.0).
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| ecmwf_aifs025_single | 1.47 | -0.03 | 2056 |
-| icon_seamless | 1.57 | +0.49 | 2056 |
-| kota_median | 1.72 | +0.58 | 2056 |
-| ecmwf_ifs | 1.86 | +0.03 | 2056 |
-| meteofrance_seamless | 1.96 | +0.69 | 2056 |
-| ecmwf_ifs025 | 1.98 | +0.22 | 2056 |
-| ukmo_seamless | 1.99 | +0.75 | 2056 |
-| jma_seamless | 2.08 | +1.07 | 2056 |
-| gfs_seamless | 2.13 | +1.07 | 2056 |
-| ncep_aigfs025 | 2.16 | +1.20 | 2056 |
-| cma_grapes_global | 2.36 | +0.55 | 2056 |
-| gem_seamless | 2.99 | -2.69 | 2056 |
+| ecmwf_aifs025_single | 1.47 | -0.03 | 2055 |
+| icon_seamless | 1.57 | +0.49 | 2055 |
+| kota_median | 1.72 | +0.58 | 2055 |
+| ecmwf_ifs | 1.86 | +0.03 | 2055 |
+| meteofrance_seamless | 1.95 | +0.69 | 2055 |
+| ecmwf_ifs025 | 1.98 | +0.22 | 2055 |
+| ukmo_seamless | 1.99 | +0.75 | 2055 |
+| jma_seamless | 2.09 | +1.07 | 2055 |
+| gfs_seamless | 2.13 | +1.07 | 2055 |
+| ncep_aigfs025 | 2.17 | +1.21 | 2055 |
+| cma_grapes_global | 2.36 | +0.55 | 2055 |
+| gem_seamless | 2.99 | -2.68 | 2055 |
 
 ## Ohrid
 
