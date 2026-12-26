@@ -2,8 +2,8 @@
 export const UPDATES = [
   {
     date: '2026-12-26',
-    en: ['Kota now learns: in and around Macedonia, the temperature for the first three days leans towards the models that were closest to the weather stations in the past month.', 'Outside Macedonia, Kota now opens with the whole world. You can change this under Layers, Area.', 'The chance of rain and the chance of snow are now two separate numbers, so it is clear which one to expect.'],
-    mk: ['Kota сега учи: во Македонија и околу неа, температурата за првите три дена се приближува кон моделите што биле најблиску до мерењата на станиците во изминатиот месец.', 'Надвор од Македонија, Kota сега се отвора со целиот свет. Ова може да се смени во Слоеви, Подрачје.', 'Веројатноста за дожд и веројатноста за снег сега се два одделни броја, па е јасно што може да се очекува.'],
+    en: ['Kota now learns: in and around Macedonia, the temperature for the first three days leans towards the models that were closest to the weather stations in the past month.', 'Outside Macedonia, Kota now opens with the whole world. You can change this under Layers, Area.', 'The chance of rain and the chance of snow are now two separate numbers, so it is clear which one to expect.', 'On a phone, the panel now starts low when you open the app, so the map comes first.'],
+    mk: ['Kota сега учи: во Македонија и околу неа, температурата за првите три дена се приближува кон моделите што биле најблиску до мерењата на станиците во изминатиот месец.', 'Надвор од Македонија, Kota сега се отвора со целиот свет. Ова може да се смени во Слоеви, Подрачје.', 'Веројатноста за дожд и веројатноста за снег сега се два одделни броја, па е јасно што може да се очекува.', 'На телефон, панелот сега е спуштен кога ќе ја отворите апликацијата, за прво да се гледа картата.'],
   },
   {
     date: '2026-12-25',

@@ -118,8 +118,8 @@ function keepSpot() {
 }
 
 // Bring the last spot back as it was, with a new forecast if the old one has aged.
-function reopen() {
-  sheet.setState(sheet.opening());
+function reopen(height = sheet.opening()) {
+  sheet.setState(height);
   dropPin([pick.lon, pick.lat]);
   follow(pick.lat, pick.lon, sheet.cover());
   keepSpot();
@@ -555,13 +555,14 @@ function setLayer(layer) {
   drawOptions();
 }
 // The spot that opens after the opening: its forecast is on its way while the land is drawn.
-if (memory.state.open && navigator.onLine !== false) {
+if (pick && navigator.onLine !== false) {
   ahead.start(answerKey(pick), (signal) => fetchForecast(pick.lat, pick.lon, pick.elevation, { signal }));
 }
 playOpening({ map, container: $('map'), country: view.onlyCountry, rise }).then(() => {
   map.on('moveend', () => memory.keep({ camera: camera(), tilt: getTilt() }));
   if (memory.state.layer && !overlay.getMode()) setLayer(memory.state.layer);
-  if (memory.state.open && sheet.getState() === 'hidden') reopen();
+  // On a phone only the name and the tabs show, so that the map comes first.
+  if (pick && sheet.getState() === 'hidden') reopen(sheet.beside() ? undefined : 'low');
 });
 
 // Closing an open menu by tapping the map should not also choose a spot.
