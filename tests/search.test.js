@@ -89,7 +89,11 @@ describe('a search on a bad connection', () => {
     let open = true;
     const found = searchPlaces(...args).finally(() => (open = false));
     found.catch(() => {});
-    while (open) await vi.advanceTimersByTimeAsync(5);
+    // None of these searches may take a second; without this limit a wait that never ends would go unnoticed.
+    for (let ms = 0; open; ms += 5) {
+      if (ms > 1000) throw new Error('the search took too long');
+      await vi.advanceTimersByTimeAsync(5);
+    }
     return found;
   };
   const answer = (body) => ({ ok: true, status: 200, json: async () => body });
