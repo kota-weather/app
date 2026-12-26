@@ -27,7 +27,7 @@ Heights, shading and contour lines come from the [Terrain Tiles](https://registr
 ## Weather
 
 - [Weather data by Open-Meteo.com](https://open-meteo.com), offered under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- What this app changes: it takes the median of up to ten models. In and around North Macedonia the temperature then leans towards the models that were closest to the weather stations lately. The weather layers fill in the space between 96 grid points, and temperature is adjusted to the height of the ground.
+- What this app changes: it takes the median of up to ten models. The temperature then leans towards the four models that together came closest to weather stations around the world. The weather layers fill in the space between 96 grid points, and temperature is adjusted to the height of the ground.
 - Station measurements, for finding those models: NOAA National Centers for Environmental Information, [Global Historical Climatology Network hourly (GHCNh)](https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly).
 - The licence of the forecast data allows any use. The free service that delivers it is for [non-commercial use only](https://open-meteo.com/en/terms).
 

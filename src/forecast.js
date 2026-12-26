@@ -200,7 +200,7 @@ export const todayIndex = (parsed, now = new Date()) => parsed.dailyTimes.indexO
 export const isCurrent = (parsed, now = new Date()) => nowIndex(parsed, now) >= 0 && todayIndex(parsed, now) >= 0;
 
 export async function fetchForecast(lat, lon, elevation, { learning, ...options } = {}) {
-  const [json, trust] = await Promise.all([ask(buildUrl(lat, lon, elevation), options), learning?.at(lat, lon)]);
+  const [json, trust] = await Promise.all([ask(buildUrl(lat, lon, elevation), options), learning?.list()]);
   return { ...parseForecast(json), trust: trust ?? null };
 }
 

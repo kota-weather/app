@@ -3,7 +3,7 @@
 // or three months on the first run. What the app learns from is made by learn.mjs.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { MODELS, lean, median } from '../src/forecast.js';
+import { MODELS, median } from '../src/forecast.js';
 
 export const STATIONS = [
   { id: 'MKI0000LWSK', name: 'Skopje', kind: 'valley' },
@@ -18,7 +18,6 @@ export const STATIONS = [
 // The finer ECMWF model is scored too, but it is not part of Kota's median.
 const SCORED = [...MODELS, 'ecmwf_ifs'];
 const KOTA = 'kota_median';
-export const LEARNED = 'kota_learned';
 const HOUR = 3600000;
 // The archive's marks for a value that is doubtful or wrong.
 const BAD = new Set(['2', '3', '6', '7']);
@@ -64,8 +63,7 @@ export function readStation(text) {
 
 // Per day and model: how many hours, the summed size of the errors, and their sum (above zero is too warm).
 // An hour counts only when every model has a value, so that all are judged on the same hours.
-// With `trustOn`, which gives what the app leaned towards for a day, the learned temperature is scored too.
-export function score(measured, hourly, trustOn = () => null) {
+export function score(measured, hourly) {
   const days = {};
   hourly.time.forEach((seconds, i) => {
     const real = measured.get(seconds * 1000);
@@ -74,8 +72,6 @@ export function score(measured, hourly, trustOn = () => null) {
     if (Object.values(values).some((v) => typeof v !== 'number')) return;
     values[KOTA] = median(MODELS.map((m) => values[m]));
     const date = new Date(seconds * 1000).toISOString().slice(0, 10);
-    const trust = trustOn(date);
-    if (trust) values[LEARNED] = lean(MODELS.map((m) => [m, values[m]]), trust);
     const day = (days[date] ??= {});
     for (const [model, v] of Object.entries(values)) {
       const sum = (day[model] ??= [0, 0, 0]);
@@ -115,40 +111,56 @@ export function report(all) {
     ...STATIONS.map((s) => table(s.name, [s.name]))].join('\n');
 }
 
-// The archives sometimes drop a connection, so a request is tried three times. Returns the answer's text.
-async function get(url) {
+// The archives sometimes drop a connection or ask to wait, so a request is tried three times. Returns the answer's text.
+async function get(url, headers) {
   for (let left = 2; ; left--) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(180000) });
-      if (!res.ok) throw new Error(`${res.status} from ${new URL(url).host}`);
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(180000) });
+      if (!res.ok) throw Object.assign(new Error(`${res.status} from ${new URL(url).host}`), { status: res.status });
       return await res.text();
     } catch (err) {
-      if (!left) throw err;
-      await new Promise((r) => setTimeout(r, 5000));
+      if (!left || err.status === 404) throw err;
+      await new Promise((r) => setTimeout(r, err.status === 429 ? 61000 : 5000));
     }
   }
 }
 
-// One station's measurements against the forecasts for its place, day by day. `trustOn` gets the day and the place.
-export async function compare(id, start, end, trustOn) {
+// A year of one station is up to 30 MB and grows at its end, so for the last days only the end is asked for.
+// Without the first line of the file nobody knows the columns; it is the same in every file and asked for once.
+const TAIL = 400000;
+let head;
+async function lastReadings(url) {
+  head ??= get(url, { Range: 'bytes=0-9999' }).then((text) => text.slice(0, text.indexOf('\n')));
+  // A station that fails must not take the first line from the others.
+  const columns = await head.catch((err) => ((head = undefined), Promise.reject(err)));
+  const text = await get(url, { Range: `bytes=-${TAIL}` });
+  // Cut in the middle of a line, or whole when the file is small.
+  return `${columns}${text.slice(text.indexOf('\n'))}`;
+}
+
+// One station's measurements beside the forecasts of `models` for its place: `rows` of [seconds, measured, values].
+// `whole` reads the full files, for looking back further than about two weeks.
+export async function compare(id, start, end, models, { whole = false } = {}) {
   const years = [...new Set([start.slice(0, 4), end.slice(0, 4)])];
   const texts = [];
   for (const year of years) {
     const url = `https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/${year}/psv/GHCNh_${id}_${year}.psv`;
     // A new year's file appears some days late.
-    texts.push(await get(url).catch((err) => (years.length > 1 ? null : Promise.reject(err))));
+    texts.push(await (whole ? get(url) : lastReadings(url)).catch((err) => (years.length > 1 ? null : Promise.reject(err))));
   }
   const parts = texts.filter(Boolean).map(readStation);
   const place = parts.find((p) => p.place)?.place;
   if (!place) throw new Error('no readings');
   const measured = new Map(parts.flatMap((p) => [...p.measured]));
+  const [from, to] = [Date.parse(start), Date.parse(end) + 24 * HOUR];
+  if (![...measured.keys()].some((at) => at >= from && at < to)) throw new Error('no readings lately');
   const query = new URLSearchParams({
     latitude: place.lat, longitude: place.lon, elevation: Math.round(place.elevation),
-    hourly: 'temperature_2m_previous_day1', models: SCORED.join(','), start_date: start, end_date: end, timeformat: 'unixtime',
+    hourly: 'temperature_2m_previous_day1', models: models.join(','), start_date: start, end_date: end, timeformat: 'unixtime',
   });
-  const forecast = JSON.parse(await get(`https://previous-runs-api.open-meteo.com/v1/forecast?${query}`));
-  const scored = score(measured, forecast.hourly, trustOn && ((day) => trustOn(day, place)));
-  return { place, scored };
+  const { hourly } = JSON.parse(await get(`https://previous-runs-api.open-meteo.com/v1/forecast?${query}`));
+  const rows = hourly.time.map((t, i) => [t, measured.get(t * 1000), ...models.map((m) => hourly[`temperature_2m_previous_day1_${m}`]?.[i] ?? NaN)]);
+  return { measured, hourly, rows: rows.filter(([, real]) => real !== undefined) };
 }
 
 async function main(folder, back) {
@@ -166,7 +178,8 @@ async function main(folder, back) {
 
   for (const station of STATIONS) {
     try {
-      const { scored } = await compare(station.id, start, end);
+      const { measured, hourly } = await compare(station.id, start, end, SCORED, { whole: true });
+      const scored = score(measured, hourly);
       // Days are replaced, not added to, so running twice changes nothing.
       all[station.name] = { ...all[station.name], ...scored };
       console.log(`${station.name}: ${Object.keys(scored).length} days`);

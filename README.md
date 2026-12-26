@@ -1,6 +1,6 @@
 # Kota
 
-A free, installable web app. Tap any point on Earth on a tilted 3D terrain map and get a forecast for that exact spot and elevation. Ten weather models are combined: the app shows the median and how many models agree. In and around North Macedonia the temperature also leans towards the models that were closest to the weather stations lately.
+A free, installable web app. Tap any point on Earth on a tilted 3D terrain map and get a forecast for that exact spot and elevation. Ten weather models are combined: the app shows the median and how many models agree. The temperature also leans towards the four models that together came closest to weather stations around the world.
 
 ## Run it
 
@@ -15,7 +15,7 @@ npm run build    # production build in dist/
 
 Once a day `scripts/score.mjs` compares each model's day-ahead temperature with what eight weather stations in and around North Macedonia measured (NOAA GHCNh, a few days behind). The results are on the branch [`scores`](https://github.com/kota-weather/app/tree/scores).
 
-After that `scripts/learn.mjs` compares the models with some eighty stations in the region over the past month and writes the four closest ones to `trust.json` on the same branch. In that region the app moves its temperature halfway from the median of all models to the median of those four, for the first three days. In a test on 70 stations from 24 October to 23 December 2026, each one judged only by what the others had taught, the average error a day ahead fell from 1.63° to 1.56°, and at 64 of the 70 it got smaller. Five days ahead it no longer helped. `live.json` on that branch keeps, for each day since the learning began in the app (26 December 2026), the average error without and with it, judged by the list that was public the day before. The website draws those days.
+After that `scripts/learn.mjs` compares the ten models with some seven hundred weather stations, one for every square of five degrees that has one, and works out for each day which four models together would have brought the temperature closest. The four that helped most over the past year go to `trust.json` on the same branch, and `world.json` keeps the days. Everywhere in the world the app moves its temperature halfway from the median of all models to the median of those four, for the first three days. In a test on 2026 (about 410 stations and seasons, each season judged only by what the other three had taught) the average error a day ahead fell from 1.32° to 1.28° in spring, 1.41° to 1.35° in summer, 1.37° to 1.32° in autumn and 1.47° to 1.40° in early winter. In Asia it changed little, and the open sea has no stations to test it with. Separate lists for each region, and a correction by the nearest station's usual error, were tried and did not help. `live.json` keeps, for each day since 27 December 2026, the average error without and with the learning, judged by the list that was public the day before. The website draws those days.
 
 ## Data and credits
 

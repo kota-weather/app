@@ -51,9 +51,9 @@ export function fieldUrl(box, measure) {
   return `https://api.open-meteo.com/v1/forecast?${p}`;
 }
 
-// One array per hour, holding the middle of the models at every grid point. `trusts` has what was learned
-// for each point (see learn.js) and counts for temperature only.
-export function parseField(answers, box, measure, trusts = []) {
+// One array per hour, holding the middle of the models at every grid point. `trust` is what was learned
+// (see learn.js) and counts for temperature only.
+export function parseField(answers, box, measure, trust = null) {
   if (!Array.isArray(answers) || answers.length !== COLS * ROWS) throw new Error('Unexpected grid answer');
   const on = step(measure);
   const all = answers[0].hourly.time.map((t) => Date.parse(`${t}Z`));
@@ -65,8 +65,8 @@ export function parseField(answers, box, measure, trusts = []) {
     box,
     times,
     ground: answers.map((a) => a.elevation ?? 0),
-    values: times.map((_, h) => answers.map((a, p) => {
-      const v = lean(MODELS.map((m) => [m, at(a, m, h)]), measure === 'temp' ? trusts[p] : null);
+    values: times.map((_, h) => answers.map((a) => {
+      const v = lean(MODELS.map((m) => [m, at(a, m, h)]), measure === 'temp' ? trust : null);
       return v === null ? null : adjust(v, a);
     })),
     // How many models really have data for each hour, because not all of them give everything.

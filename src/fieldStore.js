@@ -3,7 +3,7 @@
 // How the service counts: variables x models / 10, at least 1, for every grid point. One measure from
 // all ten models is therefore exactly 1 call per point, and asking per measure never wastes any.
 import { ask } from './ask.js';
-import { COUNTRY_BOX, MEASURES, fieldUrl, gridPoints, mercY, parseField } from './field.js';
+import { COUNTRY_BOX, MEASURES, fieldUrl, mercY, parseField } from './field.js';
 
 // The models themselves renew every 1 to 12 hours, so an hour-old grid is still current.
 export const FRESH_MS = 60 * 60 * 1000;
@@ -64,8 +64,8 @@ export function createFieldStore(storage, fetchImpl, learning) {
         throw refused();
       });
       refusals = 0;
-      const trusts = measure === 'temp' && learning ? await Promise.all(gridPoints(box).map((p) => learning.at(p.lat, p.lon))) : [];
-      const field = Object.assign(parseField(answers, box, measure, trusts), {
+      const trust = measure === 'temp' && learning ? await learning.list() : null;
+      const field = Object.assign(parseField(answers, box, measure, trust), {
         loadedAt: Date.now(), onlyCountry: area.onlyCountry, zoom: area.zoom,
       });
       fields[slot(measure, area.onlyCountry)] = field;
