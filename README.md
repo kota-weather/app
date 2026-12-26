@@ -4,190 +4,190 @@ Measurements: NOAA GHCNh. Forecasts: Open-Meteo.com (CC BY 4.0).
 
 ## Valley stations
 
-2026-09-24 to 2026-12-21, 87 days
+2026-09-24 to 2026-12-23, 89 days
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| ecmwf_aifs025_single | 1.43 | +0.06 | 5149 |
-| kota_median | 1.59 | +0.32 | 5149 |
-| icon_seamless | 1.68 | +0.66 | 5149 |
-| meteofrance_seamless | 1.77 | +0.57 | 5149 |
-| ecmwf_ifs | 1.77 | -0.08 | 5149 |
-| ukmo_seamless | 1.82 | +0.18 | 5149 |
-| ecmwf_ifs025 | 1.84 | +0.06 | 5149 |
-| jma_seamless | 1.93 | +0.68 | 5149 |
-| gfs_seamless | 1.96 | +0.74 | 5149 |
-| ncep_aigfs025 | 1.98 | +0.58 | 5149 |
-| cma_grapes_global | 2.14 | +0.12 | 5149 |
-| gem_seamless | 2.46 | -1.82 | 5149 |
+| ecmwf_aifs025_single | 1.43 | +0.07 | 5272 |
+| kota_median | 1.58 | +0.33 | 5272 |
+| icon_seamless | 1.68 | +0.67 | 5272 |
+| meteofrance_seamless | 1.77 | +0.53 | 5272 |
+| ecmwf_ifs | 1.78 | -0.11 | 5272 |
+| ukmo_seamless | 1.82 | +0.20 | 5272 |
+| ecmwf_ifs025 | 1.84 | +0.05 | 5272 |
+| jma_seamless | 1.91 | +0.68 | 5272 |
+| gfs_seamless | 1.96 | +0.76 | 5272 |
+| ncep_aigfs025 | 1.99 | +0.61 | 5272 |
+| cma_grapes_global | 2.13 | +0.12 | 5272 |
+| gem_seamless | 2.44 | -1.79 | 5272 |
 
 ## Mountain stations
 
-2026-09-24 to 2026-12-21, 87 days
+2026-09-24 to 2026-12-23, 89 days
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| icon_seamless | 1.37 | +0.36 | 2218 |
-| meteofrance_seamless | 1.43 | -0.56 | 2218 |
-| kota_median | 2.00 | -1.20 | 2218 |
-| ecmwf_ifs | 2.12 | -1.36 | 2218 |
-| gem_seamless | 2.21 | -1.00 | 2218 |
-| cma_grapes_global | 2.29 | -1.63 | 2218 |
-| ncep_aigfs025 | 2.41 | -1.88 | 2218 |
-| gfs_seamless | 2.44 | -1.35 | 2218 |
-| ecmwf_aifs025_single | 2.53 | -0.05 | 2218 |
-| ecmwf_ifs025 | 2.53 | -1.71 | 2218 |
-| ukmo_seamless | 2.72 | -2.02 | 2218 |
-| jma_seamless | 2.97 | -2.00 | 2218 |
+| icon_seamless | 1.36 | +0.36 | 2274 |
+| meteofrance_seamless | 1.42 | -0.55 | 2274 |
+| kota_median | 1.97 | -1.18 | 2274 |
+| ecmwf_ifs | 2.11 | -1.34 | 2274 |
+| gem_seamless | 2.19 | -0.99 | 2274 |
+| cma_grapes_global | 2.29 | -1.63 | 2274 |
+| ncep_aigfs025 | 2.38 | -1.84 | 2274 |
+| gfs_seamless | 2.42 | -1.34 | 2274 |
+| ecmwf_aifs025_single | 2.51 | -0.02 | 2274 |
+| ecmwf_ifs025 | 2.52 | -1.69 | 2274 |
+| ukmo_seamless | 2.68 | -1.97 | 2274 |
+| jma_seamless | 2.94 | -1.98 | 2274 |
 
 ## Skopje
 
-2026-09-24 to 2026-12-21, 87 days
+2026-09-24 to 2026-12-23, 89 days
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| ecmwf_aifs025_single | 1.48 | -0.03 | 2008 |
-| icon_seamless | 1.57 | +0.47 | 2008 |
-| kota_median | 1.74 | +0.58 | 2008 |
-| ecmwf_ifs | 1.86 | +0.08 | 2008 |
-| meteofrance_seamless | 1.95 | +0.75 | 2008 |
-| ukmo_seamless | 1.98 | +0.73 | 2008 |
-| ecmwf_ifs025 | 1.99 | +0.25 | 2008 |
-| jma_seamless | 2.10 | +1.07 | 2008 |
-| gfs_seamless | 2.14 | +1.06 | 2008 |
-| ncep_aigfs025 | 2.16 | +1.18 | 2008 |
-| cma_grapes_global | 2.38 | +0.57 | 2008 |
-| gem_seamless | 3.01 | -2.70 | 2008 |
+| ecmwf_aifs025_single | 1.47 | -0.03 | 2056 |
+| icon_seamless | 1.57 | +0.49 | 2056 |
+| kota_median | 1.72 | +0.58 | 2056 |
+| ecmwf_ifs | 1.86 | +0.03 | 2056 |
+| meteofrance_seamless | 1.96 | +0.69 | 2056 |
+| ecmwf_ifs025 | 1.98 | +0.22 | 2056 |
+| ukmo_seamless | 1.99 | +0.75 | 2056 |
+| jma_seamless | 2.08 | +1.07 | 2056 |
+| gfs_seamless | 2.13 | +1.07 | 2056 |
+| ncep_aigfs025 | 2.16 | +1.20 | 2056 |
+| cma_grapes_global | 2.36 | +0.55 | 2056 |
+| gem_seamless | 2.99 | -2.69 | 2056 |
 
 ## Ohrid
 
-2026-09-24 to 2026-12-21, 86 days
+2026-09-24 to 2026-12-23, 88 days
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| kota_median | 1.38 | +0.25 | 1273 |
-| ecmwf_aifs025_single | 1.41 | +0.03 | 1273 |
-| ukmo_seamless | 1.47 | +0.04 | 1273 |
-| gem_seamless | 1.49 | -0.53 | 1273 |
-| ecmwf_ifs | 1.60 | -0.08 | 1273 |
-| ecmwf_ifs025 | 1.63 | -0.14 | 1273 |
-| meteofrance_seamless | 1.65 | +0.68 | 1273 |
-| ncep_aigfs025 | 1.68 | +0.07 | 1273 |
-| gfs_seamless | 1.71 | +0.82 | 1273 |
-| jma_seamless | 1.79 | +0.63 | 1273 |
-| cma_grapes_global | 1.88 | -0.29 | 1273 |
-| icon_seamless | 1.94 | +1.46 | 1273 |
+| kota_median | 1.39 | +0.28 | 1303 |
+| ecmwf_aifs025_single | 1.42 | +0.07 | 1303 |
+| ukmo_seamless | 1.45 | +0.06 | 1303 |
+| gem_seamless | 1.49 | -0.49 | 1303 |
+| ecmwf_ifs | 1.59 | -0.05 | 1303 |
+| ecmwf_ifs025 | 1.62 | -0.11 | 1303 |
+| meteofrance_seamless | 1.63 | +0.67 | 1303 |
+| ncep_aigfs025 | 1.70 | +0.11 | 1303 |
+| gfs_seamless | 1.73 | +0.86 | 1303 |
+| jma_seamless | 1.78 | +0.64 | 1303 |
+| cma_grapes_global | 1.86 | -0.28 | 1303 |
+| icon_seamless | 1.96 | +1.49 | 1303 |
 
 ## Shtip
 
-2026-09-24 to 2026-12-21, 84 days
+2026-09-24 to 2026-12-23, 86 days
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| ecmwf_aifs025_single | 1.26 | -0.19 | 579 |
-| icon_seamless | 1.31 | +0.73 | 579 |
-| kota_median | 1.47 | +0.52 | 579 |
-| meteofrance_seamless | 1.51 | +0.65 | 579 |
-| ecmwf_ifs | 1.64 | +0.24 | 579 |
-| jma_seamless | 1.75 | +0.95 | 579 |
-| ecmwf_ifs025 | 1.85 | +0.64 | 579 |
-| gfs_seamless | 1.87 | +0.62 | 579 |
-| ukmo_seamless | 1.94 | +0.58 | 579 |
-| ncep_aigfs025 | 2.03 | +1.00 | 579 |
-| cma_grapes_global | 2.08 | +0.14 | 579 |
-| gem_seamless | 2.41 | -1.73 | 579 |
+| ecmwf_aifs025_single | 1.26 | -0.20 | 595 |
+| icon_seamless | 1.30 | +0.72 | 595 |
+| kota_median | 1.46 | +0.51 | 595 |
+| meteofrance_seamless | 1.51 | +0.61 | 595 |
+| ecmwf_ifs | 1.67 | +0.17 | 595 |
+| jma_seamless | 1.73 | +0.93 | 595 |
+| ecmwf_ifs025 | 1.84 | +0.59 | 595 |
+| gfs_seamless | 1.87 | +0.61 | 595 |
+| ukmo_seamless | 1.92 | +0.58 | 595 |
+| ncep_aigfs025 | 2.02 | +1.01 | 595 |
+| cma_grapes_global | 2.06 | +0.11 | 595 |
+| gem_seamless | 2.37 | -1.70 | 595 |
 
 ## Kavadarci
 
-2026-09-24 to 2026-12-21, 83 days
+2026-09-24 to 2026-12-23, 85 days
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| ecmwf_aifs025_single | 1.23 | -0.47 | 612 |
-| ukmo_seamless | 1.38 | +0.10 | 612 |
-| kota_median | 1.38 | +0.46 | 612 |
-| ecmwf_ifs025 | 1.44 | -0.08 | 612 |
-| ecmwf_ifs | 1.48 | +0.11 | 612 |
-| icon_seamless | 1.69 | +1.05 | 612 |
-| jma_seamless | 1.72 | +0.90 | 612 |
-| ncep_aigfs025 | 1.73 | +0.87 | 612 |
-| meteofrance_seamless | 1.73 | +0.69 | 612 |
-| gem_seamless | 1.77 | -0.78 | 612 |
-| gfs_seamless | 1.82 | +0.83 | 612 |
-| cma_grapes_global | 2.13 | +0.31 | 612 |
+| ecmwf_aifs025_single | 1.22 | -0.48 | 625 |
+| kota_median | 1.37 | +0.44 | 625 |
+| ukmo_seamless | 1.37 | +0.10 | 625 |
+| ecmwf_ifs025 | 1.47 | -0.13 | 625 |
+| ecmwf_ifs | 1.51 | +0.04 | 625 |
+| icon_seamless | 1.68 | +1.04 | 625 |
+| jma_seamless | 1.70 | +0.87 | 625 |
+| ncep_aigfs025 | 1.73 | +0.89 | 625 |
+| meteofrance_seamless | 1.74 | +0.63 | 625 |
+| gem_seamless | 1.75 | -0.78 | 625 |
+| gfs_seamless | 1.82 | +0.83 | 625 |
+| cma_grapes_global | 2.12 | +0.30 | 625 |
 
 ## Korcha
 
-2026-09-24 to 2026-12-21, 86 days
+2026-09-24 to 2026-12-23, 88 days
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| ecmwf_aifs025_single | 1.62 | +1.08 | 677 |
-| meteofrance_seamless | 1.74 | -0.39 | 677 |
-| icon_seamless | 1.79 | -0.71 | 677 |
-| kota_median | 1.80 | -0.58 | 677 |
-| cma_grapes_global | 1.99 | -0.60 | 677 |
-| jma_seamless | 2.00 | -0.82 | 677 |
-| gfs_seamless | 2.09 | -0.34 | 677 |
-| ecmwf_ifs025 | 2.16 | -0.49 | 677 |
-| ecmwf_ifs | 2.21 | -1.04 | 677 |
-| ncep_aigfs025 | 2.22 | -0.85 | 677 |
-| ukmo_seamless | 2.31 | -1.44 | 677 |
-| gem_seamless | 3.31 | -2.62 | 677 |
+| ecmwf_aifs025_single | 1.65 | +1.12 | 693 |
+| meteofrance_seamless | 1.73 | -0.36 | 693 |
+| icon_seamless | 1.77 | -0.69 | 693 |
+| kota_median | 1.79 | -0.56 | 693 |
+| cma_grapes_global | 1.98 | -0.58 | 693 |
+| jma_seamless | 1.99 | -0.81 | 693 |
+| gfs_seamless | 2.07 | -0.32 | 693 |
+| ecmwf_ifs025 | 2.15 | -0.47 | 693 |
+| ecmwf_ifs | 2.19 | -1.02 | 693 |
+| ncep_aigfs025 | 2.21 | -0.82 | 693 |
+| ukmo_seamless | 2.29 | -1.41 | 693 |
+| gem_seamless | 3.26 | -2.57 | 693 |
 
 ## Mavrovo
 
-2026-09-24 to 2026-12-21, 83 days
+2026-09-24 to 2026-12-23, 85 days
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| kota_median | 1.35 | +0.28 | 362 |
-| gem_seamless | 1.42 | -0.23 | 362 |
-| meteofrance_seamless | 1.42 | +0.49 | 362 |
-| ncep_aigfs025 | 1.47 | -0.11 | 362 |
-| ecmwf_ifs | 1.51 | +0.02 | 362 |
-| ecmwf_ifs025 | 1.58 | +0.33 | 362 |
-| gfs_seamless | 1.58 | +0.26 | 362 |
-| cma_grapes_global | 1.63 | -0.27 | 362 |
-| icon_seamless | 1.81 | +1.35 | 362 |
-| ukmo_seamless | 1.90 | -0.73 | 362 |
-| jma_seamless | 2.19 | -0.93 | 362 |
-| ecmwf_aifs025_single | 2.73 | +2.49 | 362 |
+| kota_median | 1.34 | +0.29 | 370 |
+| gem_seamless | 1.41 | -0.21 | 370 |
+| meteofrance_seamless | 1.42 | +0.50 | 370 |
+| ncep_aigfs025 | 1.46 | -0.08 | 370 |
+| ecmwf_ifs | 1.51 | +0.03 | 370 |
+| gfs_seamless | 1.56 | +0.27 | 370 |
+| ecmwf_ifs025 | 1.57 | +0.33 | 370 |
+| cma_grapes_global | 1.64 | -0.27 | 370 |
+| icon_seamless | 1.82 | +1.37 | 370 |
+| ukmo_seamless | 1.89 | -0.69 | 370 |
+| jma_seamless | 2.19 | -0.95 | 370 |
+| ecmwf_aifs025_single | 2.74 | +2.50 | 370 |
 
 ## Kopaonik
 
-2026-09-24 to 2026-12-21, 84 days
+2026-09-24 to 2026-12-23, 86 days
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| meteofrance_seamless | 1.19 | -0.64 | 1180 |
-| icon_seamless | 1.24 | +0.32 | 1180 |
-| ecmwf_ifs | 2.12 | -1.57 | 1180 |
-| kota_median | 2.14 | -1.62 | 1180 |
-| cma_grapes_global | 2.31 | -1.82 | 1180 |
-| ukmo_seamless | 2.35 | -1.85 | 1180 |
-| ecmwf_aifs025_single | 2.47 | -0.98 | 1180 |
-| gem_seamless | 2.56 | -1.53 | 1180 |
-| ncep_aigfs025 | 2.63 | -2.31 | 1180 |
-| ecmwf_ifs025 | 2.64 | -2.07 | 1180 |
-| gfs_seamless | 2.76 | -2.05 | 1180 |
-| jma_seamless | 3.13 | -2.33 | 1180 |
+| meteofrance_seamless | 1.18 | -0.63 | 1212 |
+| icon_seamless | 1.22 | +0.32 | 1212 |
+| ecmwf_ifs | 2.09 | -1.55 | 1212 |
+| kota_median | 2.11 | -1.59 | 1212 |
+| cma_grapes_global | 2.31 | -1.83 | 1212 |
+| ukmo_seamless | 2.32 | -1.80 | 1212 |
+| ecmwf_aifs025_single | 2.44 | -0.94 | 1212 |
+| gem_seamless | 2.53 | -1.53 | 1212 |
+| ncep_aigfs025 | 2.59 | -2.26 | 1212 |
+| ecmwf_ifs025 | 2.61 | -2.05 | 1212 |
+| gfs_seamless | 2.73 | -2.04 | 1212 |
+| jma_seamless | 3.10 | -2.30 | 1212 |
 
 ## Musala
 
-2026-09-24 to 2026-12-21, 86 days
+2026-09-24 to 2026-12-23, 88 days
 
 | Model | Average error °C | Too warm (+) or cold (-) | Hours |
 |---|---|---|---|
-| icon_seamless | 1.37 | -0.11 | 676 |
-| meteofrance_seamless | 1.85 | -0.99 | 676 |
-| gem_seamless | 2.02 | -0.50 | 676 |
-| kota_median | 2.09 | -1.26 | 676 |
-| gfs_seamless | 2.35 | -0.99 | 676 |
-| ecmwf_ifs | 2.46 | -1.72 | 676 |
-| ecmwf_aifs025_single | 2.53 | +0.23 | 676 |
-| ncep_aigfs025 | 2.54 | -2.08 | 676 |
-| cma_grapes_global | 2.62 | -2.01 | 676 |
-| ecmwf_ifs025 | 2.87 | -2.16 | 676 |
-| jma_seamless | 3.10 | -2.00 | 676 |
-| ukmo_seamless | 3.80 | -3.00 | 676 |
+| icon_seamless | 1.36 | -0.10 | 692 |
+| meteofrance_seamless | 1.84 | -0.95 | 692 |
+| gem_seamless | 1.99 | -0.48 | 692 |
+| kota_median | 2.07 | -1.24 | 692 |
+| gfs_seamless | 2.33 | -1.00 | 692 |
+| ecmwf_ifs | 2.46 | -1.71 | 692 |
+| ncep_aigfs025 | 2.51 | -2.05 | 692 |
+| ecmwf_aifs025_single | 2.51 | +0.25 | 692 |
+| cma_grapes_global | 2.59 | -1.99 | 692 |
+| ecmwf_ifs025 | 2.85 | -2.15 | 692 |
+| jma_seamless | 3.07 | -1.98 | 692 |
+| ukmo_seamless | 3.74 | -2.94 | 692 |
