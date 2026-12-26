@@ -50,6 +50,16 @@ describe('service worker', () => {
     expect((await sw.get('./?from=home', 'navigate')).name).toBe(HOME);
     expect((await sw.get('./assets/app-1.js')).name).toContain('app-1.js');
   });
+  it('takes files that did not change from the version before, and everything else anew', async () => {
+    const asked = [];
+    const kept = { [`${HOME}assets/app-1.js`]: file('kept'), [HOME]: file('old page') };
+    const sw = start({ network: async (url) => (asked.push(url), file(url)), others: { 'mk-weather:/weather/:v1': kept } });
+    await sw.send('install');
+    await sw.send('activate');
+    expect(asked).toEqual([HOME]);
+    expect((await sw.get('./assets/app-1.js')).name).toBe('kept');
+    expect([...sw.stores.keys()]).toEqual(['mk-weather:/weather/:v2']);
+  });
   it('opens from files that the server marked as varying', async () => {
     let network = async (url) => ({ ...file(url), varies: true });
     const sw = start({ network: (url) => network(url) });

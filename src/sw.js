@@ -17,10 +17,25 @@ const MAP_HOME = 'https://tiles.openfreemap.org/';
 const MAP_LIST = `${MAP_HOME}planet`;
 const isMap = (url) => url.startsWith(MAP_HOME) || url.startsWith('https://s3.amazonaws.com/elevation-tiles-prod/');
 
+// Files in assets/ carry a fingerprint in their name, so what the page has just loaded, or an earlier version of the
+// app still has, is the same file and is not downloaded again. The others go past the browser's own cache, so an old
+// page is never stored with new files.
+async function store() {
+  const cache = await caches.open(CACHE);
+  const earlier = (await caches.keys()).filter((key) => key.startsWith(MINE) && key !== CACHE && key !== MAPS);
+  await Promise.all(FILES.map(async (file) => {
+    const lasting = file.startsWith('./assets/');
+    for (const key of lasting ? earlier : []) {
+      const kept = await (await caches.open(key)).match(file, { ignoreVary: true });
+      if (kept) return cache.put(file, kept);
+    }
+    return cache.addAll([new Request(file, { cache: lasting ? 'default' : 'reload' })]);
+  }));
+}
+
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  // Past the browser's own cache, so an old page is never stored with new files.
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })))));
+  event.waitUntil(store());
 });
 
 self.addEventListener('activate', (event) => {

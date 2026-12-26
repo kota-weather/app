@@ -16,6 +16,11 @@ describe('production build', () => {
     const app = output.find((f) => f.type === 'chunk' && f.isEntry);
     expect(app.code).toContain(worker.fileName.split('/').pop());
   });
+  it('keeps the map library in a file of its own, so that an update of the app stays small', () => {
+    const app = output.find((f) => f.type === 'chunk' && f.isEntry);
+    expect(app.code.length).toBeLessThan(350_000);
+    expect(output.find((f) => f.fileName === 'index.html').source).toMatch(/modulepreload[^>]*map-/);
+  });
   it('keeps every script, style and font the app needs, for use without a connection', () => {
     const { source } = output.find((f) => f.fileName === 'sw.js');
     const kept = JSON.parse(source.match(/const FILES = (.*);/)[1]);

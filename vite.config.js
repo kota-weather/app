@@ -15,6 +15,11 @@ export default defineConfig({
   plugins: [contentPolicy(), licences(), serviceWorker()],
   // The page preloads no scripts, so the build tool's code for older browsers stays out. What little it adds for loading
   // the names on demand is credited in licences.txt.
-  build: { chunkSizeWarningLimit: 1500, modulePreload: { polyfill: false } },
+  // The map library is a file of its own: it is most of the app and rarely changes, so an update does not bring it again.
+  build: {
+    chunkSizeWarningLimit: 1500,
+    modulePreload: { polyfill: false },
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'map', test: /node_modules[\\/](?!.*worker).*\.m?js$/ }] } } },
+  },
   test: { environment: 'node' },
 });
