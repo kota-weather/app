@@ -640,10 +640,11 @@ async function search(rest = REST_MS) {
   const all = await knownPlaces(query, spots.list(), !view.onlyCountry);
   if (id !== searchId) return;
   const offline = navigator.onLine === false;
-  // Worldwide the app's own names only take the first lines, and one that merely resembles the word waits for the service.
+  // Worldwide the app's own names only take the first lines. One that merely resembles the word waits for the service, and
+  // so does a city that is called so only in another language: "Venice" is also a name for Dayton.
   const abroad = !view.onlyCountry && !offline && query.length > 1;
-  const known = abroad ? all.filter((p) => p.fit < 4).slice(0, 5) : all;
-  const guesses = abroad ? all.filter((p) => p.fit === 4) : [];
+  const known = abroad ? all.filter((p) => p.fit < 4 && !p.alias).slice(0, 5) : all;
+  const guesses = abroad ? all.filter((p) => p.fit === 4 || p.alias) : [];
   // The line below the places says how the rest of the search is going.
   const show = (places, note) => {
     found = places;

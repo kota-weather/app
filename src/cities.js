@@ -31,17 +31,19 @@ export function countryName(code, lang = prefs.lang) {
 // How well a city answers what was typed, as in names.js: 0 is the name itself, 1 its beginning, 2 the beginning of a later word.
 const fit = (sounds, typed) => (sounds.includes(`|${typed}|`) ? 0 : sounds.includes(`|${typed}`) ? 1 : sounds.includes(` ${typed}`) ? 2 : null);
 
-// The list stands in order of people, so the first of equal answers is the largest. A beginning of the name that is shown
-// goes before one in another language: "Par" is Paris, although Perth is larger and starts like that in some languages.
+// The list stands in order of people, so the first of equal answers is the largest. The name that is shown goes before the
+// same word in another language: Van is Van, although a larger city is called that somewhere, and "Par" is Paris, not Perth.
+// `alias` marks a city found only by a name that is not shown.
 export function findCities(cities, query, limit = 8) {
   const typed = soundOf(query);
   if (!typed) return [];
-  const found = [[], [], [], []];
+  const found = [[], [], [], [], []];
   for (const city of cities) {
     const how = fit(city.sounds, typed);
     if (how === null) continue;
-    const order = how === 0 ? 0 : how === 2 ? 3 : city.shown.includes(`|${typed}`) ? 1 : 2;
-    if (found[order].length < limit) found[order].push({ ...city, fit: how });
+    const alias = fit(city.shown, typed) !== how;
+    const order = how === 2 ? 4 : how * 2 + Number(alias);
+    if (found[order].length < limit) found[order].push({ ...city, fit: how, alias });
   }
   return found.flat().slice(0, limit);
 }

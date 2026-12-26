@@ -69,17 +69,17 @@ export async function knownPlaces(query, saved = [], world = false) {
   });
   if (!world) return [...own, ...found].slice(0, MOST);
   const abroad = findCities(await loadCities().catch(() => []), query).map((c) => (
-    { name: c[prefs.lang], kind: 'City', area: countryName(c.country), lat: c.lat, lon: c.lon, fit: c.fit, large: true }
+    { name: c[prefs.lang], kind: 'City', area: countryName(c.country), lat: c.lat, lon: c.lon, fit: c.fit, alias: c.alias, large: true }
   )).filter((c) => !own.some((s) => distanceKm(s, c) < CITY_KM && soundOf(s.name) === soundOf(c.name)));
   // A city, at home or abroad, goes before a village that fits as well.
   const small = (p) => (['City', 'Town'].includes(p.kind) ? 0 : 1);
-  return [...own, ...[...found, ...abroad].sort((a, b) => a.fit - b.fit || small(a) - small(b))].slice(0, MOST);
+  return [...own, ...[...found, ...abroad].sort((a, b) => a.fit - b.fit || Boolean(a.alias) - Boolean(b.alias) || small(a) - small(b))].slice(0, MOST);
 }
 
 // The device's own answers and the service's in one list, each place once. What already stands in the list keeps its
 // place, so nothing moves under a finger.
 export function joinPlaces(known, others) {
-  const more = others.filter((o) => !known.some((k) => distanceKm(k, o) < (k.large ? CITY_KM : 1.5) && soundOf(k.name) === soundOf(o.name)));
+  const more = others.filter((o) => !known.some((k) => distanceKm(k, o) < (k.large || o.large ? CITY_KM : 1.5) && soundOf(k.name) === soundOf(o.name)));
   return [...known, ...more].slice(0, MOST + 4);
 }
 
