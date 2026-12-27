@@ -28,12 +28,13 @@ describe('naming a tapped spot', () => {
     };
     expect(await findNear({ lat: 42.0159, lon: 20.8535 }, true, { fetchImpl })).toEqual({ name: 'Ceripashina', at: true });
     // Nor is the own location abroad sent anywhere, before or after it is saved.
-    for (const own of [{ mine: true }, { measured: true }]) expect(await findNear({ lat: 45.9, lon: 7.7, ...own }, false, { fetchImpl })).toBeNull();
+    // One kept by an earlier version, which did not say where it came from, stays here too.
+    for (const own of [{ mine: true, picked: true }, { measured: true, picked: true }, {}, { name: '' }]) expect(await findNear({ lat: 45.9, lon: 7.7, ...own }, false, { fetchImpl })).toBeNull();
     expect(await findNear({ lat: 41.725, lon: 21.78 }, false, { fetchImpl })).toMatchObject({ name: 'Veles' });
   });
   it('asks for towns and for small places separately', async () => {
     const urls = [];
-    await findNear({ lat: 45.9, lon: 7.7 }, false, { fetchImpl: async (url) => (urls.push(url), { ok: true, json: async () => ({ features: [] }) }) });
+    await findNear({ lat: 45.9, lon: 7.7, picked: true }, false, { fetchImpl: async (url) => (urls.push(url), { ok: true, json: async () => ({ features: [] }) }) });
     expect(urls).toEqual(nearUrls(45.9, 7.7));
     expect(new URL(urls[0]).searchParams.getAll('osm_tag')).toEqual(['place:city', 'place:town']);
   });

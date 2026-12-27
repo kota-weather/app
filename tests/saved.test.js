@@ -41,6 +41,14 @@ describe('savedSpots', () => {
     spots.name(spots.list()[0], '', true);
     expect(savedSpots(storage).list()).toEqual([{ name: '', lat: 45, lon: 7, measured: true }]);
   });
+  it('remembers that a spot was tapped on the map, and does not claim it of one kept by an earlier version', () => {
+    const storage = memory();
+    const spots = savedSpots(storage);
+    spots.toggle({ name: '', lat: 45, lon: 7, picked: true });
+    spots.toggle({ name: '', lat: 46, lon: 7 });
+    spots.name(spots.list()[0], 'Hut', true);
+    expect(savedSpots(storage).list().map((s) => s.picked)).toEqual([true, undefined]);
+  });
   it('works when storage is blocked or damaged', () => {
     const blocked = { getItem: () => '{nonsense', setItem: () => { throw new Error('no'); } };
     const s = savedSpots(blocked);

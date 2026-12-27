@@ -53,8 +53,9 @@ export async function findNear(spot, onlyCountry, options) {
     const names = await loadNames();
     return namePlace(names.filter((p) => TITLES.includes(p.kind)).map((p) => ({ name: nameOf(p), kind: p.kind, lat: p.lat, lon: p.lon })), spot, true);
   }
-  // The device's own location goes to the weather service only.
-  if (spot.mine || spot.measured) return null;
+  // The device's own location goes to the weather service only. A spot kept by an earlier version does not tell whether it
+  // was that, so only one surely tapped on the map is looked up.
+  if (!spot.picked || spot.mine || spot.measured) return null;
   const answers = await Promise.all(nearUrls(spot.lat, spot.lon).map(async (url) => (await ask(url, options)).features ?? []));
   return namePlace(answers.flat().map(fromFeature), spot, onlyCountry);
 }

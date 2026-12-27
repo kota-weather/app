@@ -6,9 +6,10 @@ import { mapHeight } from './remember.js';
 const NAMELESS = Object.values(STRINGS).flatMap((s) => [s.spot, s.locate]);
 // A spot's name: one the person typed (`own`) is kept as typed, one taken from the map may be rewritten.
 // The height from the map, where it has one, stays with the spot.
-// `measured` marks where the device itself once was: such a spot is never sent away to find its name (see places.js).
-const named = ({ lat, lon, height, measured }, name, own) => {
-  const at = { lat, lon, ...(mapHeight(height) !== null && { height }), ...(measured === true && { measured }) };
+// `measured` marks where the device itself once was, `picked` a spot tapped on the map: only the second is ever sent away to
+// find its name (see places.js).
+const named = ({ lat, lon, height, measured, picked }, name, own) => {
+  const at = { lat, lon, ...(mapHeight(height) !== null && { height }), ...(measured === true && { measured }), ...(picked === true && { picked }) };
   const text = String(name ?? '').trim().slice(0, 60);
   if (own && text) return { name: text, ...at, own: true };
   return { name: NAMELESS.includes(text) ? '' : text, ...at };

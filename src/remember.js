@@ -19,6 +19,7 @@ export function cleanState(raw) {
     if (typeof s.name === 'string') state.spot.name = s.name;
     if (s.mine === true) state.spot.mine = true;
     if (s.measured === true) state.spot.measured = true;
+    if (s.picked === true) state.spot.picked = true;
     if (mapHeight(s.height) !== null) state.spot.height = s.height;
     if (s.own === true) state.spot.own = true;
     state.open = raw.open === true;
