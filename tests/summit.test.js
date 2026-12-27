@@ -88,7 +88,8 @@ describe('a forecast on a summit', () => {
     expect(consensusAt(parsed, 'wind_speed_10m', 0).value).toBe(15);
     expect(consensusAt(parsed, 'wind_speed_10m', 5).value).toBe(35);
     expect(hourFrom(parsed, 'wind_gusts_10m', 0).value).toBe(25);
-    expect(hourFrom(parsed, 'wind_gusts_10m', 4).value).toBe(60);
+    // In the hour that shows the strongest wind, not in the one before it.
+    expect([4, 5, 6].map((i) => hourFrom(parsed, 'wind_gusts_10m', i).value)).toEqual([25, 60, 25]);
     expect(consensusAt(parsed, 'wind_speed_10m_max', 0, 'daily').value).toBe(35);
     expect(consensusAt(parsed, 'wind_gusts_10m_max', 0, 'daily').value).toBe(60);
     expect(consensusAt(parsed, 'temperature_2m', 5).value).toBe(3);

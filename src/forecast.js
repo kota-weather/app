@@ -139,7 +139,8 @@ export function addSummitWind(parsed, wind) {
 
 function onSummit({ hourly, daily }, variable, index, scope, value) {
   if (scope === 'daily') return daily[variable]?.[index] ?? value;
-  const high = hourly[index];
+  // A gust stands at the end of its hour, the wind at height at the moment itself: both are taken from the hour's start.
+  const high = hourly[HOUR_BEFORE.includes(variable) ? index - 1 : index];
   if (value === null || !Number.isFinite(high)) return value;
   if (variable === 'wind_speed_10m') return (value + high) / 2;
   return variable === 'wind_gusts_10m' ? Math.max(value, high) : value;
