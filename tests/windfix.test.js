@@ -49,6 +49,19 @@ describe('what the stations taught about the wind', () => {
     const summit = addSummitWind(forecast(), new Map(parsed.moments.map((ms) => [ms, 24.5])));
     expect(windAt(summit, 30)).toBe(24.5);
   });
+  it('shows as the strongest wind of a day the strongest of its hours', () => {
+    const parsed = forecast();
+    const hours = Array.from({ length: 24 }, (_, i) => windAt(parsed, i));
+    expect(Math.max(...hours)).not.toBe(24.5);
+    expect(consensusAt(parsed, 'wind_speed_10m_max', 0, 'daily').value).toBe(Math.max(...hours));
+  });
+  it('says no strongest wind of a day with an hour missing, also on a summit', () => {
+    const parsed = addSummitWind(forecast(), new Map());
+    const day = (name) => consensusAt(parsed, name, 0, 'daily').value;
+    expect([day('wind_speed_10m_max'), day('wind_gusts_10m_max')]).toEqual([24.5, 60]);
+    for (const name of ['wind_speed_10m', 'wind_gusts_10m']) for (const m of MODELS) parsed.hourly[name][m][9] = null;
+    expect([day('wind_speed_10m_max'), day('wind_gusts_10m_max')]).toEqual([null, null]);
+  });
   it('never lifts the wind above the gusts', () => {
     for (let i = 0; i < 48; i++) expect(windAt(forecast(2, 6.5), i)).toBeLessThanOrEqual(6.5);
   });

@@ -73,17 +73,23 @@ const DAY_FIGURES = {
   wind_gusts_10m_max: ['wind_gusts_10m', 'max'], uv_index_max: ['uv_index', 'max'], weather_code: ['weather_code', 'max'],
 };
 
+// The places in the list of the hours of a day, or none when the forecast does not hold all of it.
+// A day has 23 hours at least, also when the clocks change, and always ends with the hour from 23.
+function hoursOf({ times }, date) {
+  const hours = times.flatMap((t, i) => (t.slice(0, 10) === date ? [i] : []));
+  return hours.length >= 23 && times[hours.at(-1)].slice(11, 13) === '23' ? hours : [];
+}
+
 // Each day is made from the same hours the other screens show. The service's own daily figures run some
 // hours early for models that give a value only every 3 or 6 hours.
 function dayFigures(parsed) {
-  const hoursOf = parsed.dailyTimes.map((date) => parsed.times.flatMap((t, i) => (t.slice(0, 10) === date ? [i] : [])));
+  const days = parsed.dailyTimes.map((date) => hoursOf(parsed, date));
   for (const [name, [variable, how]] of Object.entries(DAY_FIGURES)) {
     if (!Object.keys(parsed.hourly[variable]).length) continue;
     const late = HOUR_BEFORE.includes(variable) ? 1 : 0;
-    parsed.daily[name] = Object.fromEntries(Object.entries(parsed.hourly[variable]).map(([model, series]) => [model, hoursOf.map((hours) => {
+    parsed.daily[name] = Object.fromEntries(Object.entries(parsed.hourly[variable]).map(([model, series]) => [model, days.map((hours) => {
       const values = hours.map((i) => series[i + late]);
-      // A day has 23 hours at least, also when the clocks change.
-      if (values.length < 23 || !values.every((v) => typeof v === 'number')) return null;
+      if (!values.length || !values.every((v) => typeof v === 'number')) return null;
       return how === 'sum' ? values.reduce((a, b) => a + b, 0) : Math[how](...values);
     })]));
   }
@@ -124,21 +130,18 @@ export function lean(byModel, trust, fade = 1) {
 }
 
 // On a summit the wind goes halfway to the wind at its height, and gusts are never weaker than that (see summit.js).
-// Each day's strongest wind is found again from its hours.
 export function addSummitWind(parsed, wind) {
-  const at = parsed.moments.map((ms) => wind.get(ms) ?? null);
-  parsed.summit = { hourly: at, daily: {} };
-  for (const name of ['wind_speed_10m', 'wind_gusts_10m']) {
-    parsed.summit.daily[`${name}_max`] = parsed.dailyTimes.map((date) => {
-      const values = parsed.times.flatMap((t, i) => (t.slice(0, 10) === date ? [hourFrom(parsed, name, i).value] : [])).filter((v) => v !== null);
-      return values.length < 23 ? null : Math.max(...values);
-    });
-  }
+  parsed.summit = { hourly: parsed.moments.map((ms) => wind.get(ms) ?? null) };
   return parsed;
 }
 
-function onSummit({ hourly, daily }, variable, index, scope, value) {
-  if (scope === 'daily') return daily[variable]?.[index] ?? value;
+// Where the hours show a corrected wind, the strongest of a day is the strongest of the hours shown.
+function strongest(parsed, name, day) {
+  const values = hoursOf(parsed, parsed.dailyTimes[day]).map((i) => hourFrom(parsed, name, i).value);
+  return values.length && !values.includes(null) ? Math.max(...values) : null;
+}
+
+function onSummit({ hourly }, variable, index, value) {
   // A gust stands at the end of its hour, the wind at height at the moment itself: both are taken from the hour's start.
   const high = hourly[HOUR_BEFORE.includes(variable) ? index - 1 : index];
   if (value === null || !Number.isFinite(high)) return value;
@@ -177,7 +180,8 @@ export function consensusAt(parsed, variable, index, scope = 'hourly') {
     }
   }
   if (variable === 'wind_speed_10m' && scope === 'hourly' && !parsed.summit) value = learnedWind(parsed, index, value, values);
-  if (parsed.summit) value = onSummit(parsed.summit, variable, index, scope, value);
+  if (scope === 'daily' && (variable === 'wind_speed_10m_max' || (parsed.summit && variable === 'wind_gusts_10m_max'))) value = strongest(parsed, variable.slice(0, -4), index);
+  if (parsed.summit && scope === 'hourly') value = onSummit(parsed.summit, variable, index, value);
   return {
     value,
     values,

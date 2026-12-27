@@ -165,7 +165,7 @@ describe('real moments', () => {
     expect(p.dailyTimes).toEqual(['2026-10-24', '2026-10-25', '2026-10-26', '2026-10-27']);
     // Rain stands at the end of its hour, so both amounts fell on the 25th. The last day misses hours.
     expect(p.daily.precipitation_sum.ecmwf_ifs025).toEqual([0, 7, 0, null]);
-    expect(p.daily.temperature_2m_max.ecmwf_ifs025).toEqual([10, 20, 10, 10]);
+    expect(p.daily.temperature_2m_max.ecmwf_ifs025).toEqual([10, 20, 10, null]);
   });
   it('keep the totals where the clocks change by half an hour', () => {
     // Lord Howe Island, 5 April 2026: from GMT+11 to GMT+10:30.
