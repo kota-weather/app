@@ -74,6 +74,15 @@ describe('service worker', () => {
     await sw.get('./', 'navigate');
     expect([...sw.stores.keys()]).toEqual(['mk-weather:/weather/:v2', newer]);
   });
+  it('opens with its own page and files when an update was cut off', async () => {
+    let network = async (url) => file(url);
+    const sw = start({ network: (url) => network(url) });
+    await sw.send('install');
+    network = async () => file('page of the next version');
+    expect((await sw.get('./', 'navigate')).name).toBe('page of the next version');
+    network = down;
+    expect((await sw.get('./', 'navigate')).name).toBe(HOME);
+  });
   it('opens from files that the server marked as varying', async () => {
     let network = async (url) => ({ ...file(url), varies: true });
     const sw = start({ network: (url) => network(url) });

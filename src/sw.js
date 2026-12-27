@@ -74,7 +74,8 @@ async function answer(event) {
   }
   try {
     const fresh = await fetch(request);
-    if (fresh.ok && fresh.type === 'basic') event.waitUntil(cache.put(request, fresh.clone()));
+    // A page is never kept: it can already be the next version's, and without a connection its files would be missing.
+    if (fresh.ok && fresh.type === 'basic' && !page) event.waitUntil(cache.put(request, fresh.clone()));
     return fresh;
   } catch {
     // Only a page may be replaced by the app's page. A missing script must fail as a missing script.
