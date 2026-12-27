@@ -121,6 +121,18 @@ describe('planTrip', () => {
     expect(first({ precipitation: () => 9.9 })).toMatchObject({ go: false });
     expect(first({ precipitation: () => 5, snowfall: () => 3.4 })).toMatchObject({ go: false });
   });
+  it('adds up only what falls on the way, also in parts of an hour', () => {
+    const wet = place({ precipitation: () => 8 });
+    const total = (...after) => rateStart(after.map((a, i) => ({ name: `S${i}`, parsed: wet, after: a })), START + 9 * HOUR).reasons.find((r) => r.id === 'rainTotal');
+    expect(total(0, 7)).toMatchObject({ level: 2, value: 56 });
+    expect(total(0, 7.5)).toMatchObject({ level: 3, value: 60 });
+    expect(total(0, 4.3).value).toBeCloseTo(34.4);
+    expect(total(0, 48)).toMatchObject({ value: 192 });
+    expect(total(0)).toBeUndefined();
+    // Half an hour at a wet place between two dry ones is not a whole hour of its rain.
+    const stops = [0, 1, 2].map((after, i) => ({ name: `S${i}`, parsed: i === 1 ? place({ precipitation: () => 40 }) : place(), after }));
+    expect(rateStart(stops, START + 9 * HOUR).reasons.find((r) => r.id === 'rainTotal')).toMatchObject({ value: 40 });
+  });
   it('takes no stops and a night that passes midnight', () => {
     expect(planTrip([], START)).toEqual([]);
     expect(planTrip(trip(place()), START, { from: 20, to: 4 })[0].starts.map((s) => s.time.slice(11, 13))).toEqual(['00', '01', '02', '03', '04', '20', '21', '22', '23']);

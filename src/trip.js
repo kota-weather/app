@@ -5,6 +5,8 @@ import { fallEither } from './warnings.js';
 import { codesAt, kindOf } from './weather.js';
 
 const HOUR = 3600000;
+// The steps, in hours, in which rain and snow along the way are added up.
+const PART = 0.5;
 
 // From which value an hour is worth a note (1), needs care (2) or speaks against going (3).
 // Gusts, heat, cold and the totals use the limits of the app's own warnings for care and against.
@@ -71,26 +73,29 @@ function hourAt(parsed, ms) {
 // The whole trip for one start. Each hour on the way is judged at the stop that is nearest in time.
 export function rateStart(stops, start) {
   const end = stops.at(-1).after;
-  const hours = [];
-  for (let h = 0; h <= Math.ceil(end); h++) {
-    const at = Math.min(h, end);
-    const stop = stops.reduce((best, s) => (Math.abs(s.after - at) < Math.abs(best.after - at) ? s : best));
-    const index = hourAt(stop.parsed, start + at * HOUR);
-    hours.push({ at: stop, index, stop: stop.name, time: stop.parsed.times[index] ?? null, ...rateHour(stop.parsed, index) });
-  }
-  const whole = hours.length;
+  const known = new Map(stops.map((s) => [s, new Map()]));
+  const look = (stop, after) => {
+    const index = hourAt(stop.parsed, start + after * HOUR);
+    if (!known.get(stop).has(index)) known.get(stop).set(index, { stop: stop.name, time: stop.parsed.times[index] ?? null, ...rateHour(stop.parsed, index) });
+    return known.get(stop).get(index);
+  };
+  const nearest = (after) => stops.reduce((best, s) => (Math.abs(s.after - after) < Math.abs(best.after - after) ? s : best));
+  const whole = Array.from({ length: Math.ceil(end) + 1 }, (_, h) => Math.min(h, end));
   // Every stop is also judged at the moment it is reached, such as a summit between two whole hours. Two stops can share a name.
-  for (const s of stops) {
-    const index = hourAt(s.parsed, start + s.after * HOUR);
-    if (hours.some((h) => h.at === s && h.index === index)) continue;
-    hours.push({ at: s, index, stop: s.name, time: s.parsed.times[index] ?? null, ...rateHour(s.parsed, index) });
+  const hours = [...new Set([...whole.map((after) => look(nearest(after), after)), ...stops.map((s) => look(s, s.after))])];
+  // What falls is added up over the way itself, half an hour at a time, and ends with the arrival.
+  const parts = [];
+  for (let from = 0; from < end; from += PART) {
+    const long = Math.min(PART, end - from);
+    const h = look(nearest(from + long / 2), from + long / 2);
+    parts.push({ h, mm: h.mm * long, cm: h.cm * long });
   }
-  if (hours.some((h) => h.level === null)) return { start, level: null, score: Infinity, reasons: [], doubt: false };
+  if ([...hours, ...parts.map((p) => p.h)].some((h) => h.level === null)) return { start, level: null, score: Infinity, reasons: [], doubt: false };
   // Steady rain can be harmless in every single hour and still too much for a day.
   const added = [];
   for (const [id, [unit, steps]] of Object.entries(TOTALS)) {
-    const sums = hours.slice(0, whole).map((h, i) => ({ h, sum: hours.slice(i, Math.min(whole, i + 24)).reduce((s, x) => s + x[unit], 0) }));
-    const top = sums.reduce((a, b) => (b.sum > a.sum ? b : a));
+    const sums = parts.map(({ h }, i) => ({ h, sum: parts.slice(i, i + 24 / PART).reduce((s, x) => s + x[unit], 0) }));
+    const top = sums.reduce((a, b) => (b.sum > a.sum ? b : a), { sum: 0 });
     const level = steps.filter((s) => top.sum >= s).length;
     if (level) added.push({ id, level: level + 1, value: top.sum, stop: top.h.stop, time: top.h.time });
   }
