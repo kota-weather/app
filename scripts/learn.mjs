@@ -3,7 +3,7 @@
 // reads (src/learn.js), and live.json, how much the learning changed on each day since it began, which the website shows.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { MODELS, median } from '../src/forecast.js';
+import { MODELS, median } from '../src/models.js';
 import { SHARE } from '../src/learn.js';
 import { compare } from './score.mjs';
 

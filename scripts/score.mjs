@@ -3,7 +3,7 @@
 // or three months on the first run. What the app learns from is made by learn.mjs.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { MODELS, median } from '../src/forecast.js';
+import { MODELS, median } from '../src/models.js';
 
 export const STATIONS = [
   { id: 'MKI0000LWSK', name: 'Skopje', kind: 'valley' },

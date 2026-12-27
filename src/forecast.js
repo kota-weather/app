@@ -1,10 +1,10 @@
 import { ask } from './ask.js';
 import { wallTime } from './clock.js';
 import { dayFade, hourFade } from './learn.js';
-import { MODELS } from './models.js';
+import { MODELS, median } from './models.js';
 import { betterWind } from './windfix.js';
 
-export { MODELS };
+export { MODELS, median };
 
 const HOURLY = [
   'temperature_2m', 'apparent_temperature', 'relative_humidity_2m', 'pressure_msl', 'cloud_cover', 'visibility', 'uv_index',
@@ -112,13 +112,6 @@ export function parseForecast(json) {
   parsed.dailyTimes = parsed.dailyTimes.slice(0, DAYS);
   dayFigures(parsed);
   return parsed;
-}
-
-export function median(values) {
-  const nums = values.filter((v) => typeof v === 'number' && Number.isFinite(v)).sort((a, b) => a - b);
-  if (nums.length === 0) return null;
-  const mid = Math.floor(nums.length / 2);
-  return nums.length % 2 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
 }
 
 // The middle of all models, moved towards the middle of those that came closest lately (see learn.js).

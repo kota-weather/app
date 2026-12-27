@@ -3,10 +3,10 @@ name: Score the forecasts
 on:
   schedule:
     - cron: '23 4 * * *'
-  # Also after a change to the script, so that a mistake shows at once.
+  # Also after a change to the scripts or what they import, so that a mistake shows at once.
   push:
     branches: [main]
-    paths: ['scripts/score.mjs', 'scripts/learn.mjs', '.github/workflows/score.yml']
+    paths: ['scripts/score.mjs', 'scripts/learn.mjs', 'src/models.js', 'src/learn.js', '.github/workflows/score.yml']
   workflow_dispatch:
     inputs:
       days:
