@@ -32,11 +32,15 @@ function covers(area, spot) {
 
 const said = (info, name) => listed(info.parameter).find((p) => p.valueName === name)?.value ?? '';
 
+// Whether a message is whole enough to be understood. A cancellation needs no more than the names of what it cancels.
+const whole = (a) => ['identifier', 'sender', 'status', 'msgType'].every((k) => typeof a?.[k] === 'string' && a[k]) && Number.isFinite(Date.parse(a.sent)) &&
+  (['Alert', 'Update'].includes(a.msgType) ? listed(a.info).length > 0 && listed(a.info).every((i) => i?.event) : a.msgType !== 'Cancel' || Boolean(a.references));
+
 // Feeds also hold expired, replaced, cancelled and "green" messages; none of those is a warning.
 // `spot` is { lat, lon, codes }: the codes of its zone, under every name a country may use for it.
 // Something that is not such a feed throws: only a feed that was understood can say that there are no warnings.
 export function warningsAt(feed, spot, { now = Date.now(), lang = 'en' } = {}) {
-  if (!Array.isArray(feed?.warnings) || !feed.warnings.every((w) => w?.alert?.identifier && w.alert.info)) throw new Error('This is not a feed of warnings');
+  if (!Array.isArray(feed?.warnings) || !feed.warnings.every((w) => whole(w?.alert))) throw new Error('This is not a feed of warnings');
   const alerts = feed.warnings.map((w) => w.alert).filter((a) => a.status === 'Actual' && a.scope !== 'Private');
   const gone = new Set(alerts.flatMap((a) => (a.references ?? '').split(/\s+/).map((r) => r.split(',')[1])).filter(Boolean));
   const found = new Map();
@@ -50,6 +54,7 @@ export function warningsAt(feed, spot, { now = Date.now(), lang = 'en' } = {}) {
     const from = Date.parse(info.onset ?? info.effective ?? alert.sent);
     // Some services give no end: such a warning holds until it is replaced or cancelled, and `to` is null.
     const to = info.expires ? Date.parse(info.expires) : null;
+    if (![level, from, to ?? 0].every(Number.isFinite)) throw new Error('A warning here cannot be read');
     if (!(level >= 2) || (to !== null && !(to > now)) || listed(info.responseType).includes('AllClear')) continue;
     const type = TYPES[Number.parseInt(said(info, 'awareness_type'), 10)] ?? 'other';
     const area = listed(info.area).find((a) => covers(a, spot));

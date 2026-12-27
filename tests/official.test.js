@@ -10,7 +10,7 @@ const info = (over = {}) => ({
   area: [{ areaDesc: 'Skopje', geocode: [{ valueName: 'EMMA_ID', value: 'MK008' }] }],
   parameter: [{ valueName: 'awareness_level', value: '3; orange; Severe' }, { valueName: 'awareness_type', value: '1; Wind' }], ...over,
 });
-const alert = (over = {}, ...infos) => ({ alert: { identifier: 'a', status: 'Actual', msgType: 'Alert', sent: '2026-12-26T09:00:00Z', info: infos.length ? infos : [info()], ...over } });
+const alert = (over = {}, ...infos) => ({ alert: { identifier: 'a', sender: 'x@y', status: 'Actual', msgType: 'Alert', sent: '2026-12-26T09:00:00Z', info: infos.length ? infos : [info()], ...over } });
 const at = (...warnings) => warningsAt({ warnings }, SPOT, { now: NOW });
 
 describe('zonesAt', () => {
@@ -60,6 +60,12 @@ describe('warningsAt', () => {
       expect(() => warningsAt(wrong, SPOT, { now: NOW })).toThrow('not a feed');
     }
     expect(at()).toEqual([]);
+  });
+  it('takes a cancellation without a forecast, and refuses a message that is cut short', () => {
+    const cancel = { identifier: 'c', msgType: 'Cancel', info: undefined };
+    expect(at(alert(), alert({ ...cancel, references: 'x@y,a,2026-12-26T09:00:00Z' }))).toEqual([]);
+    for (const cut of [alert(cancel), alert({ info: [] }), alert({ info: [{}] }), alert({ sent: 'x' }), alert({ msgType: undefined }), { alert: { identifier: 'a', info: [] } }]) expect(() => at(cut)).toThrow('not a feed');
+    for (const wrong of [{ parameter: [] }, { expires: 'soon' }]) expect(() => at(alert({}, info(wrong)))).toThrow('cannot be read');
   });
   it('says the same warning once and the worst first', () => {
     const yellow = info({ parameter: [{ valueName: 'awareness_level', value: '2; Yellow; Moderate' }, { valueName: 'awareness_type', value: '10; Rain' }] });
