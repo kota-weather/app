@@ -81,11 +81,21 @@ describe('what the app keeps of it', () => {
   });
   it('is no longer used once it is too old, also when the app stays open', async () => {
     let time = now;
-    const l = createLearning({ storage: memory(), now: () => time, fetchImpl: answer(list) });
+    let asked = 0;
+    let given = list;
+    const l = createLearning({ storage: memory(), now: () => time, fetchImpl: async () => (asked++, { ok: true, json: async () => given }) });
     await l.start();
     expect((await l.list()).models).toEqual(four);
+    expect(asked).toBe(1);
     time += 11 * 24 * 3600 * 1000;
+    // Asked for anew once for all forecasts together, and again a while later when that brought nothing.
+    expect(await Promise.all([l.list(), l.list()])).toEqual([null, null]);
+    expect(asked).toBe(2);
+    given = { ...list, upto: '2027-01-02' };
     expect(await l.list()).toBe(null);
+    time += 10 * 60 * 1000;
+    expect((await l.list()).models).toEqual(four);
+    expect(asked).toBe(3);
   });
   it('is asked for once in a while, kept, and never stands in the way', async () => {
     const storage = memory();

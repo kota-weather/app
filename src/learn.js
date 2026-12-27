@@ -8,6 +8,8 @@ const DAY = 24 * 3600 * 1000;
 // Measurements arrive some days late. A list much older than that says nothing about this month's weather.
 const OLD = 14 * DAY;
 const RENEW = 12 * 3600 * 1000;
+// After a failed try the next forecast asks again, but not sooner than this.
+const AGAIN = 10 * 60 * 1000;
 // A first forecast waits this long for the list, and then goes without it.
 const PATIENCE = 1500;
 // How far the temperature moves from the middle of all models to the middle of those four. Halfway helped
@@ -31,6 +33,25 @@ export function createLearning({ storage, fetchImpl = (...a) => fetch(...a), now
   let ready = Promise.resolve();
   // The same moment of patience for all forecasts together, not one for each.
   let waited = ready;
+  // When the list is asked for next.
+  let due = Infinity;
+  function renew() {
+    due = now() + AGAIN;
+    ready = (async () => {
+      try {
+        const res = await fetchImpl(SOURCE);
+        const fresh = res.ok ? cleanTrust(await res.json(), now()) : null;
+        if (!fresh) return;
+        trust = fresh;
+        due = now() + RENEW;
+        storage.setItem(KEY, JSON.stringify({ at: now(), trust }));
+      } catch {
+        // Without the list, or without room to keep it, the middle of all models stands.
+      }
+    })();
+    waited = Promise.race([ready, new Promise((r) => setTimeout(r, PATIENCE))]);
+    return ready;
+  }
   return {
     start() {
       let kept = null;
@@ -40,26 +61,16 @@ export function createLearning({ storage, fetchImpl = (...a) => fetch(...a), now
         // Nothing usable stored.
       }
       trust = cleanTrust(kept?.trust, now());
-      if (trust && now() - kept.at < RENEW) return ready;
-      ready = (async () => {
-        try {
-          const res = await fetchImpl(SOURCE);
-          const fresh = res.ok ? cleanTrust(await res.json(), now()) : null;
-          if (!fresh) return;
-          trust = fresh;
-          storage.setItem(KEY, JSON.stringify({ at: now(), trust }));
-        } catch {
-          // Without the list, or without room to keep it, the middle of all models stands.
-        }
-      })();
-      waited = Promise.race([ready, new Promise((r) => setTimeout(r, PATIENCE))]);
+      if (!trust || !(now() - kept.at < RENEW)) return renew();
+      due = kept.at + RENEW;
       return ready;
     },
     // For a forecast on its way: waits a moment for the first list, never when one is already here.
     async list() {
-      if (!trust) await waited;
       // The app can stay open longer than a list is good for.
       trust = cleanTrust(trust, now());
+      if (now() >= due) renew();
+      if (!trust) await waited;
       return trust && { models: trust.models, share: SHARE };
     },
   };
