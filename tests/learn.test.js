@@ -77,7 +77,15 @@ describe('the daily learning', () => {
 describe('what the app keeps of it', () => {
   it('refuses an old or broken list', () => {
     expect(cleanTrust(list, now)).toEqual({ upto: '2026-12-22', models: four });
-    for (const bad of [null, {}, { ...list, upto: '2026-12-01' }, { ...list, upto: 'x' }, { ...list, models: four.slice(1) }]) expect(cleanTrust(bad, now)).toBe(null);
+    for (const bad of [null, {}, { ...list, upto: '2026-12-01' }, { ...list, upto: 'x' }, { ...list, models: four.slice(1) }, { ...list, upto: '2099-01-01' }, { ...list, models: Array(4).fill(four[0]) }, { ...list, models: [...four.slice(1), 'unknown'] }]) expect(cleanTrust(bad, now)).toBe(null);
+  });
+  it('is no longer used once it is too old, also when the app stays open', async () => {
+    let time = now;
+    const l = createLearning({ storage: memory(), now: () => time, fetchImpl: answer(list) });
+    await l.start();
+    expect((await l.list()).models).toEqual(four);
+    time += 11 * 24 * 3600 * 1000;
+    expect(await l.list()).toBe(null);
   });
   it('is asked for once in a while, kept, and never stands in the way', async () => {
     const storage = memory();

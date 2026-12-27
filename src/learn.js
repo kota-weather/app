@@ -1,3 +1,5 @@
+import { MODELS } from './models.js';
+
 // What Kota has learned: which four models together came closest to weather stations all over the world.
 // scripts/learn.mjs works it out once a day. The same list counts everywhere: lists for each region were no better.
 export const SOURCE = 'https://raw.githubusercontent.com/kota-weather/app/scores/trust.json';
@@ -15,7 +17,7 @@ export const SHARE = 0.5;
 export function cleanTrust(raw, now = Date.now()) {
   const { upto, models } = raw ?? {};
   const age = now - Date.parse(upto);
-  if (!(age < OLD) || !Array.isArray(models) || models.length !== 4 || !models.every((m) => typeof m === 'string')) return null;
+  if (!(age >= 0 && age < OLD) || !Array.isArray(models) || models.length !== 4 || new Set(models).size !== 4 || !models.every((m) => MODELS.includes(m))) return null;
   return { upto, models };
 }
 
@@ -56,6 +58,8 @@ export function createLearning({ storage, fetchImpl = (...a) => fetch(...a), now
     // For a forecast on its way: waits a moment for the first list, never when one is already here.
     async list() {
       if (!trust) await waited;
+      // The app can stay open longer than a list is good for.
+      trust = cleanTrust(trust, now());
       return trust && { models: trust.models, share: SHARE };
     },
   };
