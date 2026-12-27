@@ -1,15 +1,18 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createOffline, MAX_PLACES } from '../src/offline.js';
 import { renderKept } from '../src/render.js';
 
 // The browser's cache, as far as it is used here.
-function storage() {
+function storage({ full = () => false } = {}) {
   const kept = new Map();
   const url = (r) => (typeof r === 'string' ? r : r.url);
   const cache = {
-    put: async (r, res) => void kept.set(url(r), await res.text()),
+    put: async (r, res) => {
+      if (full()) throw new Error('QuotaExceededError');
+      kept.set(url(r), [await res.text(), { headers: res.headers }]);
+    },
     delete: async (r) => kept.delete(url(r)),
-    match: async (r) => (kept.has(url(r)) ? new Response(kept.get(url(r))) : undefined),
+    match: async (r) => (kept.has(url(r)) ? new Response(...kept.get(url(r))) : undefined),
     keys: async () => [...kept.keys()].map((u) => ({ url: u })),
   };
   return { open: async () => cache };
@@ -45,6 +48,31 @@ describe('forecasts kept for use without a connection', () => {
     expect(await offline.find(spot, now)).not.toBeNull();
     expect(await offline.find({ lat: 0, lon: 20 }, now)).toBeNull();
     expect(await offline.find({ lat: MAX_PLACES / 10, lon: 20 }, now)).not.toBeNull();
+  });
+  it('keeps the earlier forecast when there is no room for the new one', async () => {
+    let full = false;
+    const offline = createOffline(storage({ full: () => full }));
+    await offline.keep(spot, parsed, { at: 5 });
+    full = true;
+    await offline.keep(spot, parsed, { at: 6 });
+    expect((await offline.find(spot, now)).at).toBe(5);
+  });
+  it('knows which was used last, also when a replaced one keeps its place in the list', async () => {
+    vi.useFakeTimers({ now: 1000 });
+    try {
+      const offline = createOffline(storage());
+      for (let i = 0; i < MAX_PLACES; i++) {
+        vi.advanceTimersByTime(1);
+        await offline.keep({ lat: i, lon: 20 }, parsed);
+      }
+      vi.advanceTimersByTime(1);
+      await offline.keep({ lat: 0, lon: 20 }, parsed);
+      await offline.keep({ lat: 50, lon: 20 }, parsed);
+      expect(await offline.find({ lat: 0, lon: 20 }, now)).not.toBeNull();
+      expect(await offline.find({ lat: 1, lon: 20 }, now)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it('stays quiet on a device that keeps nothing', async () => {
     const offline = createOffline(undefined);

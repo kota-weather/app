@@ -4,6 +4,8 @@ import { isCurrent } from './forecast.js';
 // Not under the app's own cache prefix, so a new version of the app does not throw it away.
 const NAME = 'kota-forecasts';
 const HOME = 'https://forecast.invalid/';
+// When each was last put in. Browsers do not agree on whether a replaced entry moves to the end of the list.
+const USED = 'x-used';
 export const MAX_PLACES = 30;
 // "My location" is never measured twice at exactly the same point.
 const NEAR_KM = 1;
@@ -24,13 +26,13 @@ export function createOffline(storage = globalThis.caches) {
       try {
         const cache = await open();
         const url = HOME + placeKey(spot);
-        // Put anew, so the list stays in the order of use.
-        await cache?.delete(url);
-        await cache?.put(url, new Response(JSON.stringify({ at, elevation: spot.elevation ?? null, parsed })));
-        const protectedKeys = new Set(saved.map((s) => HOME + placeKey(s)));
+        // Replaced in one step: when there is no room for the new one, the earlier one stays.
+        await cache?.put(url, new Response(JSON.stringify({ at, elevation: spot.elevation ?? null, parsed }), { headers: { [USED]: String(Date.now()) } }));
         const all = (await cache?.keys()) ?? [];
-        const extra = all.filter((r) => !protectedKeys.has(r.url)).slice(0, Math.max(0, all.length - MAX_PLACES));
-        await Promise.all(extra.map((r) => cache.delete(r)));
+        if (all.length <= MAX_PLACES) return;
+        const protectedKeys = new Set([...saved.map((s) => HOME + placeKey(s)), url]);
+        const others = await Promise.all(all.filter((r) => !protectedKeys.has(r.url)).map(async (r) => [Number((await cache.match(r))?.headers.get(USED)) || 0, r]));
+        await Promise.all(others.sort((a, b) => a[0] - b[0]).slice(0, all.length - MAX_PLACES).map(([, r]) => cache.delete(r)));
       } catch {
         // No room: nothing is kept.
       }
