@@ -11,8 +11,10 @@ const SIZE = 256;
 // A summit: higher than four fifths of the land around it, with this much between its low and its high ground.
 const LOWER = 0.8;
 const RELIEF = 300;
-// Pressure levels and about how high they lie, in metres.
-const LEVELS = [[1000, 110], [925, 760], [850, 1460], [700, 3010], [600, 4200], [500, 5570]];
+// Pressure levels and between which heights they can lie, in metres. That changes with the weather and the season.
+const LEVELS = [
+  [1000, -300, 400], [925, 350, 1050], [850, 1000, 1750], [700, 2400, 3350], [600, 3500, 4650], [500, 4700, 6050], [400, 6000, 7750], [300, 7900, 9850], [250, 9100, 11150],
+];
 // The models the rule was tested with.
 const MODELS = ['icon_seamless', 'gfs_seamless', 'ecmwf_ifs025'];
 
@@ -78,9 +80,11 @@ export async function landAround(lat, lon, signal, pixels = tilePixels) {
   };
 }
 
+// From the last level that is surely below this height to the first that is surely above it: two or three of them.
 const levelsFor = (elevation) => {
-  const i = Math.min(LEVELS.length - 2, Math.max(0, LEVELS.findLastIndex(([, h]) => h <= elevation)));
-  return [LEVELS[i][0], LEVELS[i + 1][0]];
+  const below = LEVELS.findLastIndex(([, , most]) => most <= elevation);
+  const above = LEVELS.findIndex(([, least]) => least >= elevation);
+  return LEVELS.slice(Math.max(0, below), above < 0 ? undefined : above + 1).map(([level]) => level);
 };
 
 export function heightUrl(lat, lon, elevation, days) {
@@ -93,15 +97,16 @@ export function heightUrl(lat, lon, elevation, days) {
 }
 
 // Wind at the summit's height by the moment in ms, from the two levels around it: the middle of the models.
+// A model whose levels all lie below the summit, or all above it, says nothing: guessing on from them can give any wind.
 export function windAtHeight(json, elevation) {
-  const [low, high] = levelsFor(elevation);
+  const levels = levelsFor(elevation);
   const out = new Map();
   (json?.hourly?.time ?? []).forEach((s, i) => {
     const value = middle(MODELS.map((m) => {
       const at = (name) => json.hourly[`${name}hPa_${m}`]?.[i] ?? NaN;
-      const [v0, v1] = [at(`wind_speed_${low}`), at(`wind_speed_${high}`)];
-      const [g0, g1] = [at(`geopotential_height_${low}`), at(`geopotential_height_${high}`)];
-      return Math.max(0, v0 + ((v1 - v0) * (elevation - g0)) / (g1 - g0));
+      const known = levels.map((l) => [at(`geopotential_height_${l}`), at(`wind_speed_${l}`)]).filter((x) => x.every(Number.isFinite));
+      const [low, high] = [known.findLast(([g]) => g <= elevation), known.find(([g]) => g > elevation)];
+      return low && high ? low[1] + ((high[1] - low[1]) * (elevation - low[0])) / (high[0] - low[0]) : NaN;
     }));
     if (value !== null) out.set(s * 1000, value);
   });

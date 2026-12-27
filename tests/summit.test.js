@@ -54,6 +54,16 @@ describe('the wind at the height of a summit', () => {
     expect([...windAtHeight(answer([10, 30]), 2250).values()]).toEqual([20, 40]);
     expect(windAtHeight({}, 2250).size).toBe(0);
   });
+  const levels = (elevation) => new URL(heightUrl(LAT, LON, elevation, 8)).searchParams.get('hourly').match(/(?<=wind_speed_)\d+/g).map(Number);
+  it('asks for levels on both sides of every height, and one more where the nearest can lie on either side', () => {
+    expect([300, 1400, 2250, 2601, 4810, 8849].map(levels)).toEqual([[1000, 925], [925, 850, 700], [850, 700], [850, 700, 600], [600, 500, 400], [400, 300, 250]]);
+  });
+  it('says nothing when the levels do not lie around the summit', () => {
+    expect(windAtHeight(answer([60]), 8000).size).toBe(0);
+    const json = answer([10]);
+    for (const l of [850, 700]) json.hourly[`geopotential_height_${l}hPa_gfs_seamless`] = [3100];
+    expect([...windAtHeight(json, 2250).values()]).toEqual([20]);
+  });
   it('goes on with the models that answered', () => {
     const json = answer([10]);
     json.hourly.wind_speed_850hPa_gfs_seamless = [null];
