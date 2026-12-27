@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { MODELS, parseForecast } from '../src/forecast.js';
 import { setPrefs } from '../src/i18n.js';
+import { renderSaved } from '../src/render.js';
 import { answerTrip, newTrip, readTrip, renderTrip, tripPlaces } from '../src/tripView.js';
 
 afterEach(() => setPrefs({ lang: 'en' }));
@@ -21,6 +22,11 @@ describe('the trip planner', () => {
     expect(tripPlaces(spots, { lat: 1, lon: 2 }, () => '')).toHaveLength(3);
     expect(renderTrip(newTrip(places))).toContain('Pelister &lt;b&gt;');
     expect(renderTrip(newTrip(places))).not.toContain('Pelister <b>');
+  });
+  it('can be found before anything is saved, and then says what it needs', () => {
+    expect(renderSaved([])).toContain('Plan a trip');
+    expect(renderTrip(newTrip([]))).toContain('at least two places');
+    expect(renderTrip(newTrip(places.slice(0, 1)))).not.toContain('<form');
   });
   it('reads the form, with numbers kept within their limits', () => {
     const data = new FormData();

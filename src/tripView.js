@@ -63,6 +63,7 @@ function answer({ state, days, first }) {
 
 export function renderTrip(trip) {
   const { places, stops, from, to } = trip;
+  if (places.length < 2) return `<p class="status">${t('tripFew')}</p>`;
   const choice = (at) => places.map((p, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${escapeHtml(p.title)}</option>`).join('');
   const rows = stops.map((s, i) => (
     `<li><select name="at" aria-label="${t('tripStop', { n: i + 1 })}">${choice(s.at)}</select>` +

@@ -439,7 +439,7 @@ export const savedTitle = ({ name, own }) => (own ? name : name ? inScript(name,
 const planButton = () => `<button type="button" class="onmap plan"><span>${t('trip')}</span>${glyph('next')}</button>`;
 
 export function renderSaved(spots, editing = null, always = false, removed = null) {
-  if (!spots.length && !removed) return `<p class="status">${t('savedEmpty')}</p>`;
+  if (!spots.length && !removed) return `<p class="status">${t('savedEmpty')}</p>${planButton()}`;
   const rows = spots.map((s, i) => {
     const title = escapeHtml(savedTitle(s));
     if (i === editing) {
