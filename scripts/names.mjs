@@ -5,7 +5,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { toLatin } from '../src/latin.js';
 import { KINDS, soundOf } from '../src/names.js';
 
-const kindOf = (t) => (t.boundary === 'national_park' ? 'national_park' : t.tourism ? 'hut' : t.water ?? t.natural ?? t.place);
+// Peaks, lakes and villages can be tourist attractions too, so only a real hut counts as one.
+const kindOf = (t) => (t.boundary === 'national_park' ? 'national_park' : /_hut$/.test(t.tourism) ? 'hut' : t.water ?? t.natural ?? t.place);
 
 // The country's highest peak stands on the border and is missing from the answer.
 const EXTRA = [{ lat: 41.7906, lon: 20.5469, tags: { natural: 'peak', name: 'Голем Кораб', 'name:sq': 'Maja e Korabit', alt_name: 'Кораб', ele: '2764' } }];

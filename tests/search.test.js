@@ -61,6 +61,10 @@ describe('places the app knows itself', () => {
     expect((await names('б'))[0]).toBe('Bitola');
   });
   it('knows the highest peak, and lists a saved place once', async () => {
+    const [pelister] = await knownPlaces('Pelister');
+    // Tourist attractions too, but no huts.
+    expect(pelister).toMatchObject({ kind: 'Peak', height: 2601 });
+    expect((await knownPlaces('Popova Shapka'))[0].kind).toBe('Village');
     const [korab] = await knownPlaces('Korab');
     expect(korab).toMatchObject({ name: 'Golem Korab', height: 2764 });
     const skopje = { lat: 41.996, lon: 21.432, name: 'Skopje' };
