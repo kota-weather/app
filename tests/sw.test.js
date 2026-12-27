@@ -115,10 +115,14 @@ describe('service worker', () => {
     const sw = start({ network: async (url) => file(url, !url.includes('bad')) });
     const at = (n) => `https://tiles.openfreemap.org/planet/1/14/${n}/1.pbf`;
     await sw.get(at('bad'));
-    for (let n = 1; n <= 650; n++) await sw.get(at(n));
+    for (let n = 1; n <= 651; n++) await sw.get(at(n));
     const kept = [...sw.stores.get('mk-weather:/weather/:maps').keys()];
     expect(kept.length).toBe(600);
-    expect(kept[0]).toBe(at(51));
+    expect(kept[0]).toBe(at(52));
+    // A worker started again looks at once, not after another fifty.
+    const again = start({ network: async (url) => file(url), others: { 'mk-weather:/weather/:maps': Object.fromEntries(Array.from({ length: 640 }, (_, n) => [at(n + 1), file('x')])) } });
+    await again.get(at(9000));
+    expect(again.stores.get('mk-weather:/weather/:maps').size).toBe(600);
   });
   it('never keeps a forecast', async () => {
     const sw = start({ network: async (url) => file(url) });

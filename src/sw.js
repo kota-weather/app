@@ -86,8 +86,9 @@ let puts = 0;
 async function keepTile(cache, request, answer) {
   try {
     await cache.put(request, answer);
-    // Counting everything kept takes time, so only now and then.
-    if (++puts % 50) return;
+    // Counting everything kept takes time, so only now and then. The browser restarts this worker often, and then the count
+    // begins anew, so the first one counts too.
+    if (puts++ % 50) return;
     const all = await cache.keys();
     await Promise.all(all.slice(0, Math.max(0, all.length - MAX_TILES)).map((old) => cache.delete(old)));
   } catch {
