@@ -32,12 +32,25 @@ describe('the relay for official warnings', () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { headers: { 'content-length': '41000000' } }));
     expect((await ask('/nl')).status).toBe(413);
   });
+  it('does not pass on something that is not a whole feed', async () => {
+    const put = vi.fn();
+    vi.stubGlobal('caches', { default: { match: async () => undefined, put } });
+    for (const wrong of ['{"error":"upstream temporarily unavailable"}', '', '<html>', '{"warnings":[{"alert":{', '{"warnings":{}}']) {
+      vi.stubGlobal('fetch', async () => new Response(wrong));
+      const answer = await ask('/gr');
+      expect(answer.status).toBe(502);
+      expect(answer.headers.get('x-read-at')).toBeNull();
+    }
+    expect(put).not.toHaveBeenCalled();
+  });
   it('counts what it reads when the feed does not say its size, and keeps nothing of one too large or cut off', async () => {
     const put = vi.fn();
     vi.stubGlobal('caches', { default: { match: async () => undefined, put } });
+    // Spaces around an empty list.
     const feed = (chunks, broken) => async () => new Response(new ReadableStream({
+      start: (c) => c.enqueue(new TextEncoder().encode('{"warnings":[')),
       pull(c) {
-        if (chunks--) return c.enqueue(new Uint8Array(1e6));
+        if (chunks--) return c.enqueue(new TextEncoder().encode((chunks ? '' : ']}').padStart(1e6 - (chunks ? 0 : 13))));
         broken ? c.error(new Error('cut')) : c.close();
       },
     }));

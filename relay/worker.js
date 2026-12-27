@@ -32,6 +32,13 @@ async function readFeed(feed) {
   return new Blob(parts);
 }
 
+// Whether it looks like a whole feed: how it begins and ends. Reading all of it takes more time than the free plan gives;
+// the app looks at every message itself.
+async function isFeed(body) {
+  const [begin, end] = await Promise.all([body.slice(0, 200).text(), body.slice(-20).text()]);
+  return /^\s*\{\s*"warnings"\s*:\s*\[/.test(begin) && /\]\s*\}\s*$/.test(end);
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method !== 'GET') return refuse(405, 'only GET');
@@ -53,6 +60,7 @@ export default {
     }
     if (!feed.ok) return refuse(502, `feed answered ${feed.status}`);
     if (!body) return refuse(413, 'feed too large');
+    if (!(await isFeed(body))) return refuse(502, 'this is not a feed');
     // `x-read-at` lets the app show the age of the answer and refuse an old one.
     const answer = new Response(body, { headers: { ...headers, 'cache-control': `public, max-age=${KEEP_S}`, 'x-read-at': String(Date.now()), 'access-control-expose-headers': 'x-read-at' } });
     if (cache) ctx.waitUntil(cache.put(key, answer.clone()));
