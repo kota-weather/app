@@ -96,7 +96,7 @@ export function whenInText(parsed, iso) {
   return d === 0 || d === 1 ? t(d ? 'tomorrowAt' : 'todayAt', { time: hhmm(iso) }) : hhmm(iso);
 }
 
-const WARNING_TITLES = { gusts: 'wGusts', rain: 'wRain', snow: 'wSnow', heat: 'wHeat', cold: 'wCold' };
+const WARNING_TITLES = { gusts: 'wGusts', rain: 'wRain', snow: 'wSnow', fall: 'wFall', heat: 'wHeat', cold: 'wCold' };
 
 function warningText(w) {
   const title = WARNING_TITLES[w.id] ?? `${w.id}${w.level === 3 ? 'Likely' : 'Possible'}`;
@@ -104,6 +104,7 @@ function warningText(w) {
     gusts: () => t('upTo', { value: windWithUnit(w.peak) }),
     rain: () => `${t('upTo', { value: rainWithUnit(w.peak) })} ${t('in24')}`,
     snow: () => `${t('upTo', { value: snowWithUnit(w.peak) })} ${t('in24')}`,
+    fall: () => `${t('upTo', { value: rainWithUnit(w.peak) })} ${t('in24')}`,
     heat: () => t('upTo', { value: temp(w.peak) }),
     cold: () => temp(w.peak),
   }[w.id];

@@ -43,8 +43,15 @@ describe('findWarnings', () => {
   it('tells rain from snow by the sky when no snow amount is given', () => {
     const none = (code) => parsed({ precipitation: () => 2, snowfall: () => NaN, weather_code: () => code });
     expect(ids(none(73))).toEqual(['snow:3']);
-    expect(ids(none(3))).toEqual([]);
     expect(ids(none(61))).toEqual(['rain:2']);
+  });
+  it('warns of rain or snow when nothing tells which, once the amount is too much either way', () => {
+    const unclear = (mm, known = 0) => parsed({ precipitation: () => mm, snowfall: (k) => (k < known ? 0 : NaN), weather_code: () => 3 });
+    expect(findWarnings(unclear(5), 0)).toMatchObject([{ id: 'fall', level: 3, peak: 120 }]);
+    expect(ids(unclear(1.5))).toEqual(['fall:2']);
+    expect(ids(unclear(0.8))).toEqual([]);
+    // Models that do tell need no second warning for the same amount.
+    expect(ids(unclear(5, 10))).toEqual(['rain:3']);
   });
   it('leaves the rain of the hour that has passed out of the total', () => {
     expect(ids(parsed({ precipitation: (_, i) => (i === 10 ? 40 : 0) })).length).toBe(1);

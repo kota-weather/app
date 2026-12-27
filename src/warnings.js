@@ -81,7 +81,7 @@ export function findWarnings(parsed, start) {
   };
 
   // Totals over the worst 24 hours in the window, said as one period because the total belongs to all of it.
-  const total = (id, value, warn, severe) => {
+  const total = (id, value, warn, severe, seen = found) => {
     let best = 0;
     let span = [];
     for (const i of passed) {
@@ -92,7 +92,7 @@ export function findWarnings(parsed, start) {
         span = window.filter((k) => value(k) > 0);
       }
     }
-    if (best >= warn) found.push({ id, level: best >= severe ? 3 : 2, peak: Math.round(best), periods: [{ from: parsed.times[span[0] - 1], to: parsed.times[span.at(-1)] }] });
+    if (best >= warn) seen.push({ id, level: best >= severe ? 3 : 2, peak: Math.round(best), periods: [{ from: parsed.times[span[0] - 1], to: parsed.times[span.at(-1)] }] });
   };
 
   codes('thunder', (c) => c >= 95);
@@ -100,6 +100,13 @@ export function findWarnings(parsed, start) {
   limit('gusts', (i) => med('wind_gusts_10m', i), 60, 90, 1, passed);
   total('rain', (i) => median(fallAt(parsed, i).mm), 30, 60);
   total('snow', (i) => median(fallAt(parsed, i).cm), 10, 30);
+  // Where nothing tells rain from snow, there is a warning when the amount is too much either way.
+  const either = [[], []];
+  total('fall', (i) => median(fallEither(parsed, i)[0].mm), 30, 60, either[0]);
+  total('fall', (i) => median(fallEither(parsed, i)[1].cm), 10, 30, either[1]);
+  const known = Math.max(0, ...found.filter((w) => w.id === 'rain' || w.id === 'snow').map((w) => w.level));
+  const level = Math.min(...either.map(([w]) => w?.level ?? 0));
+  if (level > known) found.push({ ...either[0][0], level });
   limit('heat', (i) => med('temperature_2m', i), 35, 40);
   limit('cold', (i) => med('temperature_2m', i), -10, -20, -1);
 
