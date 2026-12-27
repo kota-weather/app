@@ -75,6 +75,10 @@ The full credits and licences are in [DATA-CREDITS.md](DATA-CREDITS.md). In shor
 - Privacy: the app has no server, accounts or ads. Visits and installs are counted with [GoatCounter](https://www.goatcounter.com), without cookies and never with a location; browsers that ask not to be tracked are not counted. A note on your device keeps an install from being counted twice. Saved spots, settings and the last view stay on your device. “Report a problem” opens a [Tally](https://tally.so) form, which receives only what you write and attach there, and your IP address. The spot you pick, or your own location when you use My location, is sent to Open-Meteo for its forecast, also when the app reopens it. Open-Meteo may keep coordinates in its logs for [up to 90 days](https://open-meteo.com/en/terms). A spot tapped outside North Macedonia is also sent to Photon to find its name. The map services see which area you look at, and every service sees your IP address.
 - A planning aid, not a safety tool. Mountain weather can change fast.
 
+## Rights
+
+Kota's own code, texts and design: © 2026 Kota, all rights reserved. The code is public so that anyone can read and check it, but it is not open source: please ask before using it elsewhere. The libraries, fonts and data in it keep their own licences, listed under [Data and credits](#data-and-credits).
+
 ## Guardrails against leaking private information
 
 - `npm run check:secrets` scans every tracked text file, the lockfile included, for keys, tokens, passwords, logins inside web addresses, email addresses and local file paths. Images and fonts are not read. It also checks a private word list in `.guardrails.local` (ignored by git, never published).
