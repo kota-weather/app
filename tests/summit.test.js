@@ -64,6 +64,9 @@ describe('the wind at the height of a summit', () => {
     for (const l of [850, 700]) json.hourly[`geopotential_height_${l}hPa_gfs_seamless`] = [3100];
     expect([...windAtHeight(json, 2250).values()]).toEqual([20]);
   });
+  it('takes a level at exactly the height of the summit, also when the one above is missing', () => {
+    expect([...windAtHeight(answer([10]), 3000).values()]).toEqual([30]);
+  });
   it('goes on with the models that answered', () => {
     const json = answer([10]);
     json.hourly.wind_speed_850hPa_gfs_seamless = [null];

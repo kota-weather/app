@@ -106,6 +106,7 @@ export function windAtHeight(json, elevation) {
       const at = (name) => json.hourly[`${name}hPa_${m}`]?.[i] ?? NaN;
       const known = levels.map((l) => [at(`geopotential_height_${l}`), at(`wind_speed_${l}`)]).filter((x) => x.every(Number.isFinite));
       const [low, high] = [known.findLast(([g]) => g <= elevation), known.find(([g]) => g > elevation)];
+      if (low?.[0] === elevation) return low[1];
       return low && high ? low[1] + ((high[1] - low[1]) * (elevation - low[0])) / (high[0] - low[0]) : NaN;
     }));
     if (value !== null) out.set(s * 1000, value);
