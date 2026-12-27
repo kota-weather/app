@@ -42,7 +42,7 @@ There is no server: the app is a set of static files, and the browser talks to t
 
 - A day ahead the temperature is off by 1.3° to 1.4° on average at the stations it was tested with, and single hours can be much worse. Every further day is less certain.
 - Those stations are mostly in open or inhabited places. A narrow valley on a clear night can be far colder than any of the models says, and a peak windier.
-- Only temperature learns from stations. Wind, rain and snow are the plain median of the models. On summits the wind also uses the forecast for the air at that height: on 28 measured summits that made the miss a day ahead about a third smaller. It is still too low on average, and the gusts there could not be checked, because hardly any summit station reports them.
+- Only temperature learns from stations. Wind has a small fixed correction for the first three days, taught by 361 stations: about 4% closer on average. Rain and snow are the plain median of the models: a learned correction only made the amounts smaller. On summits the wind also uses the forecast for the air at that height: on 28 measured summits that made the miss a day ahead about a third smaller. It is still too low on average, and the gusts there could not be checked, because hardly any summit station reports them.
 - "Seven of ten models agree" is not a chance of being right. Models can be wrong together.
 - The warnings are not official ones. For safety in the mountains, ask the national weather service and people who know the place.
 - Names in some scripts, such as Chinese, Arabic or Thai, are shown as they are written there.

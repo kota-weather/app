@@ -99,7 +99,9 @@ describe('a forecast on a summit', () => {
     const parsed = addSummitWind(parseForecast(json), new Map([[start * 1000, 20]]));
     expect(consensusAt(parsed, 'wind_speed_10m', 1).value).toBe(10);
     const get = (summit) => fetchForecast(LAT, LON, 2600, { summit, fetchImpl: async () => ({ ok: true, json: async () => json }) });
-    expect(consensusAt(await get(async () => null), 'wind_speed_10m', 0).value).toBe(10);
+    const usual = consensusAt(await get(undefined), 'wind_speed_10m', 0).value;
+    expect(usual).toBeCloseTo(10, 0);
+    expect(consensusAt(await get(async () => null), 'wind_speed_10m', 0).value).toBe(usual);
     expect(consensusAt(await get(async () => wind), 'wind_speed_10m', 0).value).toBe(15);
   });
   it('does not wait long for the wind at height, and takes it when it comes', async () => {
@@ -110,7 +112,7 @@ describe('a forecast on a summit', () => {
       const asked = fetchForecast(LAT, LON, 2600, { late, summit: () => new Promise((r) => (arrive = r)), fetchImpl: async () => ({ ok: true, json: async () => json }) });
       await vi.advanceTimersByTimeAsync(3000);
       const parsed = await asked;
-      expect(consensusAt(parsed, 'wind_speed_10m', 0).value).toBe(10);
+      expect(consensusAt(parsed, 'wind_speed_10m', 0).value).toBeCloseTo(10, 0);
       arrive(wind);
       await vi.advanceTimersByTimeAsync(0);
       expect(late).toHaveBeenCalledWith(parsed);

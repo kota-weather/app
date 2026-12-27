@@ -1,21 +1,10 @@
 import { ask } from './ask.js';
 import { wallTime } from './clock.js';
 import { dayFade, hourFade } from './learn.js';
+import { MODELS } from './models.js';
+import { betterWind } from './windfix.js';
 
-// Separate models with worldwide data. The Dutch, Danish and Norwegian feeds are left out on purpose:
-// outside their own region they return ECMWF's numbers, which would count one model several times.
-export const MODELS = [
-  'ecmwf_ifs025',
-  'ecmwf_aifs025_single',
-  'gfs_seamless',
-  'ncep_aigfs025',
-  'icon_seamless',
-  'meteofrance_seamless',
-  'ukmo_seamless',
-  'gem_seamless',
-  'jma_seamless',
-  'cma_grapes_global',
-];
+export { MODELS };
 
 const HOURLY = [
   'temperature_2m', 'apparent_temperature', 'relative_humidity_2m', 'pressure_msl', 'cloud_cover', 'visibility', 'uv_index',
@@ -163,6 +152,16 @@ function onSummit({ hourly, daily }, variable, index, scope, value) {
   return variable === 'wind_gusts_10m' ? Math.max(value, high) : value;
 }
 
+// Away from summits, where the rule above holds. It fades like the learning about temperature, and a rise ends at the gusts.
+function learnedWind(parsed, index, value, values) {
+  const fade = hourFade(index);
+  if (value === null || fade <= 0) return value;
+  const warmth = median(Object.values(parsed.hourly.temperature_2m ?? {}).map((arr) => arr?.[index]));
+  const better = betterWind(value, values.map((x) => [x.model, x.value]), warmth, parsed.moments?.[index], parsed.lon);
+  const gust = better > value ? consensusAt(parsed, 'wind_gusts_10m', index + 1).value : null;
+  return value + ((gust === null ? better : Math.max(value, Math.min(better, gust))) - value) * fade;
+}
+
 const LEARNED = ['temperature_2m', 'temperature_2m_max', 'temperature_2m_min'];
 
 export function consensusAt(parsed, variable, index, scope = 'hourly') {
@@ -183,6 +182,7 @@ export function consensusAt(parsed, variable, index, scope = 'hourly') {
       value += lean(temps, parsed.trust, fade) - lean(temps, null);
     }
   }
+  if (variable === 'wind_speed_10m' && scope === 'hourly' && !parsed.summit) value = learnedWind(parsed, index, value, values);
   if (parsed.summit) value = onSummit(parsed.summit, variable, index, scope, value);
   return {
     value,
@@ -231,7 +231,7 @@ export async function fetchForecast(lat, lon, elevation, { learning, summit, lat
   const [json, trust, wind] = await Promise.all([
     ask(buildUrl(lat, lon, elevation), options), learning?.list(), high && Promise.race([high, new Promise((r) => setTimeout(r, patience, LATE))]),
   ]);
-  const parsed = { ...parseForecast(json), trust: trust ?? null };
+  const parsed = { ...parseForecast(json), trust: trust ?? null, lon };
   // The same forecast gets the wind of the summit as soon as that is there, and `late` hears of it.
   if (wind === LATE) high.then((found) => found && late?.(addSummitWind(parsed, found)));
   return wind && wind !== LATE ? addSummitWind(parsed, wind) : parsed;
