@@ -76,14 +76,14 @@ export function rateStart(stops, start) {
     const at = Math.min(h, end);
     const stop = stops.reduce((best, s) => (Math.abs(s.after - at) < Math.abs(best.after - at) ? s : best));
     const index = hourAt(stop.parsed, start + at * HOUR);
-    hours.push({ stop: stop.name, time: stop.parsed.times[index] ?? null, ...rateHour(stop.parsed, index) });
+    hours.push({ at: stop, index, stop: stop.name, time: stop.parsed.times[index] ?? null, ...rateHour(stop.parsed, index) });
   }
   const whole = hours.length;
-  // A stop that is passed between two whole hours, such as a summit, is always judged too.
+  // Every stop is also judged at the moment it is reached, such as a summit between two whole hours. Two stops can share a name.
   for (const s of stops) {
-    if (hours.some((h) => h.stop === s.name)) continue;
     const index = hourAt(s.parsed, start + s.after * HOUR);
-    hours.push({ stop: s.name, time: s.parsed.times[index] ?? null, ...rateHour(s.parsed, index) });
+    if (hours.some((h) => h.at === s && h.index === index)) continue;
+    hours.push({ at: s, index, stop: s.name, time: s.parsed.times[index] ?? null, ...rateHour(s.parsed, index) });
   }
   if (hours.some((h) => h.level === null)) return { start, level: null, score: Infinity, reasons: [], doubt: false };
   // Steady rain can be harmless in every single hour and still too much for a day.

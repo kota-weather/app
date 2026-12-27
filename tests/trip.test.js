@@ -91,6 +91,15 @@ describe('rateStart', () => {
     const stops = [{ name: 'A', parsed: place(), after: 0 }, { name: 'Peak', parsed: peak, after: 0.5 }, { name: 'B', parsed: place(), after: 1 }];
     expect(rateStart(stops, START + 9 * HOUR).level).toBe(3);
   });
+  it('judges two different stops with the same name each for itself, at the time each is reached', () => {
+    const peak = place({ wind_gusts_10m: () => 95 });
+    const stops = [{ name: 'Ridge', parsed: place(), after: 0 }, { name: 'Ridge', parsed: peak, after: 0.5 }, { name: 'B', parsed: place(), after: 1 }];
+    expect(rateStart(stops, START + 9 * HOUR).level).toBe(3);
+    // Reached at 11:30, before the calm of noon that the nearest whole hour would show.
+    const early = place({ wind_gusts_10m: (_, i) => (i === 12 ? 95 : 10) });
+    const late = [{ name: 'A', parsed: place(), after: 0 }, { name: 'Peak', parsed: early, after: 2.5 }, { name: 'B', parsed: place(), after: 5 }];
+    expect(rateStart(late, START + 9 * HOUR).level).toBe(3);
+  });
   it('compares moments, not clocks, when stops lie in different time zones', () => {
     const east = place({ wind_gusts_10m: (_, i) => (i === 13 ? 95 : 10) }, { offset: 3 });
     const r = rateStart([{ name: 'A', parsed: place(), after: 0 }, { name: 'East', parsed: east, after: 2 }], START + 10 * HOUR);
