@@ -18,6 +18,7 @@ export function cleanState(raw) {
     state.spot = { lat: s.lat, lon: s.lon, elevation: within(s.elevation, -500, 9000) ? s.elevation : null };
     if (typeof s.name === 'string') state.spot.name = s.name;
     if (s.mine === true) state.spot.mine = true;
+    if (s.measured === true) state.spot.measured = true;
     if (mapHeight(s.height) !== null) state.spot.height = s.height;
     if (s.own === true) state.spot.own = true;
     state.open = raw.open === true;

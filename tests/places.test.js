@@ -27,6 +27,8 @@ describe('naming a tapped spot', () => {
       throw new Error('asked');
     };
     expect(await findNear({ lat: 42.0159, lon: 20.8535 }, true, { fetchImpl })).toEqual({ name: 'Ceripashina', at: true });
+    // Nor is the own location abroad sent anywhere, before or after it is saved.
+    for (const own of [{ mine: true }, { measured: true }]) expect(await findNear({ lat: 45.9, lon: 7.7, ...own }, false, { fetchImpl })).toBeNull();
     expect(await findNear({ lat: 41.725, lon: 21.78 }, false, { fetchImpl })).toMatchObject({ name: 'Veles' });
   });
   it('asks for towns and for small places separately', async () => {

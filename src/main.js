@@ -128,8 +128,8 @@ function close() {
 
 function keepSpot() {
   if (!pick) return;
-  const { lat, lon, elevation, height, name, own, mine } = pick;
-  memory.keep({ spot: { lat, lon, elevation, height, name, own, mine }, open: isOpen() });
+  const { lat, lon, elevation, height, name, own, mine, measured } = pick;
+  memory.keep({ spot: { lat, lon, elevation, height, name, own, mine, measured }, open: isOpen() });
 }
 
 // Bring the last spot back as it was, with a new forecast if the old one has aged.
@@ -368,7 +368,7 @@ headEl.addEventListener('click', (e) => {
   if (button.classList.contains('save')) {
     // Without a name yet it is stored without one, and named after the place as soon as that is known.
     const name = pick.own || pick.name ? spotTitle(pick) : pick.near ? spotTitle({ near: pick.near }) : '';
-    spots.toggle({ name, own: pick.own, lat: pick.lat, lon: pick.lon, height: pick.height });
+    spots.toggle({ name, own: pick.own, lat: pick.lat, lon: pick.lon, height: pick.height, measured: pick.mine || pick.measured });
     const saved = spots.has(pick);
     syncPins();
     nameSaved();
@@ -511,7 +511,7 @@ contentEl.addEventListener('submit', (e) => {
     spots.name(spot, typed, true);
     const now = spots.list()[e.target.dataset.i];
     if (pick && spots.has(pick) && pick.lat.toFixed(4) === now.lat.toFixed(4) && pick.lon.toFixed(4) === now.lon.toFixed(4)) {
-      Object.assign(pick, { name: now.name || undefined, own: now.own, mine: now.own ? false : pick.mine });
+      Object.assign(pick, { name: now.name || undefined, own: now.own, mine: now.own ? false : pick.mine, measured: pick.mine || pick.measured });
     }
     nameSaved();
   }
@@ -663,7 +663,7 @@ function goTo(place) {
   if (view.onlyCountry && !inCountry(place.lat, place.lon)) setView('onlyCountry', false);
   keepView();
   dropPin([place.lon, place.lat]);
-  loadFor({ lat: place.lat, lon: place.lon, name: place.name || undefined, own: place.own, mine: place.mine, elevation: place.height ?? null, height: place.height ?? undefined });
+  loadFor({ lat: place.lat, lon: place.lon, name: place.name || undefined, own: place.own, mine: place.mine, measured: place.measured, elevation: place.height ?? null, height: place.height ?? undefined });
   show(place.lat, place.lon, sheet.cover());
 }
 

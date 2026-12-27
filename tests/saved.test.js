@@ -33,6 +33,14 @@ describe('savedSpots', () => {
     spots.name(spots.list()[0], 'Ski', true);
     expect(savedSpots(storage).list()[0].height).toBe(2437);
   });
+  it('remembers that a spot was the own location, also when it is renamed or its name is taken away', () => {
+    const storage = memory();
+    const spots = savedSpots(storage);
+    spots.toggle({ name: 'My location', lat: 45, lon: 7, measured: true });
+    spots.name(spots.list()[0], 'Hut', true);
+    spots.name(spots.list()[0], '', true);
+    expect(savedSpots(storage).list()).toEqual([{ name: '', lat: 45, lon: 7, measured: true }]);
+  });
   it('works when storage is blocked or damaged', () => {
     const blocked = { getItem: () => '{nonsense', setItem: () => { throw new Error('no'); } };
     const s = savedSpots(blocked);

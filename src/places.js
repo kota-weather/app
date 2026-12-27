@@ -50,9 +50,11 @@ export function closestTown(names, spot) {
 
 export async function findNear(spot, onlyCountry, options) {
   if (inCountry(spot.lat, spot.lon)) {
-    const names = await loadNames().catch(() => null);
-    if (names) return namePlace(names.filter((p) => TITLES.includes(p.kind)).map((p) => ({ name: nameOf(p), kind: p.kind, lat: p.lat, lon: p.lon })), spot, true);
+    const names = await loadNames();
+    return namePlace(names.filter((p) => TITLES.includes(p.kind)).map((p) => ({ name: nameOf(p), kind: p.kind, lat: p.lat, lon: p.lon })), spot, true);
   }
+  // The device's own location goes to the weather service only.
+  if (spot.mine || spot.measured) return null;
   const answers = await Promise.all(nearUrls(spot.lat, spot.lon).map(async (url) => (await ask(url, options)).features ?? []));
   return namePlace(answers.flat().map(fromFeature), spot, onlyCountry);
 }
