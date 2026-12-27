@@ -66,6 +66,7 @@ export function placeTime(parsed, ms) {
   return new Date(ms + parsed.utcOffsetSeconds * 1000).toISOString().slice(0, 16);
 }
 
+const HOUR_MS = 3600000;
 const DAY_FIGURES = {
   temperature_2m_max: ['temperature_2m', 'max'], temperature_2m_min: ['temperature_2m', 'min'],
   precipitation_sum: ['precipitation', 'sum'], snowfall_sum: ['snowfall', 'sum'],
@@ -74,10 +75,19 @@ const DAY_FIGURES = {
 };
 
 // The places in the list of the hours of a day, or none when the forecast does not hold all of it.
-// A day has 23 hours at least, also when the clocks change, and always ends with the hour from 23.
-function hoursOf({ times }, date) {
+// It holds all of it when no hour is missing in between and the hours just before and after belong to other days. So a day on
+// which the clocks change is whole too, at whatever hour they do.
+function hoursOf(parsed, date) {
+  const { times, moments } = parsed;
   const hours = times.flatMap((t, i) => (t.slice(0, 10) === date ? [i] : []));
-  return hours.length >= 23 && times[hours.at(-1)].slice(11, 13) === '23' ? hours : [];
+  if (!hours.length) return hours;
+  const at = (i) => moments[i] ?? Date.parse(`${times[i]}Z`);
+  const inDay = (ms) => (moments.length ? placeTime(parsed, ms) : new Date(ms).toISOString()).slice(0, 10) === date;
+  const [first, last] = [hours[0], hours.at(-1)];
+  // The service begins the list at the midnight of the present clock: on the day the clocks go back that is an hour late.
+  const begins = !inDay(at(first) - HOUR_MS) || (first === 0 && !inDay(at(first) - 2 * HOUR_MS));
+  const whole = begins && !inDay(at(last) + HOUR_MS) && hours.every((i) => i === first || at(i) - at(i - 1) === HOUR_MS);
+  return whole ? hours : [];
 }
 
 // Each day is made from the same hours the other screens show. The service's own daily figures run some

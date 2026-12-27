@@ -167,6 +167,19 @@ describe('real moments', () => {
     expect(p.daily.precipitation_sum.ecmwf_ifs025).toEqual([0, 7, 0, null]);
     expect(p.daily.temperature_2m_max.ecmwf_ifs025).toEqual([10, 20, 10, null]);
   });
+  it('are made only from days without a missing hour, at whatever hour the clocks change', () => {
+    const day = (timezone, offset, from, leave = () => false) => {
+      const time = Array.from({ length: 72 }, (_, h) => at(from) + h * 3600).filter((_, h) => !leave(h));
+      const p = parseForecast({ timezone, utc_offset_seconds: offset * 3600, hourly: { time, precipitation_ecmwf_ifs025: time.map(() => 1) }, daily: { time: [0, 1].map((d) => at(from) + d * 86400) } });
+      return p.daily.precipitation_sum.ecmwf_ifs025;
+    };
+    // In Nuuk the clocks go forward at 22:00, so that day ends with the hour from 22.
+    expect(day('America/Nuuk', -2, '2026-03-28T02:00Z')).toEqual([23, 24]);
+    expect(day('UTC', 0, '2026-06-01T00:00Z')).toEqual([24, 24]);
+    expect(day('UTC', 0, '2026-06-01T00:00Z', (h) => h === 12)).toEqual([null, 24]);
+    // Asked after the clocks went back, the list begins with the second hour of that day.
+    expect(day('Europe/Skopje', 1, '2026-10-24T23:00Z')).toEqual([24, 24]);
+  });
   it('keep the totals where the clocks change by half an hour', () => {
     // Lord Howe Island, 5 April 2026: from GMT+11 to GMT+10:30.
     const from = at('2026-04-03T13:00Z');
