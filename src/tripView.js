@@ -3,6 +3,7 @@ import { todayIndex } from './forecast.js';
 import { coordLabel, dayName, escapeHtml, hourLabel, num, rainWithUnit, snowWithUnit, temp, windWithUnit } from './format.js';
 import { t } from './i18n.js';
 import { glyph } from './icons.js';
+import { keptText } from './render.js';
 import { planTrip } from './trip.js';
 
 export const MAX_STOPS = 6;
@@ -44,7 +45,7 @@ function dayRow(day, away) {
   if (!day.best) return `<li><h3>${name}</h3><p>${t('tripUnknown')}</p></li>`;
   const { from, to } = day.window;
   const start = !day.go ? t('tripAnyHour') : from === to ? t('tripStartAt', { time: hourLabel(from) }) : t('tripStart', { from: hourLabel(from), to: hourLabel(to) });
-  const more = [day.best.doubt ? 'tripDoubt' : null, SURE[day.sure]].filter(Boolean).map((key) => t(key)).join(' ');
+  const more = [day.best.doubt ? 'tripDoubt' : null, day.aged ? 'tripAged' : SURE[day.sure]].filter(Boolean).map((key) => t(key)).join(' ');
   return (
     `<li><h3>${name}</h3><p class="verdict l${day.best.level}"><i aria-hidden="true"></i><b>${t(LEVELS[day.best.level])}</b> ${start}</p>` +
     (day.best.reasons.length ? `<ul class="why-day">${day.best.reasons.map(reason).join('')}</ul>` : '') +
@@ -53,12 +54,13 @@ function dayRow(day, away) {
   );
 }
 
-function answer({ state, days, first }) {
+function answer({ state, days, first, keptAt }) {
   if (state === 'busy') return `<p class="status">${t('fetching')}</p>`;
   if (state === 'failed') return `<p class="status">${t('failed')}</p>`;
   if (state !== 'done') return '';
   const today = todayIndex(first);
-  return `<h2>${t('tripDays')}</h2><ul class="trip-days">${days.map((d) => dayRow(d, first.dailyTimes.indexOf(d.date) - today)).join('')}</ul>`;
+  const kept = keptAt ? `<p class="kept"><span>${keptText(keptAt, globalThis.navigator?.onLine === false ? 'offline' : 'old')}</span></p>` : '';
+  return `<h2>${t('tripDays')}</h2>${kept}<ul class="trip-days">${days.map((d) => dayRow(d, first.dailyTimes.indexOf(d.date) - today)).join('')}</ul>`;
 }
 
 export function renderTrip(trip) {
@@ -82,11 +84,14 @@ export function renderTrip(trip) {
 export const tripPlaces = (spots, pick, titleOf) => [...spots, ...(pick && !spots.some((s) => s.lat.toFixed(4) === pick.lat.toFixed(4) && s.lon.toFixed(4) === pick.lon.toFixed(4)) ? [pick] : [])]
   .map((s) => ({ lat: s.lat, lon: s.lon, height: s.height ?? null, title: titleOf(s) || coordLabel(s.lat, s.lon) }));
 
-// `forecastFor` gives the forecast of a place. Each place is asked for once.
+// `forecastFor` gives the forecast of a place as { parsed, at, kept }: when it was made, and whether it is one kept from
+// earlier because a new one could not be had. Each place is asked for once.
 export async function answerTrip(trip, forecastFor, now = Date.now()) {
   const used = [...new Set(trip.stops.map((s) => s.at))];
   const found = new Map(await Promise.all(used.map(async (at) => [at, await forecastFor(trip.places[at])])));
-  const stops = trip.stops.map((s) => ({ name: trip.places[s.at].title, parsed: found.get(s.at), after: s.after }));
+  const stops = trip.stops.map((s) => ({ name: trip.places[s.at].title, parsed: found.get(s.at).parsed, after: s.after }));
   const first = [...stops].sort((a, b) => a.after - b.after)[0].parsed;
-  return { ...trip, state: 'done', first, days: planTrip(stops, now, { from: trip.from, to: trip.to }) };
+  const oldest = (all) => (all.length ? Math.min(...all.map((f) => f.at)) : null);
+  const all = [...found.values()];
+  return { ...trip, state: 'done', first, keptAt: oldest(all.filter((f) => f.kept)), days: planTrip(stops, now, { from: trip.from, to: trip.to, read: oldest(all) }) };
 }

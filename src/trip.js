@@ -1,6 +1,6 @@
 // The weather along a planned trip, by fixed rules: when to start, when not to go, and which route.
 // A stop is { name, parsed, after }: a place, its forecast, and the hours from the start until it is reached.
-import { hourFrom, median, modelsOf } from './forecast.js';
+import { hourFrom, median, modelsOf, placeTime } from './forecast.js';
 import { fallEither } from './warnings.js';
 import { codesAt, kindOf } from './weather.js';
 
@@ -120,8 +120,9 @@ export function rateStart(stops, start) {
 export const surenessOf = (day) => (day <= 2 ? 'good' : day <= 4 ? 'fair' : 'rough');
 
 // Every day with its best start. `from` and `to` are the hours of the day in which the trip may begin, at the first stop;
-// 20 to 4 is the evening and the early morning of the same date.
-export function planTrip(stops, now, { from = 5, to = 18, days = 7 } = {}) {
+// 20 to 4 is the evening and the early morning of the same date. `read` is when the oldest of the forecasts was made: how sure
+// a day is depends on that, and `aged` tells that it is less sure than it would be with a new forecast.
+export function planTrip(stops, now, { from = 5, to = 18, days = 7, read = now } = {}) {
   if (!stops.length) return [];
   const may = (hour) => (from <= to ? hour >= from && hour <= to : hour >= from || hour <= to);
   const route = [...stops].sort((a, b) => a.after - b.after);
@@ -149,8 +150,9 @@ export function planTrip(stops, now, { from = 5, to = 18, days = 7 } = {}) {
       while (alike(starts[b + 1]) && starts[b + 1].start - starts[b].start === HOUR) b++;
       window = { from: starts[a].time, to: starts[b].time };
     }
-    const day = Math.round((Date.parse(date) - Date.parse(home.times[hourAt(home, now)]?.slice(0, 10) ?? date)) / (24 * HOUR));
-    out.push({ date, best, window, go: best === null ? null : best.level < 3, sure: surenessOf(day), starts });
+    const sureFrom = (ms) => surenessOf(Math.round((Date.parse(date) - Date.parse(placeTime(home, ms).slice(0, 10))) / (24 * HOUR)));
+    const sure = sureFrom(Math.min(read, now));
+    out.push({ date, best, window, go: best === null ? null : best.level < 3, sure, aged: sure !== sureFrom(now), starts });
   }
   return out;
 }

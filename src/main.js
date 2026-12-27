@@ -476,16 +476,16 @@ async function tripForecast(place) {
   const spot = { lat: place.lat, lon: place.lon, elevation: place.height };
   const key = answerKey(spot);
   const recent = answers.get(key);
-  if (recent) return recent.value;
+  if (recent) return { parsed: recent.value, at: recent.at };
   try {
     // A trip can wait for the wind on its summits.
     const answer = await fetchForecast(spot.lat, spot.lon, spot.elevation, { patience: 15000 });
     answers.keep(key, answer);
-    return answer;
+    return { parsed: answer, at: Date.now() };
   } catch (err) {
     const kept = await offline.find(spot);
     if (!kept) throw err;
-    return kept.parsed;
+    return { parsed: kept.parsed, at: kept.at, kept: true };
   }
 }
 

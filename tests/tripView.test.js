@@ -37,7 +37,7 @@ describe('the trip planner', () => {
     expect(readTrip(newTrip(places), data)).toMatchObject({ stops: [{ at: 1, after: 0 }, { at: 0, after: 48 }], from: 0, to: 0 });
   });
   it('asks once for each place and says what the weather is like there', async () => {
-    const ask = vi.fn(async (p) => forecast(p.height ? { wind_gusts_10m: 95 } : {}));
+    const ask = vi.fn(async (p) => ({ at: NOW, parsed: forecast(p.height ? { wind_gusts_10m: 95 } : {}) }));
     const done = await answerTrip(newTrip(places), ask, NOW);
     expect(ask).toHaveBeenCalledTimes(2);
     vi.useFakeTimers({ now: NOW });
@@ -52,7 +52,20 @@ describe('the trip planner', () => {
     expect(html + mk).not.toMatch(/undefined|NaN|\{\w+\}/);
   });
   it('says when to start on a good day', async () => {
-    const done = await answerTrip(newTrip(places), async () => forecast(), NOW);
+    const done = await answerTrip(newTrip(places), async () => ({ at: NOW, parsed: forecast() }), NOW);
     expect(renderTrip(done)).toContain('<b>Good.</b> Best start from 05:00 to 14:00');
+    expect(renderTrip(done)).not.toContain('class="kept"');
+  });
+  it('says how old a kept forecast is, and trusts it less', async () => {
+    const DAY = 86400000;
+    const made = NOW - 5 * DAY;
+    const done = await answerTrip(newTrip(places), async (p) => ({ parsed: forecast(), at: p.height ? made : NOW, kept: Boolean(p.height) }), NOW);
+    expect(done.keptAt).toBe(made);
+    expect(done.days.map((d) => [d.sure, d.aged])).toEqual([...Array(5).fill(['rough', true]), ...Array(2).fill(['rough', false])]);
+    vi.useFakeTimers({ now: NOW });
+    const html = renderTrip(done);
+    vi.useRealTimers();
+    expect(html).toContain('Not updated · forecast from 2');
+    expect(html).toContain('From an old forecast');
   });
 });

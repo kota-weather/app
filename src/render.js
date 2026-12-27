@@ -59,11 +59,15 @@ export function renderError(message, busy = false) {
 
 // Says that the forecast below is an earlier one, and from when.
 // `why` is 'busy' while a new one is still on its way, 'offline', or 'old' when it could not be had.
-export function renderKept(at, why, now = Date.now()) {
+export function keptText(at, why, now = Date.now()) {
   const [then, today] = [new Date(at), new Date(now)];
   const clock = clockText(`${String(then.getHours()).padStart(2, '0')}:${String(then.getMinutes()).padStart(2, '0')}`);
   const time = then.toDateString() === today.toDateString() ? clock : `${then.getDate()} ${t('months').split(',')[then.getMonth()]}, ${clock}`;
-  return `<p class="kept" role="status"><span>${t({ busy: 'keptBusy', offline: 'keptOffline', old: 'keptOld' }[why], { time })}</span>${why === 'busy' ? '' : `<button class="retry" type="button">${t('retry')}</button>`}</p>`;
+  return t({ busy: 'keptBusy', offline: 'keptOffline', old: 'keptOld' }[why], { time });
+}
+
+export function renderKept(at, why, now = Date.now()) {
+  return `<p class="kept" role="status"><span>${keptText(at, why, now)}</span>${why === 'busy' ? '' : `<button class="retry" type="button">${t('retry')}</button>`}</p>`;
 }
 
 // A dot in the agreement colour and the count. Deliberately quiet. It opens the comparison of models.
