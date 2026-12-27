@@ -17,12 +17,20 @@ const placeOf = (request) => {
   return { lat, lon };
 };
 
+// One after the other, also with the app open twice: two that make room at the same time would drop more than is needed.
+let queue = Promise.resolve();
+const inTurn = (job) => {
+  const locks = globalThis.navigator?.locks;
+  queue = queue.then(() => (locks ? locks.request(NAME, job) : job())).catch(() => {});
+  return queue;
+};
+
 export function createOffline(storage = globalThis.caches) {
   // A device that refuses to keep anything just needs a connection.
   const open = async () => storage?.open(NAME);
   return {
     // `saved` are the places that must not make room for others.
-    async keep(spot, parsed, { at = Date.now(), saved = [] } = {}) {
+    keep: (spot, parsed, { at = Date.now(), saved = [] } = {}) => inTurn(async () => {
       try {
         const cache = await open();
         const url = HOME + placeKey(spot);
@@ -36,7 +44,7 @@ export function createOffline(storage = globalThis.caches) {
       } catch {
         // No room: nothing is kept.
       }
-    },
+    }),
     // The kept forecast, or null. One that no longer reaches today is of no use.
     async find(spot, now = new Date()) {
       try {

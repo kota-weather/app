@@ -74,6 +74,15 @@ describe('forecasts kept for use without a connection', () => {
       vi.useRealTimers();
     }
   });
+  it('drops no more than needed when several are kept at the same time', async () => {
+    const store = storage();
+    const offline = createOffline(store);
+    for (let i = 0; i < MAX_PLACES; i++) await offline.keep({ lat: i, lon: 20 }, parsed);
+    // Another page of the app has its own.
+    await Promise.all([offline.keep({ lat: 50, lon: 20 }, parsed), createOffline(store).keep({ lat: 0, lon: 20 }, parsed), offline.keep({ lat: 1, lon: 20 }, parsed)]);
+    expect(await (await store.open()).keys()).toHaveLength(MAX_PLACES);
+    for (const lat of [0, 1, 50]) expect(await offline.find({ lat, lon: 20 }, now)).not.toBeNull();
+  });
   it('stays quiet on a device that keeps nothing', async () => {
     const offline = createOffline(undefined);
     await offline.keep(spot, parsed);
