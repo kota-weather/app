@@ -15,6 +15,23 @@ const MOST_BYTES = 5e6;
 const headers = { 'access-control-allow-origin': APP, 'content-type': 'application/json', vary: 'origin' };
 const refuse = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...headers, 'cache-control': 'no-store' } });
 
+// The whole feed, or null when it is larger than allowed. The service does not always say the size beforehand.
+async function readFeed(feed) {
+  if (Number(feed.headers.get('content-length')) > MOST_BYTES) return null;
+  const parts = [];
+  let size = 0;
+  const reader = feed.body.getReader();
+  for (let step; !(step = await reader.read()).done; ) {
+    size += step.value.byteLength;
+    if (size > MOST_BYTES) {
+      reader.cancel().catch(() => {});
+      return null;
+    }
+    parts.push(step.value);
+  }
+  return new Blob(parts);
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method !== 'GET') return refuse(405, 'only GET');
@@ -27,15 +44,17 @@ export default {
     const kept = await cache?.match(key);
     if (kept) return kept;
     let feed;
+    let body;
     try {
       feed = await fetch(`https://feeds.meteoalarm.org/api/v1/warnings/feeds-${FEEDS[country]}`, { signal: AbortSignal.timeout(20000) });
+      if (feed.ok) body = await readFeed(feed);
     } catch {
       return refuse(502, 'feed not reachable');
     }
     if (!feed.ok) return refuse(502, `feed answered ${feed.status}`);
-    if (Number(feed.headers.get('content-length')) > MOST_BYTES) return refuse(413, 'feed too large');
+    if (!body) return refuse(413, 'feed too large');
     // `x-read-at` lets the app show the age of the answer and refuse an old one.
-    const answer = new Response(feed.body, { headers: { ...headers, 'cache-control': `public, max-age=${KEEP_S}`, 'x-read-at': String(Date.now()), 'access-control-expose-headers': 'x-read-at' } });
+    const answer = new Response(body, { headers: { ...headers, 'cache-control': `public, max-age=${KEEP_S}`, 'x-read-at': String(Date.now()), 'access-control-expose-headers': 'x-read-at' } });
     if (cache) ctx.waitUntil(cache.put(key, answer.clone()));
     return answer;
   },
