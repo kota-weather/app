@@ -6,7 +6,7 @@ const HOME = 'https://owner.github.io/weather/';
 const source = readFileSync('src/sw.js', 'utf8').replace('self.__FILES__', '["./", "./assets/app-1.js"]').replace('self.__VERSION__', '"v2"');
 
 // The worker with a small stand-in for the browser: caches by name, and a network that can go down.
-function start({ network, others = {}, pages = [] }) {
+function start({ network, others = {}, pages = [], worker, registration = {} }) {
   const stores = new Map(Object.entries(others).map(([name, files]) => [name, new Map(Object.entries(files))]));
   const full = (r) => new URL(typeof r === 'string' ? r : r.url, HOME).href;
   const open = async (name) => {
@@ -24,7 +24,7 @@ function start({ network, others = {}, pages = [] }) {
     };
   };
   const heard = {};
-  const self = { registration: { scope: HOME }, location: new URL(`${HOME}sw.js`), clients: { claim() {}, matchAll: async () => pages.map((url) => ({ url })) }, skipWaiting() {}, addEventListener: (name, run) => (heard[name] = run) };
+  const self = { serviceWorker: worker, registration: Object.assign(registration, { scope: HOME }), location: new URL(`${HOME}sw.js`), clients: { claim() {}, matchAll: async () => pages.map((url) => ({ url })) }, skipWaiting() {}, addEventListener: (name, run) => (heard[name] = run) };
   class Request { constructor(url) { this.url = full(url); } }
   const Response = { error: () => 'error' };
   runInNewContext(source, { self, caches: { open, keys: async () => [...stores.keys()], delete: async (k) => stores.delete(k) }, fetch: (r) => network(full(r)), Request, Response, URL });
@@ -73,6 +73,25 @@ describe('service worker', () => {
     sw.stores.set(newer, new Map());
     await sw.get('./', 'navigate');
     expect([...sw.stores.keys()]).toEqual(['mk-weather:/weather/:v2', newer]);
+  });
+  it('finds and later removes the files of a newer version after going back to the one before', async () => {
+    const pages = [HOME];
+    const worker = { state: 'activated' };
+    const registration = {};
+    const newer = 'mk-weather:/weather/:v3';
+    const sw = start({ network: down, pages, worker, registration, others: { 'mk-weather:/weather/:v2': {}, [newer]: { [`${HOME}assets/cities-3.js`]: file('newer cities') } } });
+    expect((await sw.get('./assets/cities-3.js')).name).toBe('newer cities');
+    const left = async () => (await sw.get('./', 'navigate'), sw.stores.has(newer));
+    expect(await left()).toBe(true);
+    pages.length = 0;
+    // Not while that version is on its way, nor once it has taken over.
+    registration.waiting = {};
+    expect(await left()).toBe(true);
+    registration.waiting = null;
+    worker.state = 'redundant';
+    expect(await left()).toBe(true);
+    worker.state = 'activated';
+    expect(await left()).toBe(false);
   });
   it('opens with its own page and files when an update was cut off', async () => {
     let network = async (url) => file(url);

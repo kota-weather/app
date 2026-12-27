@@ -22,7 +22,7 @@ const isMap = (url) => url.startsWith(MAP_HOME) || url.startsWith('https://s3.am
 // page is never stored with new files.
 async function store() {
   const cache = await caches.open(CACHE);
-  const before = await earlier();
+  const before = await others();
   await Promise.all(FILES.map(async (file) => {
     const lasting = file.startsWith('./assets/');
     for (const key of lasting ? before : []) {
@@ -38,21 +38,27 @@ self.addEventListener('install', (event) => {
   event.waitUntil(store());
 });
 
-// The files of earlier versions. The list is in order of making, so what stands after this version belongs to a newer one.
-async function earlier() {
-  const keys = await caches.keys();
-  const own = keys.indexOf(CACHE);
-  return (own < 0 ? keys : keys.slice(0, own)).filter((key) => key.startsWith(MINE) && key !== MAPS);
+// The files of all other versions, in order of making. A version that comes back after a newer one stands before it.
+const others = async () => (await caches.keys()).filter((key) => key.startsWith(MINE) && key !== MAPS && key !== CACHE);
+
+// Those of them that surely are not of a version about to take over. The worker in charge knows that there is none when no
+// other is on its way. Where the browser does not tell who is in charge, what was made after this version may be newer.
+async function old() {
+  const [keys, all] = [await others(), await caches.keys()];
+  const { installing, waiting } = self.registration;
+  if (installing || waiting) return [];
+  if (['activating', 'activated'].includes(self.serviceWorker?.state)) return keys;
+  return self.serviceWorker ? [] : keys.filter((key) => all.indexOf(key) < all.indexOf(CACHE) || !all.includes(CACHE));
 }
 
 // A page left open since an earlier version may still ask for a file of its own that it had not needed yet, such as the list of
 // cities. So those files stay until the app is started with no page of it open.
 async function tidy() {
-  const old = await earlier();
-  if (!old.length || self.registration.installing) return;
+  const gone = await old();
+  if (!gone.length) return;
   const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   if (pages.some(({ url }) => url.startsWith(self.registration.scope))) return;
-  await Promise.all(old.map((key) => caches.delete(key)));
+  await Promise.all(gone.map((key) => caches.delete(key)));
 }
 
 self.addEventListener('activate', (event) => event.waitUntil(tidy().then(() => self.clients.claim())));
@@ -64,12 +70,12 @@ async function answer(event) {
   if (page) event.waitUntil(tidy());
   // The files are the same for everyone, whatever the server says about answers that vary.
   const kept = await cache.match(request, { ignoreSearch: page, ignoreVary: true });
-  // Files in assets/ carry a fingerprint in their name, so a kept one is never out of date, also one of an earlier version.
+  // Files in assets/ carry a fingerprint in their name, so a kept one is never out of date, also one of another version.
   if (new URL(request.url).pathname.startsWith(`${HOME}assets/`)) {
     if (kept) return kept;
-    for (const key of await earlier()) {
-      const old = await (await caches.open(key)).match(request, { ignoreVary: true });
-      if (old) return old;
+    for (const key of await others()) {
+      const found = await (await caches.open(key)).match(request, { ignoreVary: true });
+      if (found) return found;
     }
   }
   try {
