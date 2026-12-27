@@ -55,6 +55,11 @@ describe('what the stations taught about the wind', () => {
     expect(Math.max(...hours)).not.toBe(24.5);
     expect(consensusAt(parsed, 'wind_speed_10m_max', 0, 'daily').value).toBe(Math.max(...hours));
   });
+  it('shows as the strongest gust of a day the strongest of its hours, also when each model has it at another time', () => {
+    const parsed = forecast();
+    MODELS.forEach((m, k) => (parsed.hourly.wind_gusts_10m[m] = parsed.hourly.wind_gusts_10m[m].map((_, i) => (i === k + 5 ? 85 : 10))));
+    expect(consensusAt(parsed, 'wind_gusts_10m_max', 0, 'daily').value).toBe(10);
+  });
   it('says no strongest wind of a day with an hour missing, also on a summit', () => {
     const parsed = addSummitWind(forecast(), new Map());
     const day = (name) => consensusAt(parsed, name, 0, 'daily').value;

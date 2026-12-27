@@ -145,7 +145,7 @@ export function addSummitWind(parsed, wind) {
   return parsed;
 }
 
-// Where the hours show a corrected wind, the strongest of a day is the strongest of the hours shown.
+// The strongest wind and gust of a day are the strongest of the hours shown.
 function strongest(parsed, name, day) {
   const values = hoursOf(parsed, parsed.dailyTimes[day]).map((i) => hourFrom(parsed, name, i).value);
   return values.length && !values.includes(null) ? Math.max(...values) : null;
@@ -190,7 +190,7 @@ export function consensusAt(parsed, variable, index, scope = 'hourly') {
     }
   }
   if (variable === 'wind_speed_10m' && scope === 'hourly' && !parsed.summit) value = learnedWind(parsed, index, value, values);
-  if (scope === 'daily' && (variable === 'wind_speed_10m_max' || (parsed.summit && variable === 'wind_gusts_10m_max'))) value = strongest(parsed, variable.slice(0, -4), index);
+  if (scope === 'daily' && ['wind_speed_10m_max', 'wind_gusts_10m_max'].includes(variable)) value = strongest(parsed, variable.slice(0, -4), index);
   if (parsed.summit && scope === 'hourly') value = onSummit(parsed.summit, variable, index, value);
   return {
     value,
