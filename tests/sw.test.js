@@ -6,7 +6,7 @@ const HOME = 'https://owner.github.io/weather/';
 const source = readFileSync('src/sw.js', 'utf8').replace('self.__FILES__', '["./", "./assets/app-1.js"]').replace('self.__VERSION__', '"v2"');
 
 // The worker with a small stand-in for the browser: caches by name, and a network that can go down.
-function start({ network, others = {} }) {
+function start({ network, others = {}, pages = [] }) {
   const stores = new Map(Object.entries(others).map(([name, files]) => [name, new Map(Object.entries(files))]));
   const full = (r) => new URL(typeof r === 'string' ? r : r.url, HOME).href;
   const open = async (name) => {
@@ -24,7 +24,7 @@ function start({ network, others = {} }) {
     };
   };
   const heard = {};
-  const self = { registration: { scope: HOME }, location: new URL(`${HOME}sw.js`), clients: { claim() {} }, skipWaiting() {}, addEventListener: (name, run) => (heard[name] = run) };
+  const self = { registration: { scope: HOME }, location: new URL(`${HOME}sw.js`), clients: { claim() {}, matchAll: async () => pages.map((url) => ({ url })) }, skipWaiting() {}, addEventListener: (name, run) => (heard[name] = run) };
   class Request { constructor(url) { this.url = full(url); } }
   const Response = { error: () => 'error' };
   runInNewContext(source, { self, caches: { open, keys: async () => [...stores.keys()], delete: async (k) => stores.delete(k) }, fetch: (r) => network(full(r)), Request, Response, URL });
@@ -59,6 +59,20 @@ describe('service worker', () => {
     expect(asked).toEqual([HOME]);
     expect((await sw.get('./assets/app-1.js')).name).toBe('kept');
     expect([...sw.stores.keys()]).toEqual(['mk-weather:/weather/:v2']);
+  });
+  it('leaves the files of an earlier version to a page that is still open, and removes them once none is', async () => {
+    const pages = [HOME];
+    const old = { [`${HOME}assets/cities-0.js`]: file('old cities') };
+    const newer = 'mk-weather:/weather/:v3';
+    const sw = start({ network: async (url) => file(url, !url.includes('cities')), others: { 'mk-weather:/weather/:v1': old }, pages });
+    await sw.send('install');
+    await sw.send('activate');
+    expect((await sw.get('./assets/cities-0.js')).name).toBe('old cities');
+    // The website on the same address is not the app, and the files of a version being installed are not old.
+    pages[0] = 'https://owner.github.io/';
+    sw.stores.set(newer, new Map());
+    await sw.get('./', 'navigate');
+    expect([...sw.stores.keys()]).toEqual(['mk-weather:/weather/:v2', newer]);
   });
   it('opens from files that the server marked as varying', async () => {
     let network = async (url) => ({ ...file(url), varies: true });

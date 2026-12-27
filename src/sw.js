@@ -22,10 +22,10 @@ const isMap = (url) => url.startsWith(MAP_HOME) || url.startsWith('https://s3.am
 // page is never stored with new files.
 async function store() {
   const cache = await caches.open(CACHE);
-  const earlier = (await caches.keys()).filter((key) => key.startsWith(MINE) && key !== CACHE && key !== MAPS);
+  const before = await earlier();
   await Promise.all(FILES.map(async (file) => {
     const lasting = file.startsWith('./assets/');
-    for (const key of lasting ? earlier : []) {
+    for (const key of lasting ? before : []) {
       const kept = await (await caches.open(key)).match(file, { ignoreVary: true });
       if (kept) return cache.put(file, kept);
     }
@@ -38,23 +38,40 @@ self.addEventListener('install', (event) => {
   event.waitUntil(store());
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(MINE) && key !== CACHE && key !== MAPS).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
-  );
-});
+// The files of earlier versions. The list is in order of making, so what stands after this version belongs to a newer one.
+async function earlier() {
+  const keys = await caches.keys();
+  const own = keys.indexOf(CACHE);
+  return (own < 0 ? keys : keys.slice(0, own)).filter((key) => key.startsWith(MINE) && key !== MAPS);
+}
+
+// A page left open since an earlier version may still ask for a file of its own that it had not needed yet, such as the list of
+// cities. So those files stay until the app is started with no page of it open.
+async function tidy() {
+  const old = await earlier();
+  if (!old.length || self.registration.installing) return;
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (pages.some(({ url }) => url.startsWith(self.registration.scope))) return;
+  await Promise.all(old.map((key) => caches.delete(key)));
+}
+
+self.addEventListener('activate', (event) => event.waitUntil(tidy().then(() => self.clients.claim())));
 
 async function answer(event) {
   const { request } = event;
   const cache = await caches.open(CACHE);
   const page = request.mode === 'navigate';
+  if (page) event.waitUntil(tidy());
   // The files are the same for everyone, whatever the server says about answers that vary.
   const kept = await cache.match(request, { ignoreSearch: page, ignoreVary: true });
-  // Files in assets/ carry a fingerprint in their name, so a kept one is never out of date.
-  if (kept && new URL(request.url).pathname.startsWith(`${HOME}assets/`)) return kept;
+  // Files in assets/ carry a fingerprint in their name, so a kept one is never out of date, also one of an earlier version.
+  if (new URL(request.url).pathname.startsWith(`${HOME}assets/`)) {
+    if (kept) return kept;
+    for (const key of await earlier()) {
+      const old = await (await caches.open(key)).match(request, { ignoreVary: true });
+      if (old) return old;
+    }
+  }
   try {
     const fresh = await fetch(request);
     if (fresh.ok && fresh.type === 'basic') event.waitUntil(cache.put(request, fresh.clone()));
