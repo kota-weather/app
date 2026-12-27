@@ -5,6 +5,7 @@ import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
 import { drawVillage, searchHint } from './searchHint.js';
 import { fetchForecast as askForecast, isCurrent, nowIndex } from './forecast.js';
+import { summitWind } from './summit.js';
 import { createLearning } from './learn.js';
 import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
@@ -50,7 +51,13 @@ try {
 }
 const learning = createLearning({ storage });
 learning.start();
-const fetchForecast = (lat, lon, elevation, options) => askForecast(lat, lon, elevation, { ...options, learning });
+const fetchForecast = (lat, lon, elevation, options) => askForecast(lat, lon, elevation, {
+  ...options, learning, summit: summitWind,
+  late: (answer) => {
+    offline.keep({ lat, lon, elevation }, answer, { saved: spots.list() });
+    if (answer === parsed && !showSaved) draw();
+  },
+});
 const spots = savedSpots(storage);
 loadPrefs(storage, window.location.search, navigator.languages);
 

@@ -141,6 +141,28 @@ export function lean(byModel, trust, fade = 1) {
   return best.length < 3 ? all : all + (median(best) - all) * trust.share * fade;
 }
 
+// On a summit the wind goes halfway to the wind at its height, and gusts are never weaker than that (see summit.js).
+// Each day's strongest wind is found again from its hours.
+export function addSummitWind(parsed, wind) {
+  const at = parsed.moments.map((ms) => wind.get(ms) ?? null);
+  parsed.summit = { hourly: at, daily: {} };
+  for (const name of ['wind_speed_10m', 'wind_gusts_10m']) {
+    parsed.summit.daily[`${name}_max`] = parsed.dailyTimes.map((date) => {
+      const values = parsed.times.flatMap((t, i) => (t.slice(0, 10) === date ? [hourFrom(parsed, name, i).value] : [])).filter((v) => v !== null);
+      return values.length < 23 ? null : Math.max(...values);
+    });
+  }
+  return parsed;
+}
+
+function onSummit({ hourly, daily }, variable, index, scope, value) {
+  if (scope === 'daily') return daily[variable]?.[index] ?? value;
+  const high = hourly[index];
+  if (value === null || !Number.isFinite(high)) return value;
+  if (variable === 'wind_speed_10m') return (value + high) / 2;
+  return variable === 'wind_gusts_10m' ? Math.max(value, high) : value;
+}
+
 const LEARNED = ['temperature_2m', 'temperature_2m_max', 'temperature_2m_min'];
 
 export function consensusAt(parsed, variable, index, scope = 'hourly') {
@@ -161,6 +183,7 @@ export function consensusAt(parsed, variable, index, scope = 'hourly') {
       value += lean(temps, parsed.trust, fade) - lean(temps, null);
     }
   }
+  if (parsed.summit) value = onSummit(parsed.summit, variable, index, scope, value);
   return {
     value,
     values,
@@ -199,9 +222,19 @@ export const todayIndex = (parsed, now = new Date()) => parsed.dailyTimes.indexO
 // Whether the forecast still covers this hour and this day. Without both there is nothing true to show.
 export const isCurrent = (parsed, now = new Date()) => nowIndex(parsed, now) >= 0 && todayIndex(parsed, now) >= 0;
 
-export async function fetchForecast(lat, lon, elevation, { learning, ...options } = {}) {
-  const [json, trust] = await Promise.all([ask(buildUrl(lat, lon, elevation), options), learning?.list()]);
-  return { ...parseForecast(json), trust: trust ?? null };
+// A forecast waits this long for the wind at the height of a summit.
+const PATIENCE = 2500;
+const LATE = Symbol('late');
+
+export async function fetchForecast(lat, lon, elevation, { learning, summit, late, ...options } = {}) {
+  const high = summit?.(lat, lon, elevation, DAYS + 1, options);
+  const [json, trust, wind] = await Promise.all([
+    ask(buildUrl(lat, lon, elevation), options), learning?.list(), high && Promise.race([high, new Promise((r) => setTimeout(r, PATIENCE, LATE))]),
+  ]);
+  const parsed = { ...parseForecast(json), trust: trust ?? null };
+  // The same forecast gets the wind of the summit as soon as that is there, and `late` hears of it.
+  if (wind === LATE) high.then((found) => found && late?.(addSummitWind(parsed, found)));
+  return wind && wind !== LATE ? addSummitWind(parsed, wind) : parsed;
 }
 
 // Terrain queries return 0 (or null) until elevation tiles load, so anything under 30 m is treated

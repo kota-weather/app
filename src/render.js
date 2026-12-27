@@ -246,6 +246,8 @@ export function skyWeather(parsed, now = new Date()) {
   };
 }
 
+const summitNote = (parsed) => (parsed.summit ? `<p class="note">${t('onSummit')}</p>` : '');
+
 function nowTab(parsed, elevation) {
   const i = nowIndex(parsed);
   const at = (v) => hourFrom(parsed, v, i);
@@ -282,6 +284,7 @@ function nowTab(parsed, elevation) {
     `${t('wind')} <b>${windWithUnit(at('wind_speed_10m').value)}</b> ${dir === undefined ? '' : `${t('from')} ${direction(dir)}`}, ` +
     `${t('gusts')} <b>${wind(at('wind_gusts_10m').value)}</b></p></div>` +
     agreeLine(agreement('temperature_2m', vals)) +
+    summitNote(parsed) +
     warningsBlock(parsed, i) +
     comingBlock(parsed, i) +
     `<section class="runs"></section>` +
@@ -413,7 +416,7 @@ function modelsTab(parsed) {
   ).join('');
   const learned = parsed.trust ? `<p class="note">${t('learned', { models: parsed.trust.models.map((m) => MODEL_LABEL[m]).join(', ') })}</p>` : '';
   return (
-    `<h2>${t('eachNow')}</h2>${learned}<div class="scroll"><table class="each"><thead><tr><th>${t('thModel')}</th><th>${t('thSky')}</th><th>${t('thTemp')}<small>°${prefs.temp.toUpperCase()}</small></th><th>${t('wind')}<small>${t(prefs.wind)}</small></th><th>${t('rain')}<small>${t(prefs.rain)}</small></th></tr></thead><tbody>${rows}</tbody></table></div>` +
+    `<h2>${t('eachNow')}</h2>${learned}${summitNote(parsed)}<div class="scroll"><table class="each"><thead><tr><th>${t('thModel')}</th><th>${t('thSky')}</th><th>${t('thTemp')}<small>°${prefs.temp.toUpperCase()}</small></th><th>${t('wind')}<small>${t(prefs.wind)}</small></th><th>${t('rain')}<small>${t(prefs.rain)}</small></th></tr></thead><tbody>${rows}</tbody></table></div>` +
     `<h2>${t('dailyHigh')}</h2><div class="scroll"><table><thead><tr><th>${t('thModel')}</th>${heads}</tr></thead><tbody>${highs}</tbody></table></div>`
   );
 }
