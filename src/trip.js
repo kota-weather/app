@@ -21,6 +21,8 @@ export const LIMITS = {
 const SHARES = { thunder: (c) => c >= 95, ice: (c) => [56, 57, 66, 67].includes(c) };
 // What falls in 24 hours, from which it needs care or speaks against going.
 const TOTALS = { rainTotal: ['mm', [30, 60]], snowTotal: ['cm', [10, 30]] };
+// Where nothing tells rain from snow: danger only when it would be one either way, else care as soon as one of them asks for it.
+const eitherWay = (rain, snow) => (Math.min(rain, snow) === 3 ? 3 : Math.min(2, Math.max(rain, snow)));
 // Without these from at least three models nothing is said: no thunder in the data is not the same as no thunder.
 const NEEDED = ['temperature_2m', 'precipitation', 'wind_gusts_10m'];
 const LEAST = 3;
@@ -37,18 +39,19 @@ export function rateHour(parsed, index) {
   let doubt = false;
   // Rain amounts count melted snow too, so only what falls as water is judged as rain.
   const [asRain, asSnow] = fallEither(parsed, index + 1);
-  const judge = ({ mm, cm }) => Math.max(levelOf(LIMITS.rain, median(mm)), levelOf(LIMITS.snow, median(cm)));
-  // When it matters whether an amount is rain or snow, and nothing tells, the hour is unknown.
-  if (judge(asRain) !== judge(asSnow)) return { level: null, reasons: [], doubt: false };
-  const fall = { rain: asRain.mm, snow: asRain.cm };
+  const either = eitherWay(levelOf(LIMITS.rain, median(asRain.mm)), levelOf(LIMITS.snow, median(asSnow.cm)));
+  // What is surely rain and surely snow. An amount that can be both only counts as "rain or snow".
+  const fall = { rain: asSnow.mm, snow: asRain.cm };
   for (const [id, limit] of Object.entries(LIMITS)) {
     const values = fall[id] ?? hourFrom(parsed, limit.variable, index).values.map((v) => v.value);
     const value = fall[id] ? median(values) : hourFrom(parsed, limit.variable, index).value;
     const level = levelOf(limit, value);
     if (level) reasons.push({ id, level, value });
-    const worse = values.filter((v) => levelOf(limit, v) > Math.max(level, 1)).length;
-    if (worse >= 2 && worse * 4 >= values.length) doubt = true;
+    const worst = { rain: asRain.mm, snow: asSnow.cm }[id] ?? values;
+    const worse = worst.filter((v) => levelOf(limit, v) > Math.max(level, fall[id] ? either : 0, 1)).length;
+    if (worse >= 2 && worse * 4 >= worst.length) doubt = true;
   }
+  if (either > Math.max(0, ...reasons.filter((r) => fall[r.id]).map((r) => r.level))) reasons.push({ id: 'fall', level: either, value: median(asRain.mm) });
   for (const [id, match] of Object.entries(SHARES)) {
     const n = codes.filter(match).length;
     const share = n / Math.max(codes.length, 1);
@@ -59,7 +62,7 @@ export function rateHour(parsed, index) {
   if (fog * 2 >= codes.length && fog) reasons.push({ id: 'fog', level: 1, value: null });
   const light = modelsOf(parsed).map((m) => parsed.hourly.is_day?.[m]?.[index]);
   if (median(light) === 0) reasons.push({ id: 'dark', level: 1, value: null });
-  return { level: Math.max(0, ...reasons.map((r) => r.level)), reasons, doubt, mm: median(asRain.mm), cm: median(asSnow.cm) };
+  return { level: Math.max(0, ...reasons.map((r) => r.level)), reasons, doubt, mm: median(asSnow.mm), cm: median(asRain.cm), mmMost: median(asRain.mm), cmMost: median(asSnow.cm) };
 }
 
 const momentOf = (parsed, i) => parsed.moments[i] ?? Date.parse(`${parsed.times[i]}Z`);
@@ -87,19 +90,26 @@ export function rateStart(stops, start) {
   for (let from = 0; from < end; from += PART) {
     const long = Math.min(PART, end - from);
     const h = look(nearest(from + long / 2), from + long / 2);
-    parts.push({ h, mm: h.mm * long, cm: h.cm * long });
+    parts.push({ h, ...Object.fromEntries(['mm', 'cm', 'mmMost', 'cmMost'].map((unit) => [unit, h[unit] * long])) });
   }
   // The same hour at the same stop counts once. The hours between two stops count too: a ridge can be dangerous until just before it is reached.
   const hours = [...new Set([...whole.map((after) => look(nearest(after), after)), ...stops.map((s) => look(s, s.after)), ...parts.map((p) => p.h)])];
   if (hours.some((h) => h.level === null)) return { start, level: null, score: Infinity, reasons: [], doubt: false };
   // Steady rain can be harmless in every single hour and still too much for a day.
   const added = [];
-  for (const [id, [unit, steps]] of Object.entries(TOTALS)) {
+  const total = (unit, steps) => {
     const sums = parts.map(({ h }, i) => ({ h, sum: parts.slice(i, i + 24 / PART).reduce((s, x) => s + x[unit], 0) }));
     const top = sums.reduce((a, b) => (b.sum > a.sum ? b : a), { sum: 0 });
-    const level = steps.filter((s) => top.sum >= s).length;
-    if (level) added.push({ id, level: level + 1, value: top.sum, stop: top.h.stop, time: top.h.time });
+    const over = steps.filter((s) => top.sum >= s).length;
+    return { level: over && over + 1, value: top.sum, stop: top.h?.stop, time: top.h?.time };
+  };
+  for (const [id, [unit, steps]] of Object.entries(TOTALS)) {
+    const sure = total(unit, steps);
+    if (sure.level) added.push({ id, ...sure });
   }
+  const [rain, snow] = Object.values(TOTALS).map(([unit, steps]) => total(`${unit}Most`, steps));
+  const either = eitherWay(rain.level, snow.level);
+  if (either > Math.max(0, ...added.map((r) => r.level))) added.push({ id: 'fallTotal', ...rain, level: either });
   const worst = new Map(added.map((r) => [r.id, r]));
   for (const h of hours) {
     for (const r of h.reasons) {

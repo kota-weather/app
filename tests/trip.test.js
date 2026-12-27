@@ -70,11 +70,25 @@ describe('an hour whose snow amount is missing', () => {
     expect(at(63, 12)).toMatchObject({ level: 3, mm: 12, cm: 0, reasons: [{ id: 'rain', level: 3 }] });
     expect(at(3, 0)).toMatchObject({ level: 0, mm: 0, cm: 0 });
   });
-  it('is unknown, not good, when the sky does not tell and it matters', () => {
-    expect(at(3, 5).level).toBe(null);
+  it('says rain or snow when the sky does not tell, and calls it danger only when it is one either way', () => {
+    const fall = (level) => ({ level, reasons: [{ id: 'fall', level }] });
+    // 5 mm is care as rain and danger as snow.
+    expect(at(3, 5)).toMatchObject({ ...fall(2), doubt: true, mm: 0, cm: 0, mmMost: 5, cmMost: 3.5 });
+    expect(at(3, 12)).toMatchObject(fall(3));
     // Also when a few dry models would make the middle look dry.
-    expect(at(3, 5, { precipitation: (k) => (k < 3 ? 0 : 5), snowfall: (k) => (k < 3 ? 0 : null) }).level).toBe(null);
-    expect(at(3, 0.1).level).toBe(0);
+    expect(at(3, 5, { precipitation: (k) => (k < 3 ? 0 : 5), snowfall: (k) => (k < 3 ? 0 : null) })).toMatchObject(fall(2));
+    expect(at(3, 0.1)).toMatchObject({ level: 0, reasons: [] });
+  });
+  it('does not hide other dangers', () => {
+    expect(ids(at(3, 5, { wind_gusts_10m: () => 105 }))).toEqual(['gusts:3', 'fall:2']);
+    expect(ids(at(95, 5, { wind_gusts_10m: () => 105 }))).toEqual(['gusts:3', 'fall:2', 'thunder:3']);
+  });
+  it('adds up as rain or snow, never as one of them', () => {
+    const total = (mm, hours) => {
+      const parsed = place({ weather_code: () => 3, precipitation: () => mm, snowfall: () => null });
+      return ids(rateStart([{ name: 'A', parsed, after: 0 }, { name: 'B', parsed, after: hours }], START)).filter((r) => r.endsWith('Total:2') || r.endsWith('Total:3'));
+    };
+    expect([total(1, 16), total(1, 12), total(4, 16)]).toEqual([['fallTotal:2'], [], ['fallTotal:3']]);
   });
 });
 

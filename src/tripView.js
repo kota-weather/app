@@ -11,10 +11,10 @@ export const MAX_HOURS = 48;
 const LEVELS = ['tripGood', 'tripFine', 'tripCare', 'tripNo'];
 const SURE = { fair: 'tripFair', rough: 'tripRough' };
 const VALUE = {
-  gusts: windWithUnit, rain: rainWithUnit, snow: snowWithUnit, heat: temp, cold: temp, feels: temp, rainTotal: rainWithUnit, snowTotal: snowWithUnit, thunder: num, ice: num,
+  gusts: windWithUnit, rain: rainWithUnit, snow: snowWithUnit, fall: rainWithUnit, heat: temp, cold: temp, feels: temp, rainTotal: rainWithUnit, snowTotal: snowWithUnit, fallTotal: rainWithUnit, thunder: num, ice: num,
 };
 const WORDS = {
-  gusts: 'tGusts', rain: 'tRain', snow: 'tSnow', feels: 'tFeels', rainTotal: 'tRainTotal', snowTotal: 'tSnowTotal', thunder: 'tThunder', ice: 'tIce', fog: 'tFog', dark: 'tDark',
+  gusts: 'tGusts', rain: 'tRain', snow: 'tSnow', fall: 'tFall', feels: 'tFeels', rainTotal: 'tRainTotal', snowTotal: 'tSnowTotal', fallTotal: 'tFallTotal', thunder: 'tThunder', ice: 'tIce', fog: 'tFog', dark: 'tDark',
 };
 
 const hour = (value, most) => Math.min(most, Math.max(0, Number(String(value).replace(',', '.')) || 0));
