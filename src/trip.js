@@ -70,7 +70,7 @@ function hourAt(parsed, ms) {
   return i >= 0 && i < parsed.times.length ? i : -1;
 }
 
-// The whole trip for one start. Each hour on the way is judged at the stop that is nearest in time.
+// The whole trip for one start. Each half hour on the way is judged at the stop that is nearest in time.
 export function rateStart(stops, start) {
   const end = stops.at(-1).after;
   const known = new Map(stops.map((s) => [s, new Map()]));
@@ -82,7 +82,6 @@ export function rateStart(stops, start) {
   const nearest = (after) => stops.reduce((best, s) => (Math.abs(s.after - after) < Math.abs(best.after - after) ? s : best));
   const whole = Array.from({ length: Math.ceil(end) + 1 }, (_, h) => Math.min(h, end));
   // Every stop is also judged at the moment it is reached, such as a summit between two whole hours. Two stops can share a name.
-  const hours = [...new Set([...whole.map((after) => look(nearest(after), after)), ...stops.map((s) => look(s, s.after))])];
   // What falls is added up over the way itself, half an hour at a time, and ends with the arrival.
   const parts = [];
   for (let from = 0; from < end; from += PART) {
@@ -90,7 +89,9 @@ export function rateStart(stops, start) {
     const h = look(nearest(from + long / 2), from + long / 2);
     parts.push({ h, mm: h.mm * long, cm: h.cm * long });
   }
-  if ([...hours, ...parts.map((p) => p.h)].some((h) => h.level === null)) return { start, level: null, score: Infinity, reasons: [], doubt: false };
+  // The same hour at the same stop counts once. The hours between two stops count too: a ridge can be dangerous until just before it is reached.
+  const hours = [...new Set([...whole.map((after) => look(nearest(after), after)), ...stops.map((s) => look(s, s.after)), ...parts.map((p) => p.h)])];
+  if (hours.some((h) => h.level === null)) return { start, level: null, score: Infinity, reasons: [], doubt: false };
   // Steady rain can be harmless in every single hour and still too much for a day.
   const added = [];
   for (const [id, [unit, steps]] of Object.entries(TOTALS)) {

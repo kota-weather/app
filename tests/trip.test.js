@@ -100,6 +100,12 @@ describe('rateStart', () => {
     const late = [{ name: 'A', parsed: place(), after: 0 }, { name: 'Peak', parsed: early, after: 2.5 }, { name: 'B', parsed: place(), after: 5 }];
     expect(rateStart(late, START + 9 * HOUR).level).toBe(3);
   });
+  it('counts a danger on the last part of the way that is over at the arrival', () => {
+    const ridge = place({ wind_gusts_10m: (_, i) => (i <= 10 ? 95 : 10) });
+    const stops = [{ name: 'Hut', parsed: place(), after: 0 }, { name: 'Ridge', parsed: ridge, after: 1 }];
+    expect(rateStart(stops, START + 9 * HOUR)).toMatchObject({ level: 3, reasons: [{ id: 'gusts', stop: 'Ridge', time: '2026-06-01T09:00' }] });
+    expect(rateStart(stops, START + 10 * HOUR).level).toBe(0);
+  });
   it('compares moments, not clocks, when stops lie in different time zones', () => {
     const east = place({ wind_gusts_10m: (_, i) => (i === 13 ? 95 : 10) }, { offset: 3 });
     const r = rateStart([{ name: 'A', parsed: place(), after: 0 }, { name: 'East', parsed: east, after: 2 }], START + 10 * HOUR);
