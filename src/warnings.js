@@ -1,16 +1,39 @@
 // Warnings worked out from the model numbers. They are not official weather warnings.
-import { consensusAt, hourFrom, median } from './forecast.js';
+import { consensusAt, hourFrom, median, modelsOf } from './forecast.js';
 import { codesAt, isWet, kindOf, skyAt } from './weather.js';
 
 const AHEAD = 48;
 
 // Precipitation counts melted snow as well. 7 cm of fresh snow is 10 mm of water, the service's own rule.
-// A model that gives no snow amount counts only when it is dry or its sky says rain. One value for each model.
-export const liquidAt = (parsed, i) => consensusAt(parsed, 'precipitation', i).values.map(({ model, value }) => {
-  const flakes = parsed.hourly.snowfall?.[model]?.[i];
-  if (Number.isFinite(flakes)) return Math.max(0, value - (flakes * 10) / 7);
-  return value === 0 || ['drizzle', 'rain'].includes(kindOf(parsed.hourly.weather_code?.[model]?.[i])) ? value : null;
-}).filter((v) => v !== null);
+const CM_PER_MM = 0.7;
+// What falls in each model: `mm` as water and `cm` as snow. A model that gives no snow amount is read by its sky. Where that
+// does not tell rain from snow either, its amount stands in `either`, in mm of water: it is not nothing.
+export function fallAt(parsed, i) {
+  const fall = { mm: [], cm: [], either: [] };
+  for (const model of modelsOf(parsed)) {
+    const [water, flakes] = ['precipitation', 'snowfall'].map((v) => parsed.hourly[v]?.[model]?.[i]);
+    const kind = kindOf(parsed.hourly.weather_code?.[model]?.[i]);
+    if (Number.isFinite(flakes)) {
+      fall.cm.push(flakes);
+      if (Number.isFinite(water)) fall.mm.push(Math.max(0, water - flakes / CM_PER_MM));
+    } else if (Number.isFinite(water)) {
+      if (water > 0 && !['drizzle', 'rain', 'snow'].includes(kind)) {
+        fall.either.push(water);
+        continue;
+      }
+      fall.mm.push(kind === 'snow' ? 0 : water);
+      fall.cm.push(kind === 'snow' ? water * CM_PER_MM : 0);
+    }
+  }
+  return fall;
+}
+
+// The same with every unclear amount taken as rain, and with every one taken as snow.
+export function fallEither(parsed, i) {
+  const { mm, cm, either } = fallAt(parsed, i);
+  const none = either.map(() => 0);
+  return [{ mm: [...mm, ...either], cm: [...cm, ...none] }, { mm: [...mm, ...none], cm: [...cm, ...either.map((v) => v * CM_PER_MM)] }];
+}
 
 export function findWarnings(parsed, start) {
   const end = Math.min(parsed.times.length, start + AHEAD);
@@ -75,8 +98,8 @@ export function findWarnings(parsed, start) {
   codes('thunder', (c) => c >= 95);
   codes('ice', (c) => [56, 57, 66, 67].includes(c));
   limit('gusts', (i) => med('wind_gusts_10m', i), 60, 90, 1, passed);
-  total('rain', (i) => median(liquidAt(parsed, i)), 30, 60);
-  total('snow', (i) => med('snowfall', i), 10, 30);
+  total('rain', (i) => median(fallAt(parsed, i).mm), 30, 60);
+  total('snow', (i) => median(fallAt(parsed, i).cm), 10, 30);
   limit('heat', (i) => med('temperature_2m', i), 35, 40);
   limit('cold', (i) => med('temperature_2m', i), -10, -20, -1);
 

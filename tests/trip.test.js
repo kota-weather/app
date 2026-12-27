@@ -62,6 +62,22 @@ describe('rateHour', () => {
   });
 });
 
+describe('an hour whose snow amount is missing', () => {
+  const at = (code, mm, over = {}) => rateHour(place({ weather_code: () => code, precipitation: () => mm, snowfall: () => null, temperature_2m: () => 2, ...over }), 10);
+  it('is read by its sky', () => {
+    expect(at(75, 12)).toMatchObject({ level: 3, mm: 0, reasons: [{ id: 'snow', level: 3 }] });
+    expect(at(75, 12).cm).toBeCloseTo(8.4);
+    expect(at(63, 12)).toMatchObject({ level: 3, mm: 12, cm: 0, reasons: [{ id: 'rain', level: 3 }] });
+    expect(at(3, 0)).toMatchObject({ level: 0, mm: 0, cm: 0 });
+  });
+  it('is unknown, not good, when the sky does not tell and it matters', () => {
+    expect(at(3, 5).level).toBe(null);
+    // Also when a few dry models would make the middle look dry.
+    expect(at(3, 5, { precipitation: (k) => (k < 3 ? 0 : 5), snowfall: (k) => (k < 3 ? 0 : null) }).level).toBe(null);
+    expect(at(3, 0.1).level).toBe(0);
+  });
+});
+
 describe('rateStart', () => {
   it('judges each stop at the hour it is reached', () => {
     const peak = place({ wind_gusts_10m: (_, i) => (i === 13 ? 95 : 10) });

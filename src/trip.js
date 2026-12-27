@@ -1,7 +1,7 @@
 // The weather along a planned trip, by fixed rules: when to start, when not to go, and which route.
 // A stop is { name, parsed, after }: a place, its forecast, and the hours from the start until it is reached.
 import { hourFrom, median, modelsOf } from './forecast.js';
-import { liquidAt } from './warnings.js';
+import { fallEither } from './warnings.js';
 import { codesAt, kindOf } from './weather.js';
 
 const HOUR = 3600000;
@@ -10,8 +10,8 @@ const HOUR = 3600000;
 // Gusts, heat, cold and the totals use the limits of the app's own warnings for care and against.
 export const LIMITS = {
   gusts: { variable: 'wind_gusts_10m', steps: [40, 60, 90] },
-  rain: { variable: 'precipitation', steps: [0.3, 4, 10] },
-  snow: { variable: 'snowfall', steps: [0.2, 1, 3] },
+  rain: { steps: [0.3, 4, 10] },
+  snow: { steps: [0.2, 1, 3] },
   heat: { variable: 'temperature_2m', steps: [30, 35, 40] },
   cold: { variable: 'temperature_2m', steps: [0, -10, -20], below: true },
   feels: { variable: 'apparent_temperature', steps: [-10, -20, -30], below: true },
@@ -34,10 +34,14 @@ export function rateHour(parsed, index) {
   const reasons = [];
   let doubt = false;
   // Rain amounts count melted snow too, so only what falls as water is judged as rain.
-  const rain = liquidAt(parsed, index + 1);
+  const [asRain, asSnow] = fallEither(parsed, index + 1);
+  const judge = ({ mm, cm }) => Math.max(levelOf(LIMITS.rain, median(mm)), levelOf(LIMITS.snow, median(cm)));
+  // When it matters whether an amount is rain or snow, and nothing tells, the hour is unknown.
+  if (judge(asRain) !== judge(asSnow)) return { level: null, reasons: [], doubt: false };
+  const fall = { rain: asRain.mm, snow: asRain.cm };
   for (const [id, limit] of Object.entries(LIMITS)) {
-    const values = id === 'rain' ? rain : hourFrom(parsed, limit.variable, index).values.map((v) => v.value);
-    const value = id === 'rain' ? median(rain) : hourFrom(parsed, limit.variable, index).value;
+    const values = fall[id] ?? hourFrom(parsed, limit.variable, index).values.map((v) => v.value);
+    const value = fall[id] ? median(values) : hourFrom(parsed, limit.variable, index).value;
     const level = levelOf(limit, value);
     if (level) reasons.push({ id, level, value });
     const worse = values.filter((v) => levelOf(limit, v) > Math.max(level, 1)).length;
@@ -53,7 +57,7 @@ export function rateHour(parsed, index) {
   if (fog * 2 >= codes.length && fog) reasons.push({ id: 'fog', level: 1, value: null });
   const light = modelsOf(parsed).map((m) => parsed.hourly.is_day?.[m]?.[index]);
   if (median(light) === 0) reasons.push({ id: 'dark', level: 1, value: null });
-  return { level: Math.max(0, ...reasons.map((r) => r.level)), reasons, doubt, mm: median(rain) ?? 0, cm: hourFrom(parsed, 'snowfall', index).value ?? 0 };
+  return { level: Math.max(0, ...reasons.map((r) => r.level)), reasons, doubt, mm: median(asRain.mm), cm: median(asSnow.cm) };
 }
 
 const momentOf = (parsed, i) => parsed.moments[i] ?? Date.parse(`${parsed.times[i]}Z`);
