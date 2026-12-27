@@ -2,8 +2,8 @@
 export const UPDATES = [
   {
     date: '2026-12-27',
-    en: ['Places and peaks that have a name only in Chinese, Arabic, Korean, Greek or other letters no longer disappear from the map. Greek, Georgian, Armenian and Korean names are written in Latin letters.', 'Search finds the peaks Pelister, Lisec and Crn Vrv with their heights; they were listed as huts.'],
-    mk: ['Кога апликацијата е на англиски, местата и врвовите што имаат име само на кинески, арапски, корејски, грчки или друго писмо веќе не исчезнуваат од картата. Грчките, грузиските, ерменските и корејските имиња се напишани со латиница.', 'Пребарувањето ги наоѓа врвовите Пелистер, Лисец и Црн Врв со нивната висина; досега беа запишани како планинарски домови.'],
+    en: ['Places and peaks that have a name only in Chinese, Arabic, Korean, Greek or other letters no longer disappear from the map. Greek, Georgian, Armenian and Korean names are written in Latin letters.', 'Search finds the peaks Pelister, Lisec and Crn Vrv with their heights; they were listed as huts.', 'With the area set to World, search finds more than 6,000 large and well-known cities in any language, also without a connection.'],
+    mk: ['Кога апликацијата е на англиски, местата и врвовите што имаат име само на кинески, арапски, корејски, грчки или друго писмо веќе не исчезнуваат од картата. Грчките, грузиските, ерменските и корејските имиња се напишани со латиница.', 'Пребарувањето ги наоѓа врвовите Пелистер, Лисец и Црн Врв со нивната висина; досега беа запишани како планинарски домови.', 'Кога областа е поставена на „Свет“, пребарувањето наоѓа над 6.000 големи и познати градови на кој било јазик, и без интернет.'],
   },
   {
     date: '2026-12-26',
