@@ -78,10 +78,19 @@ describe('forecasts kept for use without a connection', () => {
     const store = storage();
     const offline = createOffline(store);
     for (let i = 0; i < MAX_PLACES; i++) await offline.keep({ lat: i, lon: 20 }, parsed);
-    // Another page of the app has its own.
-    await Promise.all([offline.keep({ lat: 50, lon: 20 }, parsed), createOffline(store).keep({ lat: 0, lon: 20 }, parsed), offline.keep({ lat: 1, lon: 20 }, parsed)]);
-    expect(await (await store.open()).keys()).toHaveLength(MAX_PLACES);
-    for (const lat of [0, 1, 50]) expect(await offline.find({ lat, lon: 20 }, now)).not.toBeNull();
+    // While the oldest one is about to be dropped for a new place, it is kept anew.
+    const cache = await store.open();
+    const drop = cache.delete;
+    let again;
+    cache.delete = async (r) => {
+      again ??= offline.keep({ lat: 0, lon: 20 }, parsed);
+      await new Promise((done) => setTimeout(done, 20));
+      return drop(r);
+    };
+    await offline.keep({ lat: 50, lon: 20 }, parsed);
+    await again;
+    expect(await cache.keys()).toHaveLength(MAX_PLACES);
+    for (const lat of [0, 50]) expect(await offline.find({ lat, lon: 20 }, now)).not.toBeNull();
   });
   it('stays quiet on a device that keeps nothing', async () => {
     const offline = createOffline(undefined);
