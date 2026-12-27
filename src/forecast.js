@@ -226,10 +226,10 @@ export const isCurrent = (parsed, now = new Date()) => nowIndex(parsed, now) >= 
 const PATIENCE = 2500;
 const LATE = Symbol('late');
 
-export async function fetchForecast(lat, lon, elevation, { learning, summit, late, ...options } = {}) {
+export async function fetchForecast(lat, lon, elevation, { learning, summit, late, patience = PATIENCE, ...options } = {}) {
   const high = summit?.(lat, lon, elevation, DAYS + 1, options);
   const [json, trust, wind] = await Promise.all([
-    ask(buildUrl(lat, lon, elevation), options), learning?.list(), high && Promise.race([high, new Promise((r) => setTimeout(r, PATIENCE, LATE))]),
+    ask(buildUrl(lat, lon, elevation), options), learning?.list(), high && Promise.race([high, new Promise((r) => setTimeout(r, patience, LATE))]),
   ]);
   const parsed = { ...parseForecast(json), trust: trust ?? null };
   // The same forecast gets the wind of the summit as soon as that is there, and `late` hears of it.

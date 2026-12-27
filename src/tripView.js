@@ -1,0 +1,91 @@
+// The trip planner in the panel: a route through saved places, and for each day whether to go and when to start (trip.js).
+import { todayIndex } from './forecast.js';
+import { coordLabel, dayName, escapeHtml, hourLabel, num, rainWithUnit, snowWithUnit, temp, windWithUnit } from './format.js';
+import { t } from './i18n.js';
+import { glyph } from './icons.js';
+import { planTrip } from './trip.js';
+
+export const MAX_STOPS = 6;
+export const MAX_HOURS = 48;
+const LEVELS = ['tripGood', 'tripFine', 'tripCare', 'tripNo'];
+const SURE = { fair: 'tripFair', rough: 'tripRough' };
+const VALUE = {
+  gusts: windWithUnit, rain: rainWithUnit, snow: snowWithUnit, heat: temp, cold: temp, feels: temp, rainTotal: rainWithUnit, snowTotal: snowWithUnit, thunder: num, ice: num,
+};
+const WORDS = {
+  gusts: 'tGusts', rain: 'tRain', snow: 'tSnow', feels: 'tFeels', rainTotal: 'tRainTotal', snowTotal: 'tSnowTotal', thunder: 'tThunder', ice: 'tIce', fog: 'tFog', dark: 'tDark',
+};
+
+const hour = (value, most) => Math.min(most, Math.max(0, Number(String(value).replace(',', '.')) || 0));
+
+// A new trip starts and ends at the first place.
+export const newTrip = (places) => ({
+  places, stops: [{ at: 0, after: 0 }, { at: Math.min(1, places.length - 1), after: 3 }, { at: 0, after: 6 }], from: 5, to: 14, state: 'new', days: [],
+});
+
+// What stands in the form now. The first stop is the start itself.
+export function readTrip(trip, data) {
+  const at = data.getAll('at').map(Number);
+  const after = data.getAll('after').map((v) => hour(v, MAX_HOURS));
+  return { ...trip, stops: at.map((place, i) => ({ at: place, after: i ? after[i - 1] : 0 })), from: Math.round(hour(data.get('from'), 23)), to: Math.round(hour(data.get('to'), 23)) };
+}
+
+export function renderTripHead() {
+  return `<header class="where"><button class="back" type="button" aria-label="${t('tripBack')}">${glyph('next')}</button><div class="place"><span class="elev">${t('trip')}</span></div><button class="close" type="button" aria-label="${t('close')}">${glyph('close')}</button></header>`;
+}
+
+const reason = ({ id, value, stop, time }) => {
+  const amount = value === null ? '' : VALUE[id](value);
+  return `<li>${WORDS[id] ? t(WORDS[id], { value: amount }) : amount} <span>${escapeHtml(stop)}, ${hourLabel(time)}</span></li>`;
+};
+
+function dayRow(day, away) {
+  const name = dayName(day.date, away);
+  if (!day.best) return `<li><h3>${name}</h3><p>${t('tripUnknown')}</p></li>`;
+  const { from, to } = day.window;
+  const start = !day.go ? t('tripAnyHour') : from === to ? t('tripStartAt', { time: hourLabel(from) }) : t('tripStart', { from: hourLabel(from), to: hourLabel(to) });
+  const more = [day.best.doubt ? 'tripDoubt' : null, SURE[day.sure]].filter(Boolean).map((key) => t(key)).join(' ');
+  return (
+    `<li><h3>${name}</h3><p class="verdict l${day.best.level}"><i aria-hidden="true"></i><b>${t(LEVELS[day.best.level])}</b> ${start}</p>` +
+    (day.best.reasons.length ? `<ul class="why-day">${day.best.reasons.map(reason).join('')}</ul>` : '') +
+    (more ? `<p class="note">${more}</p>` : '') +
+    `<div class="starts" aria-hidden="true">${day.starts.map((s) => `<span class="l${s.level}">${s.time.slice(11, 13)}</span>`).join('')}</div></li>`
+  );
+}
+
+function answer({ state, days, first }) {
+  if (state === 'busy') return `<p class="status">${t('fetching')}</p>`;
+  if (state === 'failed') return `<p class="status">${t('failed')}</p>`;
+  if (state !== 'done') return '';
+  const today = todayIndex(first);
+  return `<h2>${t('tripDays')}</h2><ul class="trip-days">${days.map((d) => dayRow(d, first.dailyTimes.indexOf(d.date) - today)).join('')}</ul>`;
+}
+
+export function renderTrip(trip) {
+  const { places, stops, from, to } = trip;
+  const choice = (at) => places.map((p, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${escapeHtml(p.title)}</option>`).join('');
+  const rows = stops.map((s, i) => (
+    `<li><select name="at" aria-label="${t('tripStop', { n: i + 1 })}">${choice(s.at)}</select>` +
+    (i ? `<label><span class="unseen">${t('tripAfter')}</span>+<input name="after" type="number" inputmode="decimal" min="0" max="${MAX_HOURS}" step="0.5" value="${s.after}" /> ${t('tripH')}</label>` +
+      `<button type="button" class="less" data-i="${i}" aria-label="${t('remove')} ${t('tripStop', { n: i + 1 })}"${stops.length < 2 ? ' disabled' : ''}>${glyph('trash')}</button>` : `<span class="begin">${t('tripBegin')}</span>`) + `</li>`
+  ));
+  return (
+    `<form class="trip"><p class="note">${t('tripHow')}</p><ol class="stops">${rows.join('')}</ol>` +
+    (stops.length < MAX_STOPS ? `<button type="button" class="more-stops">${t('tripAdd')}</button>` : '') +
+    `<div class="between"><label>${t('tripFrom')} <input name="from" type="number" inputmode="numeric" min="0" max="23" value="${from}" /></label><label>${t('to')} <input name="to" type="number" inputmode="numeric" min="0" max="23" value="${to}" /></label></div>` +
+    `<button type="submit" class="find">${t('tripPlan')}</button></form><div role="status">${answer(trip)}</div><p class="note">${t('tripLimits')}</p>`
+  );
+}
+
+// The places a route can go through: the saved ones, and the one that is open.
+export const tripPlaces = (spots, pick, titleOf) => [...spots, ...(pick && !spots.some((s) => s.lat.toFixed(4) === pick.lat.toFixed(4) && s.lon.toFixed(4) === pick.lon.toFixed(4)) ? [pick] : [])]
+  .map((s) => ({ lat: s.lat, lon: s.lon, height: s.height ?? null, title: titleOf(s) || coordLabel(s.lat, s.lon) }));
+
+// `forecastFor` gives the forecast of a place. Each place is asked for once.
+export async function answerTrip(trip, forecastFor, now = Date.now()) {
+  const used = [...new Set(trip.stops.map((s) => s.at))];
+  const found = new Map(await Promise.all(used.map(async (at) => [at, await forecastFor(trip.places[at])])));
+  const stops = trip.stops.map((s) => ({ name: trip.places[s.at].title, parsed: found.get(s.at), after: s.after }));
+  const first = [...stops].sort((a, b) => a.after - b.after)[0].parsed;
+  return { ...trip, state: 'done', first, days: planTrip(stops, now, { from: trip.from, to: trip.to }) };
+}

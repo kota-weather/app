@@ -436,6 +436,8 @@ export const renderSavedHead = () => `<header class="where"><div class="place"><
 export const savedTitle = ({ name, own }) => (own ? name : name ? inScript(name, prefs.lang) : t('spot'));
 
 // `removed` is the spot just taken off, with its place in the list: there a line offers to bring it back.
+const planButton = () => `<button type="button" class="onmap plan"><span>${t('trip')}</span>${glyph('next')}</button>`;
+
 export function renderSaved(spots, editing = null, always = false, removed = null) {
   if (!spots.length && !removed) return `<p class="status">${t('savedEmpty')}</p>`;
   const rows = spots.map((s, i) => {
@@ -452,6 +454,7 @@ export function renderSaved(spots, editing = null, always = false, removed = nul
   if (removed) rows.splice(removed.at, 0, `<li class="gone"><span>${t('removed', { name: escapeHtml(savedTitle(removed.spot)) })}</span><button type="button" class="undo">${t('undo')}</button></li>`);
   return (
     `<button type="button" class="onmap" aria-pressed="${always}"><span>${t('savedPins')}</span><b>${t(always ? 'pinsOn' : 'pinsOff')}</b></button>` +
+    planButton() +
     `<ul class="list">${rows.join('')}</ul>`
   );
 }
