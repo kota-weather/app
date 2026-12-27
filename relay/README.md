@@ -7,4 +7,4 @@ A small free program that passes MeteoAlarm's warnings on to Kota. Not running y
 3. Choose **Edit code**, replace everything with the contents of `worker.js`, and deploy.
 4. The address looks like `https://kota-warnings.<your-name>.workers.dev`. The app needs this address.
 
-The free plan allows 100,000 requests a day. The relay stores nothing about the people who use it, answers only Kota, and holds no keys.
+The free plan allows 100,000 requests a day. The relay stores nothing about the people who use it and holds no keys. Pages other than Kota cannot use it from a browser. A program can pretend to be Kota, so somebody could use up the daily allowance; then the warnings are missing until the next day. If that ever happens, add a rate limit in Cloudflare.

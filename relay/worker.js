@@ -35,7 +35,7 @@ async function readFeed(feed) {
 export default {
   async fetch(request, env, ctx) {
     if (request.method !== 'GET') return refuse(405, 'only GET');
-    // Any other page is refused, so the free allowance is Kota's alone.
+    // Pages of others cannot use it from a browser. A program can still claim to be Kota, so this does not guard the free allowance.
     if (request.headers.get('origin') !== APP) return refuse(403, 'only for Kota');
     const country = new URL(request.url).pathname.slice(1).toUpperCase();
     if (!Object.hasOwn(FEEDS, country)) return refuse(404, 'no feed for this country');
