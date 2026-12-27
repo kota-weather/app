@@ -16,6 +16,9 @@ describe('large cities of the world', () => {
   it.each(['Niš', 'Islamabad', 'Cancún', 'Van', 'Pécs', 'Salem', 'Santa Ana', 'Victoria', 'Venice', 'Dubrovnik'])('puts %s before a larger city that is called so elsewhere', async (typed) => {
     expect((await first(typed)).name).toBe(typed);
   });
+  it.each([['San Marino', 'SM'], ['Vatican City', 'VA'], ['Vaduz', 'LI'], ['Longyearbyen', 'SJ'], ['Сан Марино', 'SM']])('finds the capital %s, however small', async (typed, country) => {
+    expect((await first(typed)).area).toBe(countryName(country));
+  });
   it('marks a city found only by a name in another language', async () => {
     expect(await first('München')).toMatchObject({ name: 'Munich', alias: true });
     expect(await first('Munich')).toMatchObject({ alias: false });

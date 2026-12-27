@@ -1,4 +1,4 @@
-// Writes src/cities.json: the large cities, the capitals and the famous smaller cities of the world outside North Macedonia, with their names in every
+// Writes src/cities.json: the large cities, all capitals however small, and the famous smaller cities of the world outside North Macedonia, with their names in every
 // language, from two files of GeoNames (https://download.geonames.org/export/dump/, CC BY 4.0) unpacked in one folder:
 // cities5000.txt, alternateNamesV2.txt. Run by hand when the names should be renewed: node scripts/cities.mjs <folder> [people]
 import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ const FAMOUS = 50;
 // Known for more than their size, above all in the mountains.
 const WANTED = ['HR Dubrovnik', 'IT Siena', 'ME Kotor', 'CH Davos', 'CH Zermatt', 'CH Interlaken', 'FR Chamonix-Mont-Blanc'];
 const cities = new Map(readFileSync(`${folder}/cities5000.txt`, 'utf8').split('\n').map((line) => line.split('\t'))
-  .filter((c) => c[8] !== 'MK' && c[6] === 'P' && c[7] !== 'PPLX' && Number(c[14]) >= 5000)
+  .filter((c) => c[8] !== 'MK' && c[6] === 'P' && c[7] !== 'PPLX' && (Number(c[14]) >= 5000 || c[7] === CAPITAL))
   .map((c) => [c[0], { name: c[1], lat: Number(c[4]), lon: Number(c[5]), country: c[8], people: Number(c[14]), capital: c[7] === CAPITAL, names: [] }]));
 
 // These hold links, post codes, airport codes and the like, not names.
@@ -27,7 +27,9 @@ for await (const line of createInterface({ input: createReadStream(`${folder}/al
 const secret = existsSync('.guardrails.local') ? readFileSync('.guardrails.local', 'utf8').split(/\r?\n/).map((w) => w.trim()).filter((w) => w && !w.startsWith('#')) : [];
 const fits = (sound) => !scanText('', sound, secret).length;
 
-const rows = [...cities.values()].filter((c) => c.people >= Number(least) || c.capital || WANTED.includes(`${c.country} ${c.name}`) || new Set(c.names.map((n) => n.lang)).size >= FAMOUS).sort((a, b) => b.people - a.people).map(({ name, lat, lon, country, names }) => {
+// The largest first, and a small capital among the large cities: San Marino is the country, not the town in California.
+const rank = (c) => (c.capital ? Math.max(c.people, 100000) : c.people);
+const rows = [...cities.values()].filter((c) => c.people >= Number(least) || c.capital || WANTED.includes(`${c.country} ${c.name}`) || new Set(c.names.map((n) => n.lang)).size >= FAMOUS).sort((a, b) => rank(b) - rank(a)).map(({ name, lat, lon, country, names }) => {
   const called = (lang) => {
     const own = names.filter((n) => n.lang === lang && !n.historic);
     return (own.find((n) => n.preferred) ?? own[0])?.name;
