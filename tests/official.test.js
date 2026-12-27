@@ -55,6 +55,12 @@ describe('warningsAt', () => {
     expect(at(both).map((w) => w.headline)).toEqual(['Wind orange']);
     expect(warningsAt({ warnings: [both] }, SPOT, { now: NOW, lang: 'mk' }).map((w) => w.headline)).toEqual(['Ветер']);
   });
+  it('never takes something that is not a feed of warnings for "no warnings"', () => {
+    for (const wrong of [undefined, null, {}, [], { warnings: null }, { warnings: {} }, { error: 'down' }, { warnings: [{}] }, { warnings: [{ alert: {} }] }]) {
+      expect(() => warningsAt(wrong, SPOT, { now: NOW })).toThrow('not a feed');
+    }
+    expect(at()).toEqual([]);
+  });
   it('says the same warning once and the worst first', () => {
     const yellow = info({ parameter: [{ valueName: 'awareness_level', value: '2; Yellow; Moderate' }, { valueName: 'awareness_type', value: '10; Rain' }] });
     expect(at(alert({ identifier: 'y' }, yellow), alert(), alert({ identifier: 'z' })).map((w) => w.level)).toEqual([3, 2]);

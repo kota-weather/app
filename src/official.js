@@ -34,8 +34,10 @@ const said = (info, name) => listed(info.parameter).find((p) => p.valueName === 
 
 // Feeds also hold expired, replaced, cancelled and "green" messages; none of those is a warning.
 // `spot` is { lat, lon, codes }: the codes of its zone, under every name a country may use for it.
+// Something that is not such a feed throws: only a feed that was understood can say that there are no warnings.
 export function warningsAt(feed, spot, { now = Date.now(), lang = 'en' } = {}) {
-  const alerts = listed(feed?.warnings).map((w) => w.alert).filter((a) => a && a.status === 'Actual' && a.scope !== 'Private');
+  if (!Array.isArray(feed?.warnings) || !feed.warnings.every((w) => w?.alert?.identifier && w.alert.info)) throw new Error('This is not a feed of warnings');
+  const alerts = feed.warnings.map((w) => w.alert).filter((a) => a.status === 'Actual' && a.scope !== 'Private');
   const gone = new Set(alerts.flatMap((a) => (a.references ?? '').split(/\s+/).map((r) => r.split(',')[1])).filter(Boolean));
   const found = new Map();
   for (const alert of alerts) {

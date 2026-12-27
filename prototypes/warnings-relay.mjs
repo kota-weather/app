@@ -27,7 +27,8 @@ function feedOf(country) {
   const at = Date.now();
   const answer = fetch(`https://feeds.meteoalarm.org/api/v1/warnings/feeds-${FEEDS[country]}`, { signal: AbortSignal.timeout(60000) })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`feed ${r.status}`))))
-    .then((feed) => ({ feed, readAt: at }));
+    // One that is not understood is not kept either.
+    .then((feed) => (warningsAt(feed, { lat: 0, lon: 0, codes: [] }), { feed, readAt: at }));
   answer.catch(() => kept.delete(country));
   kept.set(country, { at, answer });
   return answer;
