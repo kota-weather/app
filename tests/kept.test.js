@@ -1,0 +1,24 @@
+import { describe, it, expect } from 'vitest';
+import { savedSpots } from '../src/saved.js';
+
+function storage() {
+  const held = new Map();
+  return { getItem: (k) => held.get(k) ?? null, setItem: (k, v) => held.set(k, v) };
+}
+const at = (lat, name) => ({ name, lat, lon: 21 });
+
+describe('saved places', () => {
+  it('does not keep the word "My location" as a name, also before a restart', () => {
+    const spots = savedSpots(storage());
+    spots.toggle(at(41, 'My location'));
+    expect(spots.list()[0].name).toBe('');
+  });
+  it('keeps what another open window saved in the meantime', () => {
+    const shared = storage();
+    const [one, two] = [savedSpots(shared), savedSpots(shared)];
+    one.toggle(at(41, 'A'));
+    two.toggle(at(42, 'B'));
+    one.name(at(41), 'C', true);
+    expect(savedSpots(shared).list().map((s) => s.name)).toEqual(['C', 'B']);
+  });
+});

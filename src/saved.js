@@ -26,6 +26,16 @@ export function savedSpots(storage) {
     // Nothing usable stored.
   }
   const same = (a) => (b) => a.lat.toFixed(4) === b.lat.toFixed(4) && a.lon.toFixed(4) === b.lon.toFixed(4);
+  // Before a change: another window of the app may have changed the list since it was read.
+  const reread = () => {
+    try {
+      const stored = storage.getItem('spots');
+      // A list this device could not store is newer than what it holds.
+      if (kept && stored !== null) spots = clean(JSON.parse(stored));
+    } catch {
+      // The list at hand stays.
+    }
+  };
   const write = () => {
     try {
       storage.setItem('spots', JSON.stringify(spots));
@@ -37,6 +47,7 @@ export function savedSpots(storage) {
   return {
     list: () => spots,
     name(spot, name, own = false) {
+      reread();
       spots = spots.map((s) => (same(spot)(s) ? named(s, name, own) : s));
       write();
     },
@@ -45,12 +56,17 @@ export function savedSpots(storage) {
     kept: () => kept,
     // Puts a removed spot back where it was in the list.
     restore(spot, at) {
+      reread();
       if (spots.some(same(spot))) return;
       spots = [...spots.slice(0, at), spot, ...spots.slice(at)];
       write();
     },
     toggle(spot) {
-      spots = spots.some(same(spot)) ? spots.filter((s) => !same(spot)(s)) : [...spots, spot];
+      // What the press was meant to do is decided by the list it was seen on.
+      const had = spots.some(same(spot));
+      reread();
+      spots = spots.filter((s) => !same(spot)(s));
+      if (!had) spots = [...spots, named(spot, spot.name, spot.own === true)];
       write();
     },
   };
