@@ -403,6 +403,12 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .day small.falls { color: #1c5cab; }
 .day .hi { min-width: calc(56 * var(--px)); font-size: calc(36 * var(--px)); line-height: 1; text-align: right; }
 .day .lo { min-width: calc(34 * var(--px)); font-size: calc(18 * var(--px)); color: var(--muted); text-align: right; }
+/* On the narrowest phones with large text, a long day name gives way before it runs under the sky. */
+@media (max-width: 340px) {
+  .day { gap: 8px; }
+  .dn { font-size: min(calc(20 * var(--px)), 6vw); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
