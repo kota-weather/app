@@ -8,10 +8,16 @@ export const VILLAGES = [
   ['Kuchkovo', 'Кучково'], ['Tri Cheshmi', 'Три Чешми'],
 ];
 
+// Looking at the whole world, places from all over it.
+export const PLACES = [
+  ['Reykjavik', 'Рејкјавик'], ['Kyoto', 'Кјото'], ['Cusco', 'Куско'], ['Zermatt', 'Цермат'], ['Ushuaia', 'Ушуаја'],
+  ['Kathmandu', 'Катманду'], ['Tromsø', 'Тромсе'], ['Zanzibar', 'Занзибар'], ['Queenstown', 'Квинстаун'], ['Havana', 'Хавана'],
+];
+
 // Half the time no village.
-export function drawVillage(random = Math.random) {
-  const i = Math.floor(random() * VILLAGES.length * 2);
-  return VILLAGES[i] ?? null;
+export function drawVillage(random = Math.random, list = VILLAGES) {
+  const i = Math.floor(random() * list.length * 2);
+  return list[i] ?? null;
 }
 
 export const searchHint = (village) => (village ? `${t('search')}.. ${village[prefs.lang === 'mk' ? 1 : 0]}` : t('search'));

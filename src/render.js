@@ -263,20 +263,25 @@ const summitNote = (parsed) => (parsed.summit ? `<p class="note">${t('onSummit')
 // One value each, two to a row. A tap opens a window over the page with how that value goes over the next 24 hours:
 // one line every 3 hours, with its time, a bar and the figure itself.
 function detailTiles(parsed, i, list) {
-  const tiles = list.map(({ id, label, v, value, write, more }) => {
+  const tiles = list.map(({ id, label, v, value, write, more, range: [low, high], amount }) => {
     const now = hourFrom(parsed, v, i);
     const series = Array.from({ length: 24 }, (_, k) => hourFrom(parsed, v, i + k).value);
     const known = series.filter((x) => x !== null);
     const [min, max] = [Math.min(...known), Math.max(...known)];
     const lines = series.map((x, k) => (k % 3 ? '' :
       `<li><span>${hourLabel(parsed.times[i + k] ?? '')}</span><i><i style="width:${x === null ? 0 : Math.round(8 + (max > min ? (x - min) / (max - min) : 0.5) * 92)}%"></i></i><b>${x === null ? '–' : write(x)}</b></li>`)).join('');
+    // Where the value sits between low and high, with a word for the low end, the middle and the high end.
+    const at = amount === undefined ? now.value : amount;
+    const scale = at === null ? '' :
+      `<div class="scale"><i style="left:${Math.round(Math.min(1, Math.max(0, (at - low) / (high - low))) * 100)}%"></i></div>` +
+      `<p class="words">${t(`scale_${id}`).split('|').map((word) => `<span>${word}</span>`).join('')}</p>`;
     const shown = value ?? (now.value === null ? '–' : write(now.value));
     return (
       `<button type="button" class="tile" data-panel="${id}" aria-haspopup="dialog"><span>${label}</span>` +
       `<b>${shown}</b>` +
       (now.count && now.count < 3 ? `<small>${now.count} ${t(now.count > 1 ? 'models' : 'model')}</small>` : '') +
       `</button>` +
-      `<template id="panel-${id}"><div class="card"><header><h2 id="more-title">${label}</h2>${closeButton()}</header><p class="big">${shown}</p>` +
+      `<template id="panel-${id}"><div class="card"><header><h2 id="more-title">${label}</h2>${closeButton()}</header><p class="big">${shown}</p>${scale}` +
       (known.length ? `<p>${t('next24', { min: write(min), max: write(max) })}</p><ol>${lines}</ol>` : '') +
       (more ? `<p>${more}</p>` : '') +
       `</div></template>`
@@ -299,14 +304,14 @@ function nowTab(parsed, elevation) {
   const percent = (v) => `${num(v)}%`;
   const uvToday = day('uv_index_max');
   const tiles = detailTiles(parsed, i, [
-    { id: 'next3', label: t('next3'), v: 'precipitation', value: rainAmount(rain3, wetSpells(parsed, i, 3).length > 0), write: rainWithUnit },
-    { id: 'chance', label: t('chance'), v: 'precipitation_probability', write: percent },
-    { id: 'humidity', label: t('humidity'), v: 'relative_humidity_2m', write: percent },
-    { id: 'cloud', label: t('cloud'), v: 'cloud_cover', write: percent },
-    { id: 'visibility', label: t('visibility'), v: 'visibility', write: distanceWithUnit },
-    { id: 'pressure', label: t('pressure'), v: 'pressure_msl', write: pressureWithUnit },
-    { id: 'uv', label: t('uvNow'), v: 'uv_index', write: (x) => num(x, 1), more: uvToday === null ? '' : `${t('uvToday')}: ${num(uvToday, 1)}` },
-    { id: 'snow', label: t('snowDepth'), v: 'snow_depth', write: (x) => snowWithUnit(x * 100) },
+    { id: 'next3', range: [0, 10], amount: rain3, label: t('next3'), v: 'precipitation', value: rainAmount(rain3, wetSpells(parsed, i, 3).length > 0), write: rainWithUnit },
+    { id: 'chance', range: [0, 100], label: t('chance'), v: 'precipitation_probability', write: percent },
+    { id: 'humidity', range: [0, 100], label: t('humidity'), v: 'relative_humidity_2m', write: percent },
+    { id: 'cloud', range: [0, 100], label: t('cloud'), v: 'cloud_cover', write: percent },
+    { id: 'visibility', range: [0, 20000], label: t('visibility'), v: 'visibility', write: distanceWithUnit },
+    { id: 'pressure', range: [983, 1043], label: t('pressure'), v: 'pressure_msl', write: pressureWithUnit },
+    { id: 'uv', range: [0, 11], label: t('uvNow'), v: 'uv_index', write: (x) => num(x, 1), more: uvToday === null ? '' : `${t('uvToday')}: ${num(uvToday, 1)}` },
+    { id: 'snow', range: [0, 1], label: t('snowDepth'), v: 'snow_depth', write: (x) => snowWithUnit(x * 100) },
   ]);
   return (
     `<div class="hero sky-${sky?.kind ?? 'cloudy'}${night ? ' night' : ''}"><canvas aria-hidden="true"></canvas>` +

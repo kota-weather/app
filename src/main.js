@@ -3,7 +3,7 @@ import '@fontsource/commissioner/500.css';
 import './style.css';
 import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
-import { drawVillage, searchHint } from './searchHint.js';
+import { drawVillage, searchHint, PLACES, VILLAGES } from './searchHint.js';
 import { fetchForecast as askForecast, isCurrent, nowIndex, hourFrom } from './forecast.js';
 import { summitWind } from './summit.js';
 import { MAX_HOURS, answerTrip, newTrip, readTrip, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
@@ -428,7 +428,7 @@ contentEl.addEventListener('click', (e) => {
   if (button?.classList.contains('agree')) return goToTab('models');
   if (button?.classList.contains('tile')) {
     $('more').innerHTML = $(`panel-${button.dataset.panel}`).innerHTML;
-    return $('more').showModal();
+    return openFrom($('more'), button);
   }
   if (button?.classList.contains('day')) {
     const open = button.getAttribute('aria-expanded') !== 'true';
@@ -654,7 +654,10 @@ function setView(key, value) {
   set(key, value);
   syncPins();
   drawOptions();
-  if (key === 'onlyCountry') applyTexts();
+  if (key === 'onlyCountry') {
+    input.placeholder = searchHint((village = newHint()));
+    applyTexts();
+  }
   if (key === 'onlyCountry' && overlay.getMode()) overlay.setMode(overlay.getMode());
   try {
     storage.setItem('view', JSON.stringify(view));
@@ -674,12 +677,13 @@ function goTo(place) {
 
 // Search as you type, without flooding the free service.
 const input = $('q');
-let village = drawVillage();
+const newHint = () => drawVillage(Math.random, view.onlyCountry ? VILLAGES : PLACES);
+let village = newHint();
 input.placeholder = searchHint(village);
 // A new one each time the field is left empty.
 input.addEventListener('blur', () => {
   if (input.value) return;
-  village = drawVillage();
+  village = newHint();
   input.placeholder = searchHint(village);
 });
 const results = $('results');
@@ -797,6 +801,14 @@ $('locate').addEventListener('click', () => {
 
 if (!pick) showHint(t('tapHint'));
 
+// A window grows out of what was tapped, and shrinks back into it when it closes.
+function openFrom(dialog, el) {
+  const box = el.getBoundingClientRect();
+  dialog.style.setProperty('--dx', `${box.x + box.width / 2 - innerWidth / 2}px`);
+  dialog.style.setProperty('--dy', `${box.y + box.height / 2 - innerHeight / 2}px`);
+  dialog.showModal();
+}
+
 // The two small menus. Returns whether one was open.
 const pops = { gear: 'settings', layers: 'options' };
 // Also calls off a search still on its way, so its answer cannot open the list again.
@@ -911,7 +923,7 @@ $('settings').addEventListener('click', (e) => {
   if (open === 'updates') {
     closePops();
     $('news').innerHTML = renderUpdates();
-    return $('news').showModal();
+    return openFrom($('news'), e.target.closest('button'));
   }
   if (open) return openModels();
   if (!pref) return;
