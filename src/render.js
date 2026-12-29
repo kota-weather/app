@@ -165,7 +165,9 @@ export function renderRuns(runs, degrees = []) {
     // Nothing is expected. Where the temperature leaves no doubt what it would be, only that is named.
     const known = degrees.filter(Number.isFinite);
     const title = !known.length ? 'runsTitle' : Math.min(...known) >= 3 ? 'runsRain' : Math.max(...known) <= -1 ? 'runsSnow' : 'runsTitle';
-    return block(title, runs.filter((run) => run.rain + run.snow >= WET_MM), t(title === 'runsTitle' ? 'runsNone' : 'runsNoneOne'));
+    // Where it could be either, one word says what matters: dry. Neither rain nor snow needs naming.
+    if (title === 'runsTitle') return `<h2>${t(title)}</h2><div class="runs-line"><b>${t('runsDry')}</b></div><p>${t('runsNone')}</p>`;
+    return block(title, runs.filter((run) => run.rain + run.snow >= WET_MM), t('runsNoneOne'));
   }
   return expected
     .map(({ title, write, amounts }) => {
@@ -258,31 +260,29 @@ export function skyWeather(parsed, now = new Date()) {
 
 const summitNote = (parsed) => (parsed.summit ? `<p class="note">${t('onSummit')}</p>` : '');
 
-// The tile whose panel is open. It stays open when the forecast is drawn again.
-export const detail = { open: null };
-
-// One value each, two to a row. A tap unfolds, under its row, how that value goes over the next 24 hours.
+// One value each, two to a row. A tap opens a window over the page with how that value goes over the next 24 hours:
+// one line every 3 hours, with its time, a bar and the figure itself.
 function detailTiles(parsed, i, list) {
   const tiles = list.map(({ id, label, v, value, write, more }) => {
     const now = hourFrom(parsed, v, i);
     const series = Array.from({ length: 24 }, (_, k) => hourFrom(parsed, v, i + k).value);
     const known = series.filter((x) => x !== null);
     const [min, max] = [Math.min(...known), Math.max(...known)];
-    const bars = series.filter((_, k) => k % 3 === 0).map((x, k) =>
-      `<li><i style="height:${x === null ? 0 : Math.round(8 + (max > min ? (x - min) / (max - min) : 0.5) * 40)}px"></i><span>${hourLabel(parsed.times[i + k * 3] ?? '').slice(0, 2)}</span></li>`).join('');
-    const open = detail.open === id;
+    const lines = series.map((x, k) => (k % 3 ? '' :
+      `<li><span>${hourLabel(parsed.times[i + k] ?? '')}</span><i><i style="width:${x === null ? 0 : Math.round(8 + (max > min ? (x - min) / (max - min) : 0.5) * 92)}%"></i></i><b>${x === null ? '–' : write(x)}</b></li>`)).join('');
+    const shown = value ?? (now.value === null ? '–' : write(now.value));
     return (
-      `<button type="button" class="tile" data-panel="${id}" aria-expanded="${open}" aria-controls="panel-${id}"><span>${label}</span>` +
-      `<b>${value ?? (now.value === null ? '–' : write(now.value))}</b>` +
+      `<button type="button" class="tile" data-panel="${id}" aria-haspopup="dialog"><span>${label}</span>` +
+      `<b>${shown}</b>` +
       (now.count && now.count < 3 ? `<small>${now.count} ${t(now.count > 1 ? 'models' : 'model')}</small>` : '') +
       `</button>` +
-      `<div class="drawer" id="panel-${id}"${open ? '' : ' hidden'}><div>` +
-      (known.length ? `<p>${t('next24', { min: write(min), max: write(max) })}</p><ol aria-hidden="true">${bars}</ol>` : `<p>–</p>`) +
+      `<template id="panel-${id}"><div class="card"><header><h2 id="more-title">${label}</h2>${closeButton()}</header><p class="big">${shown}</p>` +
+      (known.length ? `<p>${t('next24', { min: write(min), max: write(max) })}</p><ol>${lines}</ol>` : '') +
       (more ? `<p>${more}</p>` : '') +
-      `</div></div>`
+      `</div></template>`
     );
   });
-  return `<section class="tiles" aria-label="${t('details')}">${tiles.join('')}</section>`;
+  return `<section><h2>${t('details')}</h2><p class="note">${t('tapMore')}</p><div class="tiles">${tiles.join('')}</div></section>`;
 }
 
 function nowTab(parsed, elevation) {
@@ -319,11 +319,11 @@ function nowTab(parsed, elevation) {
     agreeLine(agreement('temperature_2m', vals)) +
     summitNote(parsed) +
     warningsBlock(parsed, i) +
-    tiles +
     comingBlock(parsed, i) +
     `<section class="runs"></section>` +
     (SHOW_FREEZING ? freezingBlock(at('freezing_level_height').value, elevation) : '') +
-    sunBlock(sunPlace(parsed))
+    sunBlock(sunPlace(parsed)) +
+    tiles
   );
 }
 
