@@ -263,6 +263,12 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #more .words { display: flex; justify-content: space-between; margin: 0 0 12px; font-size: calc(13 * var(--px)); color: var(--muted); }
 #more ol { margin: 12px 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 #more li { display: grid; grid-template-columns: 4.5em 1fr minmax(5em, auto); align-items: center; gap: 10px; min-height: 28px; }
+/* The time's column grows for a long one, such as 12:00 with its half of the day, the same in every line. */
+@supports (grid-template-columns: subgrid) {
+  #more ol { display: grid; grid-template-columns: minmax(4.5em, max-content) 1fr minmax(5em, auto); column-gap: 10px; }
+  #more li { grid-column: 1 / -1; grid-template-columns: subgrid; }
+}
+#more li > span:first-child { white-space: nowrap; }
 #more li > span:first-child { color: var(--muted); }
 #more li b { font-weight: 500; text-align: right; }
 #more .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
@@ -397,7 +403,6 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .day small.falls { color: #1c5cab; }
 .day .hi { min-width: calc(56 * var(--px)); font-size: calc(36 * var(--px)); line-height: 1; text-align: right; }
 .day .lo { min-width: calc(34 * var(--px)); font-size: calc(18 * var(--px)); color: var(--muted); text-align: right; }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
