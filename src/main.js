@@ -509,10 +509,12 @@ contentEl.addEventListener('submit', (e) => {
   e.preventDefault();
   if (trip) return planNow(new FormData(e.target));
   const spot = spots.list()[e.target.dataset.i];
-  const typed = e.target.elements.name.value;
+  const field = e.target.elements.name;
+  const typed = field.value;
   editing = null;
-  // Left as it was, it stays a name from the map, which follows the chosen language.
-  if (spot && typed.trim() !== savedTitle(spot)) {
+  // Left as it was, it stays a name from the map, which follows the chosen language. Compared with what the field
+  // showed: the place may have got its name since.
+  if (spot && typed.trim() !== field.defaultValue.trim()) {
     spots.name(spot, typed, true);
     const now = spots.list()[e.target.dataset.i];
     if (pick && spots.has(pick) && pick.lat.toFixed(4) === now.lat.toFixed(4) && pick.lon.toFixed(4) === now.lon.toFixed(4)) {
