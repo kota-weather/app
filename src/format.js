@@ -42,7 +42,9 @@ const tooLittle = (mm) => !missing(mm) && toRain(mm) < least() / 2;
 export const rainAmount = (mm, wet = mm > 0) => (wet && tooLittle(mm) ? t('under', { value: `${num(least(), rainDigits())} ${t(prefs.rain)}` }) : rainWithUnit(mm));
 // The same for a narrow table, where the unit stands in the heading.
 export const rainNumber = (mm) => (mm > 0 && tooLittle(mm) ? `&lt;${num(least(), rainDigits())}` : num(toRain(mm), rainDigits()));
-export const snowWithUnit = withUnit('snow', () => 1);
+const snow = withUnit('snow', () => 1);
+// Snow that is forecast but rounds to zero in the unit chosen is not written as zero either.
+export const snowWithUnit = (v) => (v > 0 && convert('snow')(v) < 0.05 ? t('under', { value: `${num(0.1, 1)} ${t(prefs.snow)}` }) : snow(v));
 export const pressureWithUnit = withUnit('pressure', () => (prefs.pressure === 'inhg' ? 2 : 0));
 export const distanceWithUnit = withUnit('distance', () => 1);
 

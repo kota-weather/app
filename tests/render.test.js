@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHead, renderRuns, renderSaved, renderSettings, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
+import { prefs } from '../src/i18n.js';
+import { snowWithUnit } from '../src/format.js';
 import { icon, starsFor } from '../src/icons.js';
 import { parseForecast, MODELS } from '../src/forecast.js';
 
@@ -151,5 +153,66 @@ describe('the sun and the moon', () => {
     expect([starsFor(0), starsFor(14), starsFor(40), starsFor(null)]).toEqual([2, 2, 1, 1]);
     expect(icon('clear', true, 32, 2).match(/class="star"/g)).toHaveLength(2);
     expect(icon('clear', true).match(/class="star"/g)).toHaveLength(1);
+  });
+});
+
+describe('a row of two hours', () => {
+  const rows = (change) => {
+    const p = forecast();
+    for (const m of MODELS) change(p.hourly, m);
+    return renderView('hours', p, {});
+  };
+  const first = (html) => html.slice(html.indexOf('<li>'), html.indexOf('</li>'));
+  // The list starts at 12:00, which is the twelfth place.
+  it('takes the wet sky of either hour', () => {
+    expect(first(rows((h, m) => (h.weather_code[m] = times.map((_, i) => (i === 13 ? 63 : 0)))))).toContain('Rain');
+  });
+  it('gives no sum or strongest gust from half the figures', () => {
+    const html = first(rows((h, m) => {
+      h.weather_code[m] = times.map(() => 63);
+      h.precipitation[m] = times.map((_, i) => (i === 13 ? null : 1));
+      h.wind_gusts_10m = { ...h.wind_gusts_10m, [m]: times.map((_, i) => (i === 13 ? null : 30)) };
+    }));
+    expect(html).not.toContain('class="falls"');
+    expect(html).toContain('gusts –');
+  });
+  it('has every hour in the range of its day', () => {
+    expect(rows((h, m) => (h.temperature_2m[m] = times.map((_, i) => (i === 13 ? 15 : 4))))).toContain('from 4° to 15°');
+  });
+});
+
+describe('the countdown to the sun', () => {
+  const skopje = () => {
+    const p = forecast();
+    p.timeZone = 'Europe/Skopje';
+    return p;
+  };
+  it('counts the hour that is skipped when the clocks go forward', () => {
+    const p = skopje();
+    const days = ['2026-03-28', '2026-03-29'];
+    p.times = days.flatMap((d) => Array.from({ length: 24 }, (_, i) => `${d}T${String(i).padStart(2, '0')}:00`));
+    p.dailyTimes = days;
+    for (const m of MODELS) {
+      p.daily.sunrise[m] = ['2026-03-28T05:30', '2026-03-29T06:30'];
+      p.daily.sunset[m] = ['2026-03-28T17:50', '2026-03-29T18:50'];
+    }
+    expect(sunPlace(p, new Date('2026-03-28T19:00:00Z')).left).toBe(9 * 60 + 30);
+  });
+  it('is left out when tomorrow has no sunrise', () => {
+    const p = forecast();
+    for (const m of MODELS) p.daily.sunrise[m] = ['2026-12-22T07:00'];
+    vi.setSystemTime(new Date('2026-12-22T20:00:00Z'));
+    expect(sunPlace(p).left).toBeNull();
+    expect(renderView('now', p, {})).not.toContain('until sunrise');
+  });
+});
+
+describe('snow too little to show in inches', () => {
+  it('is not written as zero', () => {
+    const kept = prefs.snow;
+    prefs.snow = 'in';
+    expect(snowWithUnit(0.1)).toContain('under 0.1');
+    expect(snowWithUnit(0)).toContain('0.0');
+    prefs.snow = kept;
   });
 });

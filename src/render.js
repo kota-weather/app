@@ -205,12 +205,24 @@ function freezingBlock(level, elevation) {
 const minutes = (iso) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
 const localMinutes = (parsed, now) => minutes(placeTime(parsed, now.getTime()));
 
-// Where the sun is between rising (0) and setting (1), or null when it is down.
+// The moment a clock of the place shows a written time. Counted this way, a night on which the clocks change has
+// its true length.
+function momentOf(parsed, iso) {
+  const written = Date.parse(`${iso}Z`);
+  const near = written - parsed.utcOffsetSeconds * 1000;
+  return near + written - Date.parse(`${placeTime(parsed, near)}Z`);
+}
+
+// Where the sun is between rising (0) and setting (1), or null when it is down, and the minutes until it next
+// sets or rises, or null when the forecast does not say.
 export function sunPlace(parsed, now = new Date()) {
   const [rise, set] = ['sunrise', 'sunset'].map((v) => modelsOf(parsed).map((m) => parsed.daily[v]?.[m]?.[todayIndex(parsed, now)]).find(Boolean));
   if (!rise || !set) return null;
   const k = (localMinutes(parsed, now) - minutes(rise)) / (minutes(set) - minutes(rise));
-  return { rise, set, length: minutes(set) - minutes(rise), at: k >= 0 && k <= 1 ? k : null, now: localMinutes(parsed, now) };
+  const at = k >= 0 && k <= 1 ? k : null;
+  const next = at !== null ? set : localMinutes(parsed, now) < minutes(rise) ? rise : sunriseOn(parsed, todayIndex(parsed, now) + 1);
+  const left = next ? Math.round((momentOf(parsed, next) - Math.floor(now.getTime() / 60000) * 60000) / 60000) : null;
+  return { rise, set, length: minutes(set) - minutes(rise), at, left };
 }
 
 // Contour lines of a mountain, the horizon the sun travels over.
@@ -223,10 +235,9 @@ const ridge = (down) => RIDGE.reduce((d, [x, y], i) => {
 }, '');
 
 // How long the light lasts, or how long until it comes back, with the sun where it is on its way.
-function sunBlock(sun, nextRise) {
+function sunBlock(sun) {
   if (!sun || sun.length <= 0) return '';
   const day = sun.at !== null;
-  const left = day ? minutes(sun.set) - sun.now : sun.now < minutes(sun.rise) ? minutes(sun.rise) - sun.now : minutes(nextRise ?? sun.rise) + 1440 - sun.now;
   // A point of the arc M24 132 C80 8 310 8 366 132.
   const along = (k, p0, p1, p2, p3) => (1 - k) ** 3 * p0 + 3 * (1 - k) ** 2 * k * p1 + 3 * (1 - k) * k * k * p2 + k ** 3 * p3;
   const disc = day ? sunAt(+along(sun.at, 24, 80, 310, 366).toFixed(1), +along(sun.at, 132, 8, 8, 132).toFixed(1), 14) : '';
@@ -235,13 +246,17 @@ function sunBlock(sun, nextRise) {
     `<path class="way" d="M24 132C80 8 310 8 366 132"/><g class="wx">${disc}</g>` +
     `<path class="land" d="${ridge(0)}V150H0Z"/>` +
     [0, 9, 18, 27].map((down) => `<path class="contour" style="opacity:${1 - down / 39}" d="${ridge(down)}"/>`).join('') +
-    `<text class="left" x="8" y="26">${t('hm', { h: Math.floor(left / 60), m: left % 60 })}</text>` +
-    `<text class="under" x="8" y="46">${t(day ? 'lightLeft' : 'toSunrise')}</text></svg>` +
+    (sun.left === null ? '' : `<text class="left" x="8" y="26">${t('hm', { h: Math.floor(sun.left / 60), m: sun.left % 60 })}</text>` +
+      `<text class="under" x="8" y="46">${t(day ? 'lightLeft' : 'toSunrise')}</text>`) +
+    '</svg>' +
     `<p><span>${t('sunrise')} <b>${hhmm(sun.rise)}</b></span><span>${t('sunset')} <b>${hhmm(sun.set)}</b></span></p></section>`
   );
 }
 
 const sunriseOn = (parsed, d) => modelsOf(parsed).map((m) => parsed.daily.sunrise?.[m]?.[d]).find(Boolean);
+
+// Drawn again by itself every minute while it is on the screen.
+export const sunSection = (parsed) => sunBlock(sunPlace(parsed));
 
 // The weather the panel takes its tint from.
 export function mood(parsed) {
@@ -344,7 +359,7 @@ function nowTab(parsed, elevation) {
     comingBlock(parsed, i) +
     `<section class="runs"></section>` +
     (SHOW_FREEZING ? freezingBlock(at('freezing_level_height').value, elevation) : '') +
-    sunBlock(sunPlace(parsed), sunriseOn(parsed, todayIndex(parsed) + 1)) +
+    sunSection(parsed) +
     tiles
   );
 }
@@ -369,23 +384,24 @@ function spellsBlock(parsed, start) {
 }
 
 // The 48 hours as plain rows: the sky as a drawing, then in words with the time and wind under them, then the
-// temperature. A row stands for two hours: what falls is their sum, the gusts their strongest.
+// temperature. A row stands for two hours: what falls is their sum, the gusts their strongest, the sky the wet one
+// when either is. A sum or a strongest hour is only given when both hours are known.
 function hoursTab(parsed) {
   const rows = hourSlice(parsed).map(({ time, i }) => {
     const at = (v, k = i) => hourFrom(parsed, v, k).value;
     const both = (v) => [i, i + 1].map((k) => at(v, k)).filter((x) => x !== null);
-    const [falls, gusts] = [both('precipitation'), both('wind_gusts_10m')];
+    const [falls, gusts] = [both('precipitation'), both('wind_gusts_10m')].map((v) => (v.length === 2 ? v : null));
     const skies = [i, i + 1].map((k) => skyAt(parsed, k)).filter(Boolean);
     return {
       time, value: at('temperature_2m'), feels: at('apparent_temperature'), wind: at('wind_speed_10m'),
-      gust: gusts.length ? Math.max(...gusts) : null,
-      falls: falls.reduce((sum, mm) => sum + mm, 0),
+      gust: gusts && Math.max(...gusts),
+      falls: falls && falls[0] + falls[1],
       wet: skies.some((sky) => isWet(sky.kind)),
-      sky: skies[0], night: at('is_day') === 0, stars: starsFor(at('cloud_cover')),
+      sky: skies.find((sky) => isWet(sky.kind)) ?? skies[0], night: at('is_day') === 0, stars: starsFor(at('cloud_cover')),
     };
   });
   const row = (r, k) => {
-    const falls = r.falls > 0 || r.wet ? `<span class="falls">${rainAmount(r.falls, r.wet)}</span>` : '';
+    const falls = r.falls !== null && (r.falls > 0 || r.wet) ? `<span class="falls">${rainAmount(r.falls, true)}</span>` : '';
     const words = [r.sky ? skyWord(r.sky.kind) : '', falls].filter(Boolean).join(', ');
     return (
       `<li>${r.sky ? icon(r.sky.kind, r.night, 38, r.stars) : '<span></span>'}` +
@@ -394,7 +410,10 @@ function hoursTab(parsed) {
     );
   };
   const days = [...new Set(rows.map((r) => r.time.slice(0, 10)))].map((date) => {
-    const values = rows.filter((r) => r.time.startsWith(date)).map((r) => r.value).filter((v) => v !== null);
+    const start = nowIndex(parsed);
+    const values = parsed.times.slice(start, start + HOURS_SHOWN)
+      .map((time, k) => (time.startsWith(date) ? hourFrom(parsed, 'temperature_2m', start + k).value : null))
+      .filter((v) => v !== null);
     return (
       `<h3><span>${dayName(date, dayAt(parsed, date))}</span>` +
       (values.length ? `<small>${t('fromTo', { a: temp(Math.min(...values)), b: temp(Math.max(...values)) })}</small>` : '') +

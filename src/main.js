@@ -9,8 +9,7 @@ import { summitWind } from './summit.js';
 import { MAX_HOURS, answerTrip, newTrip, readTrip, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
 import { createLearning } from './learn.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderLanguages, renderUnits, renderUpdates, renderKept, spotTitle, saveLabel, skyWeather, mood,
-} from './render.js';
+  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderLanguages, renderUnits, renderUpdates, renderKept, spotTitle, saveLabel, skyWeather, mood, sunSection } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
 import { startCounting } from './count.js';
 import { createRecent } from './recent.js';
@@ -225,6 +224,9 @@ function keepUp(back = false) {
   const step = nextStep({ parsed, open: isOpen(), back, loadedAt, retryAt, drawnHour });
   if (step === 'load') return loadFor(pick, { quiet: true });
   if (step === 'draw') return draw();
+  // The time of light left counts down by the minute.
+  const sun = contentEl.querySelector('.sunpath');
+  if (sun) sun.outerHTML = sunSection(parsed);
   if (isOpen() && tab === 'now' && isCurrent(parsed)) askRuns();
 }
 document.addEventListener('visibilitychange', () => keepUp(true));
