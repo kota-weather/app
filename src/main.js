@@ -889,14 +889,17 @@ function stepBack() {
   if (sheet.getState() !== 'hidden') close();
 }
 const layered = [$('results'), ...Object.values(pops).map($)];
+// While a window is open, the back button is left to the window itself, which then closes with its movement.
+const windows = ['news', 'more', 'choose'].map($);
 const back = createBack({
-  isOpen: () => sheet.getState() !== 'hidden' || layered.some((el) => !el.hidden),
+  isOpen: () => !windows.some((w) => w.open) && (sheet.getState() !== 'hidden' || layered.some((el) => !el.hidden)),
   step: stepBack,
   Watcher: window.CloseWatcher,
 });
 const opened = new MutationObserver(back.sync);
 for (const el of layered) opened.observe(el, { attributeFilter: ['hidden'] });
 opened.observe($('sheet'), { attributeFilter: ['data-state'] });
+for (const el of windows) opened.observe(el, { attributeFilter: ['open'] });
 back.sync();
 // Browsers without a watcher have no such back button, but they do have Escape.
 if (!window.CloseWatcher) document.addEventListener('keydown', (e) => e.key === 'Escape' && !document.querySelector('dialog[open]') && stepBack());
