@@ -369,6 +369,7 @@ async function renewSaved() {
 }
 renewSaved();
 window.addEventListener('online', () => {
+  overlay.renew();
   if (lost(true)) loadFor(pick);
   else if (keptAt && isOpen() && !loading) loadFor(pick, { quiet: true });
   renewSaved();
