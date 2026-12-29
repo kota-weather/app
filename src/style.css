@@ -12,14 +12,14 @@
   --right: calc(12px + env(safe-area-inset-right));
   /* Glass is only for the controls that float over the map; whatever is read stands on solid ground. */
   --font: 'Commissioner', system-ui, sans-serif;
-  /* One pixel of text as large as the phone or the browser is set to show text. Half as large again is the most the
-     layout has room for. Text inside charts and on the map stays as it is. */
-  --px: calc(clamp(14px, 1rem, 24px) / 16);
+  /* One pixel of text. A phone or browser set to larger text makes it only a little larger: by 40% of what was asked,
+     and at most a fifth. Text inside charts and on the map stays as it is. */
+  --px: calc((16px + (clamp(14px, 1rem, 24px) - 16px) * .4) / 16);
 }
 /* iPhones only tell their text size through this font, whose usual size is 17. */
 @supports (-webkit-touch-callout: none) {
   html { font: -apple-system-body; }
-  :root { --px: calc(clamp(15px, 1rem, 25.5px) / 17); }
+  :root { --px: calc((17px + (clamp(15px, 1rem, 25.5px) - 17px) * .4) / 17); }
 }
 
 * { box-sizing: border-box; }
