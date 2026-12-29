@@ -1,0 +1,34 @@
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { renderView, whenInText } from '../src/render.js';
+import { parseForecast, MODELS } from '../src/forecast.js';
+
+beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-22T11:30:00Z') }));
+afterEach(() => vi.useRealTimers());
+
+const stamps = (days) => Array.from({ length: days * 24 }, (_, i) => new Date(Date.UTC(2026, 11, 22, i)).toISOString().slice(0, 16));
+const dates = (days) => Array.from({ length: days }, (_, d) => stamps(days)[d * 24].slice(0, 10));
+
+// Ten models that agree, except where `change` says otherwise.
+function forecast(change = () => {}, days = 3) {
+  const times = stamps(days);
+  const hourly = { time: times };
+  const flat = { temperature_2m: 4, cloud_cover: 80, wind_speed_10m: 12, wind_direction_10m: 270, is_day: 1, weather_code: 3, precipitation: 0, snowfall: 0 };
+  for (const [v, x] of Object.entries(flat)) for (const m of MODELS) hourly[`${v}_${m}`] = times.map(() => x);
+  change((name, fill) => MODELS.forEach((m, k) => (hourly[`${name}_${m}`] = times.map((_, i) => fill(i, k)))));
+  return parseForecast({ utc_offset_seconds: 0, hourly, daily: { time: dates(days) } });
+}
+
+const rows = (html) => html.split('<li>').slice(1);
+
+describe('the sky of a day', () => {
+  it('counts rain in the last hour before midnight to the day it fell in', () => {
+    // Stamped 00:00 tomorrow: it fell from 23:00 to 24:00 today.
+    const p = forecast((set) => {
+      set('precipitation', (i) => (i === 24 ? 2 : 0));
+      set('weather_code', (i) => (i === 24 ? 63 : 3));
+    });
+    const [today, tomorrow] = rows(renderView('week', p, {}));
+    expect(today).toContain('Rain, 2.0 mm');
+    expect(tomorrow).not.toContain('Rain,');
+  });
+});

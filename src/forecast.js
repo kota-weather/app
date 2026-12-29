@@ -2,6 +2,7 @@ import { ask } from './ask.js';
 import { wallTime } from './clock.js';
 import { dayFade, hourFade } from './learn.js';
 import { MODELS, median } from './models.js';
+import { codeFrom } from './weather.js';
 import { betterWind } from './windfix.js';
 
 export { MODELS, median };
@@ -98,7 +99,8 @@ function dayFigures(parsed) {
     if (!Object.keys(parsed.hourly[variable]).length) continue;
     const late = HOUR_BEFORE.includes(variable) ? 1 : 0;
     parsed.daily[name] = Object.fromEntries(Object.entries(parsed.hourly[variable]).map(([model, series]) => [model, days.map((hours) => {
-      const values = hours.map((i) => series[i + late]);
+      // A code for rain or snow tells of the hour before its time, like the amounts (see codeFrom).
+      const values = hours.map((i) => (name === 'weather_code' ? codeFrom(series, i) : series[i + late]));
       if (!values.length || !values.every((v) => typeof v === 'number')) return null;
       return how === 'sum' ? values.reduce((a, b) => a + b, 0) : Math[how](...values);
     })]));
