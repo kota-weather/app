@@ -461,7 +461,7 @@ function weekTab(parsed) {
       `<span class="hi">${temp(hi.value)}</span><span class="lo">${temp(lo.value)}</span></button>` +
       `<div class="more" id="day${d}" inert><div><dl class="facts-list">` +
       fact(t('rain'), rainAmount(rain)) +
-      (chance === null ? '' : fact(t('chance'), `${num(chance)}%`)) +
+      (chance === null ? '' : fact(t('chanceDay'), `${num(chance)}%`)) +
       (snow >= 0.1 ? fact(t('snow'), snowWithUnit(snow)) : '') +
       fact(t('wind'), windWithUnit(day('wind_speed_10m_max', d).value)) +
       fact(t('gusts'), windWithUnit(day('wind_gusts_10m_max', d).value)) +
