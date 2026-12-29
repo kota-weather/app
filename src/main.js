@@ -23,7 +23,7 @@ import { groundUnder } from './ground.js';
 import { playOpening } from './opening.js';
 import { createMemory } from './remember.js';
 import { startSky } from './sky.js';
-import { roll, slideIn, glide } from './motion.js';
+import { roll, slideIn, glide, calm } from './motion.js';
 import { STEP } from './charts.js';
 import { greetBackup, joinPlaces, knownPlaces, searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
@@ -801,12 +801,37 @@ $('locate').addEventListener('click', () => {
 
 if (!pick) showHint(t('tapHint'));
 
-// A window grows out of what was tapped, and shrinks back into it when it closes.
+// A window starts as the very shape of what was tapped, stretches to its own, and goes back the same way.
+// Its sides move, not its scale, so a wide tile and a tall window meet without anything looking squeezed.
+function morph(dialog, back) {
+  const card = dialog.firstElementChild;
+  const to = dialog.getBoundingClientRect();
+  const shape = (r, borderRadius) => ({ margin: '0', left: `${r.x}px`, top: `${r.y}px`, width: `${r.width}px`, height: `${r.height}px`, maxWidth: 'none', maxHeight: 'none', borderRadius, overflow: 'hidden' });
+  const shapes = [shape(dialog.from, '12px'), shape(to, '24px')];
+  const timing = { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
+  // What is written keeps its final width, so no line breaks anew on the way.
+  card.style.width = `${to.width}px`;
+  const fade = card.animate(back ? [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 1 }], timing);
+  const move = dialog.animate(back ? shapes.reverse() : shapes, timing);
+  move.onfinish = () => {
+    card.style.width = '';
+    if (back) dialog.close();
+    move.cancel();
+    fade.cancel();
+  };
+}
+
 function openFrom(dialog, el) {
-  const box = el.getBoundingClientRect();
-  dialog.style.setProperty('--dx', `${box.x + box.width / 2 - innerWidth / 2}px`);
-  dialog.style.setProperty('--dy', `${box.y + box.height / 2 - innerHeight / 2}px`);
+  dialog.from = el.getBoundingClientRect();
   dialog.showModal();
+  if (!calm()) morph(dialog, false);
+}
+
+function shut(dialog) {
+  if (!dialog.open || dialog.classList.contains('closing')) return;
+  if (calm()) return dialog.close();
+  dialog.classList.add('closing');
+  morph(dialog, true);
 }
 
 // The two small menus. Returns whether one was open.
@@ -926,9 +951,9 @@ const choosing = (e) => {
     return openFrom($('choose'), e.target.closest('button'));
   }
   if (open === 'updates') {
-    closePops();
     $('news').innerHTML = renderUpdates();
-    return openFrom($('news'), e.target.closest('button'));
+    openFrom($('news'), e.target.closest('button'));
+    return closePops();
   }
   if (open) return openModels();
   if (!pref) return;
@@ -937,7 +962,7 @@ const choosing = (e) => {
   choosePref(storage, pref, value);
   applyPrefs();
   // A chosen language closes its window, so there is nothing to slide.
-  if (pref === 'lang') $('choose').close();
+  if (pref === 'lang') shut($('choose'));
   else glide(pressed(), from);
   // A closed spot gets its name in the new language when it is opened again.
   if (pref === 'lang' && pick) isOpen() ? nameSpot(pick) : (pick.near = undefined);
@@ -947,7 +972,16 @@ const choosing = (e) => {
 };
 for (const id of ['settings', 'choose']) $(id).addEventListener('click', choosing);
 // A tap on the dimmed map around the card closes it too.
-for (const id of ['news', 'more', 'choose']) $(id).addEventListener('click', (e) => (e.target === $(id) || e.target.closest('.close')) && $(id).close());
+for (const id of ['news', 'more', 'choose']) {
+  const dialog = $(id);
+  dialog.addEventListener('click', (e) => (e.target === dialog || e.target.closest('.close')) && shut(dialog));
+  // Escape and the phone's back button close it the same way.
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    shut(dialog);
+  });
+  dialog.addEventListener('close', () => dialog.classList.remove('closing'));
+}
 applyPrefs();
 startCounting(storage);
 

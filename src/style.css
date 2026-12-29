@@ -504,11 +504,9 @@ thead small { display: block; font-size: calc(12 * var(--px)); }
 
 /* What's new: a card over the dimmed map. */
 #news, #more, #choose { width: min(360px, calc(100vw - 32px)); max-height: min(560px, calc(100dvh - 48px)); padding: 0; border: 0; border-radius: 24px; overflow-y: auto; overscroll-behavior: contain; color: var(--ink); background: #fff; box-shadow: var(--lift), 0 24px 60px -16px rgba(31, 42, 51, .4); }
-#news, #more, #choose { opacity: 0; translate: var(--dx, 0) var(--dy, 24px); scale: .06; transition: opacity 260ms ease, translate 340ms var(--out), scale 340ms var(--out), display 340ms allow-discrete, overlay 340ms allow-discrete; }
-#news[open], #more[open], #choose[open] { opacity: 1; translate: 0 0; scale: 1; }
-@starting-style { #news[open], #more[open], #choose[open] { opacity: 0; translate: var(--dx, 0) var(--dy, 24px); scale: .06; } }
-#news::backdrop, #more::backdrop, #choose::backdrop { background: rgba(31, 42, 51, 0); transition: background-color 340ms, display 340ms allow-discrete, overlay 340ms allow-discrete; }
+#news::backdrop, #more::backdrop, #choose::backdrop { background: rgba(31, 42, 51, 0); transition: background-color 340ms; }
 #news[open]::backdrop, #more[open]::backdrop, #choose[open]::backdrop { background: rgba(31, 42, 51, .32); }
+#news.closing::backdrop, #more.closing::backdrop, #choose.closing::backdrop { background: rgba(31, 42, 51, 0); }
 @starting-style { #news[open]::backdrop, #more[open]::backdrop, #choose[open]::backdrop { background: rgba(31, 42, 51, 0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.94); } }
 @keyframes dim { from { opacity: 0; } }
