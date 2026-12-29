@@ -27,7 +27,7 @@ function start({ network, others = {}, pages = [], worker, registration = {} }) 
   const self = { serviceWorker: worker, registration: Object.assign(registration, { scope: HOME }), location: new URL(`${HOME}sw.js`), clients: { claim() {}, matchAll: async () => pages.map((url) => ({ url })) }, skipWaiting() {}, addEventListener: (name, run) => (heard[name] = run) };
   class Request { constructor(url) { this.url = full(url); } }
   const Response = { error: () => 'error' };
-  runInNewContext(source, { self, caches: { open, keys: async () => [...stores.keys()], delete: async (k) => stores.delete(k) }, fetch: (r) => network(full(r)), Request, Response, URL });
+  runInNewContext(source, { self, caches: { open, keys: async () => [...stores.keys()], delete: async (k) => stores.delete(k) }, fetch: (r) => network(full(r)), Request, Response, URL, setTimeout: (run) => setTimeout(run, 5) });
   async function send(name, event = {}) {
     const waits = [];
     let answer;
@@ -101,6 +101,23 @@ describe('service worker', () => {
     expect((await sw.get('./', 'navigate')).name).toBe('page of the next version');
     network = down;
     expect((await sw.get('./', 'navigate')).name).toBe(HOME);
+  });
+  it('opens its kept page when the server does not answer or answers with its own failure', async () => {
+    let network = async (url) => file(url);
+    const sw = start({ network: (url) => network(url) });
+    await sw.send('install');
+    network = () => new Promise(() => {});
+    expect((await sw.get('./', 'navigate')).name).toBe(HOME);
+    network = async () => ({ ...file('503 page', false), status: 503 });
+    expect((await sw.get('./', 'navigate')).name).toBe(HOME);
+  });
+  it('does not wait without end for the list of the map tiles when it has one', async () => {
+    const list = 'https://tiles.openfreemap.org/planet';
+    let network = async (url) => file(url);
+    const sw = start({ network: (url) => network(url) });
+    await sw.get(list);
+    network = () => new Promise(() => {});
+    expect((await sw.get(list)).name).toBe(list);
   });
   it('opens from files that the server marked as varying', async () => {
     let network = async (url) => ({ ...file(url), varies: true });

@@ -63,6 +63,15 @@ async function tidy() {
 
 self.addEventListener('activate', (event) => event.waitUntil(tidy().then(() => self.clients.claim())));
 
+// How long a kept copy waits for a fresh one before it is used.
+const PATIENCE = 3000;
+const KEEPING_MS = 30000;
+// The fresh answer, or the kept one when the fresh one fails, is the server's own failure, or takes too long.
+const orKept = (asked, kept) => Promise.race([
+  asked.then((fresh) => (fresh.status >= 500 ? kept : fresh), () => kept),
+  new Promise((done) => setTimeout(() => done(kept), PATIENCE)),
+]);
+
 async function answer(event) {
   const { request } = event;
   const cache = await caches.open(CACHE);
@@ -78,6 +87,11 @@ async function answer(event) {
       if (found) return found;
     }
   }
+  // A page that is kept is not held up by a weak connection or a failing server.
+  if (page) {
+    const spare = kept ?? await cache.match('./', { ignoreVary: true });
+    if (spare) return orKept(fetch(request), spare);
+  }
   try {
     const fresh = await fetch(request);
     // A page is never kept: it can already be the next version's, and without a connection its files would be missing.
@@ -85,7 +99,7 @@ async function answer(event) {
     return fresh;
   } catch {
     // Only a page may be replaced by the app's page. A missing script must fail as a missing script.
-    return kept ?? (page ? await cache.match('./', { ignoreVary: true }) : undefined) ?? Response.error();
+    return kept ?? Response.error();
   }
 }
 
@@ -109,14 +123,15 @@ async function answerMap(event) {
   const kept = await cache.match(request, { ignoreVary: true });
   // What is behind a tile's address never changes.
   if (kept && request.url !== MAP_LIST) return kept;
-  try {
-    const fresh = await fetch(request);
-    if (fresh.ok) event.waitUntil(keepTile(cache, request, fresh.clone()));
-    return fresh;
-  } catch (err) {
-    if (kept) return kept;
-    throw err;
-  }
+  const asked = fetch(request).then((fresh) => {
+    // The copy is taken here, before anyone reads the answer.
+    const saved = fresh.ok ? keepTile(cache, request, fresh.clone()) : null;
+    return { fresh, saved };
+  });
+  // The worker is kept awake for the copy, though not without end for a request that hangs.
+  event.waitUntil(Promise.race([asked.then(({ saved }) => saved).catch(() => {}), new Promise((done) => setTimeout(done, KEEPING_MS))]));
+  const fresh = asked.then((a) => a.fresh);
+  return kept ? orKept(fresh, kept) : fresh;
 }
 
 self.addEventListener('fetch', (event) => {
