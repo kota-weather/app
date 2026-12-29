@@ -377,7 +377,7 @@ function hoursTab(parsed) {
     const [falls, gusts] = [both('precipitation'), both('wind_gusts_10m')];
     const skies = [i, i + 1].map((k) => skyAt(parsed, k)).filter(Boolean);
     return {
-      time, value: at('temperature_2m'), wind: at('wind_speed_10m'),
+      time, value: at('temperature_2m'), feels: at('apparent_temperature'), wind: at('wind_speed_10m'),
       gust: gusts.length ? Math.max(...gusts) : null,
       falls: falls.reduce((sum, mm) => sum + mm, 0),
       wet: skies.some((sky) => isWet(sky.kind)),
@@ -390,14 +390,14 @@ function hoursTab(parsed) {
     return (
       `<li>${r.sky ? icon(r.sky.kind, r.night, 38, r.stars) : '<span></span>'}` +
       `<span class="what">${words || '–'}<small>${k ? hhmm(r.time) : t('nowShort')} · ${windWithUnit(r.wind)}, ${t('gusts')} ${wind(r.gust)}</small></span>` +
-      `<span class="value">${temp(r.value)}</span></li>`
+      `<span class="value">${temp(r.value)}${r.feels === null ? '' : `<small>${t('feelsShort')} ${temp(r.feels)}</small>`}</span></li>`
     );
   };
   const days = [...new Set(rows.map((r) => r.time.slice(0, 10)))].map((date) => {
     const values = rows.filter((r) => r.time.startsWith(date)).map((r) => r.value).filter((v) => v !== null);
     return (
       `<h3><span>${dayName(date, dayAt(parsed, date))}</span>` +
-      (values.length ? `<small>${temp(Math.min(...values))} ${t('to')} ${temp(Math.max(...values))}</small>` : '') +
+      (values.length ? `<small>${t('fromTo', { a: temp(Math.min(...values)), b: temp(Math.max(...values)) })}</small>` : '') +
       `</h3><ul>${rows.map((r, k) => (r.time.startsWith(date) ? row(r, k) : '')).join('')}</ul>`
     );
   });

@@ -374,7 +374,8 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .hours .what { font-size: calc(17 * var(--px)); }
 .hours .what small { display: block; font-size: calc(13 * var(--px)); color: var(--muted); }
 .hours .falls { color: #1c5cab; }
-.hours .value { font-size: calc(32 * var(--px)); line-height: 1; }
+.hours .value { font-size: calc(32 * var(--px)); line-height: 1; text-align: right; }
+.hours .value small { display: block; margin-top: 4px; font-size: calc(13 * var(--px)); color: var(--muted); }
 
 /* The sun over its mountain. */
 .sunpath { margin-top: 28px; }
