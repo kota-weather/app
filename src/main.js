@@ -233,6 +233,12 @@ document.addEventListener('visibilitychange', () => keepUp(true));
 window.addEventListener('pageshow', (e) => e.persisted && keepUp(true));
 setInterval(keepUp, 60 * 1000);
 
+// A forecast that arrives while the saved list or the trip is open waits for its turn: redrawing those would undo
+// what is being typed into them.
+function drawForecast(how) {
+  if (!showSaved) draw(how);
+}
+
 // Why there is no forecast, worded when shown, so it follows the chosen language.
 const whyFailed = (err) => () => (err.pause ? busyText('busy', err) : t(['offline', 'slow'].includes(err.message) ? err.message : 'failed'));
 
@@ -266,7 +272,7 @@ async function loadFor(next, { quiet = false } = {}) {
     const kept = await offline.find(next);
     if (id !== requestId || !loading || !kept) return;
     [parsed, loadedAt, keptAt] = [kept.parsed, kept.at, kept.at];
-    draw({ fresh: true });
+    drawForecast({ fresh: true });
   }, Math.max(0, PATIENCE_MS - (early ? Date.now() - early.at : 0)));
   try {
     const key = answerKey(next);
@@ -283,7 +289,7 @@ async function loadFor(next, { quiet = false } = {}) {
     keptAt = 0;
     loading = false;
     retryAt = 0;
-    draw({ fresh });
+    drawForecast({ fresh });
   } catch (err) {
     const kept = await offline.find(next);
     if (id !== requestId) return;
@@ -292,11 +298,11 @@ async function loadFor(next, { quiet = false } = {}) {
       const fresh = !keptAt;
       [parsed, loadedAt, keptAt] = [kept.parsed, kept.at, kept.at];
       retryAt = restUntil(err);
-      return draw({ fresh });
+      return drawForecast({ fresh });
     }
     limited = Boolean(err.pause);
     failed = whyFailed(err);
-    draw();
+    drawForecast();
     // The shortest limit is over within a minute, so an open panel then tries by itself.
     if (err.pause?.limit === 'minute') setTimeout(() => id === requestId && isOpen() && !document.hidden && loadFor(pick), err.pause.ms);
   } finally {
