@@ -3,7 +3,6 @@ import { consensusAt, agreement, hourFrom, HOUR_BEFORE, isCurrent, nowIndex, pla
 import { UPDATES } from './updates.js';
 import { codeFrom, skyAt, kindOf, isWet, compass } from './weather.js';
 import { findWarnings, hoursKnown, outlook, wetSpells } from './warnings.js';
-import { downPath } from './charts.js';
 import { colour } from './field.js';
 import { icon, glyph, starsFor, sunAt } from './icons.js';
 import { SNOW_CM, WET_MM } from './runs.js';
@@ -369,84 +368,37 @@ function spellsBlock(parsed, start) {
   return `<section class="spells"><h2>${t('layerRain')}</h2>${rows.length ? `<ul>${rows.join('')}</ul>` : ''}${known ? (rows.length ? '' : `<p>${t('sumDry', { h: HOURS_SHOWN })}</p>`) : `<p>${t(rows.length ? 'rainGaps' : 'rainUnknown')}</p>`}</section>`;
 }
 
-// The 48 hours run down the page. The further right a dot, the warmer; all rows share one scale with lines at
-// round degrees behind it, and the shade is how far apart the models are. The line is orange by day and
-// blue-purple by night. A row stands for two hours: what falls is their sum, the gusts their strongest.
-const DAY_LINE = '#d65a24';
-const NIGHT_LINE = '#5b5fb4';
+// The 48 hours as plain rows in columns: time, sky, temperature, wind. A row stands for two hours: what falls is
+// their sum, the gusts their strongest.
 function hoursTab(parsed) {
   const rows = hourSlice(parsed).map(({ time, i }) => {
     const at = (v, k = i) => hourFrom(parsed, v, k).value;
-    const all = consensusAt(parsed, 'temperature_2m', i).values.map((x) => x.value);
     const both = (v) => [i, i + 1].map((k) => at(v, k)).filter((x) => x !== null);
     const [falls, gusts] = [both('precipitation'), both('wind_gusts_10m')];
     const skies = [i, i + 1].map((k) => skyAt(parsed, k)).filter(Boolean);
     return {
-      time, i, all, value: at('temperature_2m'), wind: at('wind_speed_10m'),
+      time, value: at('temperature_2m'), wind: at('wind_speed_10m'),
       gust: gusts.length ? Math.max(...gusts) : null,
       falls: falls.reduce((sum, mm) => sum + mm, 0),
       wet: skies.some((sky) => isWet(sky.kind)),
       sky: skies[0], night: at('is_day') === 0, stars: starsFor(at('cloud_cover')),
     };
   });
-  // The scale holds everything drawn on it, and never less than ten degrees, so a calm day stays calm.
-  const seen = rows.flatMap((r) => [r.value, ...r.all]).filter((x) => x !== null);
-  const [coldest, warmest] = seen.length ? [Math.min(...seen), Math.max(...seen)] : [0, 10];
-  const span = Math.max(10, warmest - coldest);
-  const low = coldest - (span - (warmest - coldest)) / 2;
-  const x = (v) => +(108 + ((v - low) / span) * 112).toFixed(1);
-  const colourOf = (r) => (r.night ? NIGHT_LINE : DAY_LINE);
-  // A new day takes a line of its own, with its lowest and highest of the hours shown.
-  let y = 0;
-  const heads = [];
-  rows.forEach((r, k) => {
-    const date = r.time.slice(0, 10);
-    if (!k || date !== rows[k - 1].time.slice(0, 10)) {
-      const values = rows.filter((o) => o.time.startsWith(date)).map((o) => o.value).filter((v) => v !== null);
-      heads.push({ y, date, values });
-      y += 40;
-    }
-    r.y = y + 26;
-    y += 54;
-  });
-  const height = y + 18;
-  const known = rows.filter((r) => r.value !== null);
-  const line = known.map((r) => [x(r.value), r.y]);
-  const shaded = rows.filter((r) => r.all.length);
-  const band = shaded.length > 1
-    ? `<path class="spread" d="${downPath(shaded.map((r) => [x(Math.min(...r.all)) - 3, r.y]))}${downPath(shaded.map((r) => [x(Math.max(...r.all)) + 3, r.y]).reverse(), 'L')}Z"/>`
-    : '';
-  const colours = known.length > 1
-    ? `<linearGradient id="daylight" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${line[0][1]}" y2="${line.at(-1)[1]}">` +
-      known.map((r) => `<stop offset="${((r.y - line[0][1]) / (line.at(-1)[1] - line[0][1])).toFixed(3)}" stop-color="${colourOf(r)}"/>`).join('') +
-      `</linearGradient>`
-    : '';
-  // Lines at round numbers of the unit in use, named above and below.
-  const fahrenheit = prefs.temp === 'f';
-  const step = (span <= 15 ? 5 : 10) * (fahrenheit ? 2 : 1);
-  const degrees = [];
-  for (let d = Math.ceil(toTemp(low) / step) * step; d <= toTemp(low + span); d += step) degrees.push(d);
-  const guides = degrees.map((d) => {
-    const at = x(fahrenheit ? ((d - 32) * 5) / 9 : d);
-    const kind = d === (fahrenheit ? 32 : 0) ? ' freezing' : '';
-    return `<line class="guide${kind}" x1="${at}" x2="${at}" y1="0" y2="${height - 14}"/><text class="mark" x="${at}" y="-4">${d}°</text><text class="mark" x="${at}" y="${height - 2}">${d}°</text>`;
-  }).join('');
-  const dayHead = ({ y: top, date, values }) =>
-    `<text class="day" x="0" y="${top + 28}">${dayName(date, dayAt(parsed, date))}</text>` +
-    (values.length ? `<text class="range" x="360" y="${top + 28}">${temp(Math.min(...values))} ${t('to')} ${temp(Math.max(...values))}</text>` : '');
   const row = (r, k) =>
-    `<text class="time${k ? '' : ' first'}" x="0" y="${r.y + (r.falls > 0 || r.wet ? -2 : 5)}">${k ? hhmm(r.time) : t('nowShort')}</text>` +
-    (r.falls > 0 || r.wet ? `<text class="falls" x="0" y="${r.y + 14}">${rainAmount(r.falls, r.wet)}</text>` : '') +
-    (r.sky ? `<g transform="translate(58 ${r.y - 16})">${icon(r.sky.kind, r.night, 32, r.stars)}</g>` : '') +
-    (r.value === null
-      ? `<text class="value" x="278" y="${r.y + 8}">–</text>`
-      : `<circle cx="${x(r.value)}" cy="${r.y}" r="${k ? 4.5 : 7}" class="dot" fill="${colourOf(r)}"/><text class="value" x="278" y="${r.y + 8}">${temp(r.value)}</text>`) +
-    `<text class="wind" x="360" y="${r.y}">${windWithUnit(r.wind)}</text><text class="gust" x="360" y="${r.y + 15}">${t('gusts')} ${wind(r.gust)}</text>`;
-  return (
-    `<div class="hours"><svg viewBox="0 -18 360 ${height + 18}"><defs>${colours}</defs>${guides}${band}` +
-    `<path class="course" d="${downPath(line)}" stroke="${colours ? 'url(#daylight)' : DAY_LINE}"/>${heads.map(dayHead).join('')}${rows.map(row).join('')}</svg></div>` +
-    spellsBlock(parsed, nowIndex(parsed))
-  );
+    `<li><span class="time">${k ? hhmm(r.time) : t('nowShort')}` +
+    (r.falls > 0 || r.wet ? `<small class="falls">${rainAmount(r.falls, r.wet)}</small>` : '') +
+    `</span>${r.sky ? icon(r.sky.kind, r.night, 32, r.stars) : '<span></span>'}` +
+    `<span class="value">${temp(r.value)}</span>` +
+    `<span class="wind">${windWithUnit(r.wind)}<small>${t('gusts')} ${wind(r.gust)}</small></span></li>`;
+  const days = [...new Set(rows.map((r) => r.time.slice(0, 10)))].map((date) => {
+    const values = rows.filter((r) => r.time.startsWith(date)).map((r) => r.value).filter((v) => v !== null);
+    return (
+      `<h3><span>${dayName(date, dayAt(parsed, date))}</span>` +
+      (values.length ? `<small>${temp(Math.min(...values))} ${t('to')} ${temp(Math.max(...values))}</small>` : '') +
+      `</h3><ul>${rows.map((r, k) => (r.time.startsWith(date) ? row(r, k) : '')).join('')}</ul>`
+    );
+  });
+  return `<div class="hours">${days.join('')}</div>` + spellsBlock(parsed, nowIndex(parsed));
 }
 
 function weekTab(parsed) {
