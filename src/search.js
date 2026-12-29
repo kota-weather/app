@@ -59,7 +59,10 @@ const written = (kind) => (kind.charAt(0).toUpperCase() + kind.slice(1)).replace
 export async function knownPlaces(query, saved = [], world = false) {
   const typed = soundOf(query);
   if (!typed) return [];
-  const own = saved.filter((s) => s.name && ` ${soundOf(s.name)}`.includes(` ${typed}`)).map((s) => ({ ...s, kind: 'Saved', area: '', fit: 0 }));
+  // A name from the map follows the chosen language, as in the saved list.
+  const own = saved.filter((s) => s.name && ` ${soundOf(s.name)}`.includes(` ${typed}`)).map((s) => (
+    { ...s, name: s.own ? s.name : inScript(s.name, prefs.lang), kind: 'Saved', area: '', fit: 0 }
+  ));
   const names = await loadNames().catch(() => []);
   // A place that is saved is not listed a second time.
   const isOwn = (p) => own.some((s) => distanceKm(s, p) < 1.5 && p.sounds.includes(soundOf(s.name)));
@@ -69,7 +72,7 @@ export async function knownPlaces(query, saved = [], world = false) {
   });
   if (!world) return [...own, ...found].slice(0, MOST);
   const abroad = findCities(await loadCities().catch(() => []), query).map((c) => (
-    { name: c[prefs.lang], kind: 'City', area: countryName(c.country), lat: c.lat, lon: c.lon, fit: c.fit, alias: c.alias, large: true }
+    { name: c[prefs.lang], kind: 'City', area: countryName(c.country), lat: c.lat, lon: c.lon, fit: c.fit, alias: c.alias, large: true, sounds: c.sounds }
   )).filter((c) => !own.some((s) => distanceKm(s, c) < CITY_KM && soundOf(s.name) === soundOf(c.name)));
   // A city, at home or abroad, goes before a village that fits as well.
   const small = (p) => (['City', 'Town'].includes(p.kind) ? 0 : 1);
@@ -79,7 +82,9 @@ export async function knownPlaces(query, saved = [], world = false) {
 // The device's own answers and the service's in one list, each place once. What already stands in the list keeps its
 // place, so nothing moves under a finger.
 export function joinPlaces(known, others) {
-  const more = others.filter((o) => !known.some((k) => distanceKm(k, o) < (k.large || o.large ? CITY_KM : 1.5) && soundOf(k.name) === soundOf(o.name)));
+  // A large city is known by all its names: "Wien" from the service is the Виена already listed.
+  const same = (k, o) => soundOf(k.name) === soundOf(o.name) || Boolean(k.sounds?.includes(`|${soundOf(o.name)}|`));
+  const more = others.filter((o) => !known.some((k) => distanceKm(k, o) < (k.large || o.large ? CITY_KM : 1.5) && same(k, o)));
   return [...known, ...more].slice(0, MOST + 4);
 }
 
