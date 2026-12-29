@@ -356,9 +356,6 @@ export function hourSlice(parsed) {
   return parsed.times.slice(start, start + HOURS_SHOWN).map((time, k) => ({ time, i: start + k })).filter((_, k) => k % 2 === 0);
 }
 
-// From cold to warm, in degrees Celsius.
-const heat = (v) => (v <= -10 ? '#2b4f9e' : v <= 0 ? '#3b76c4' : v <= 8 ? '#3f929a' : v <= 15 ? '#c48f1d' : '#e2622b');
-
 // When it rains and how much, in words and numbers, with the blue of the map for how hard.
 function spellsBlock(parsed, start) {
   const spells = wetSpells(parsed, start);
@@ -372,8 +369,11 @@ function spellsBlock(parsed, start) {
   return `<section class="spells"><h2>${t('layerRain')}</h2>${rows.length ? `<ul>${rows.join('')}</ul>` : ''}${known ? (rows.length ? '' : `<p>${t('sumDry', { h: HOURS_SHOWN })}</p>`) : `<p>${t(rows.length ? 'rainGaps' : 'rainUnknown')}</p>`}</section>`;
 }
 
-// The 48 hours run down the page. The further right a dot, the warmer; all rows share one scale, and the shade
-// is how far apart the models are. A row stands for two hours: what falls is their sum, the gusts their strongest.
+// The 48 hours run down the page. The further right a dot, the warmer; all rows share one scale with lines at
+// round degrees behind it, and the shade is how far apart the models are. The line is orange by day and
+// blue-purple by night. A row stands for two hours: what falls is their sum, the gusts their strongest.
+const DAY_LINE = '#d65a24';
+const NIGHT_LINE = '#5b5fb4';
 function hoursTab(parsed) {
   const rows = hourSlice(parsed).map(({ time, i }) => {
     const at = (v, k = i) => hourFrom(parsed, v, k).value;
@@ -393,7 +393,9 @@ function hoursTab(parsed) {
   const seen = rows.flatMap((r) => [r.value, ...r.all]).filter((x) => x !== null);
   const [coldest, warmest] = seen.length ? [Math.min(...seen), Math.max(...seen)] : [0, 10];
   const span = Math.max(10, warmest - coldest);
-  const x = (v) => +(108 + ((v - coldest + (span - (warmest - coldest)) / 2) / span) * 116).toFixed(1);
+  const low = coldest - (span - (warmest - coldest)) / 2;
+  const x = (v) => +(108 + ((v - low) / span) * 112).toFixed(1);
+  const colourOf = (r) => (r.night ? NIGHT_LINE : DAY_LINE);
   // A new day takes a line of its own, with its lowest and highest of the hours shown.
   let y = 0;
   const heads = [];
@@ -415,13 +417,20 @@ function hoursTab(parsed) {
     ? `<path class="spread" d="${downPath(shaded.map((r) => [x(Math.min(...r.all)) - 3, r.y]))}${downPath(shaded.map((r) => [x(Math.max(...r.all)) + 3, r.y]).reverse(), 'L')}Z"/>`
     : '';
   const colours = known.length > 1
-    ? `<linearGradient id="heat" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${line[0][1]}" y2="${line.at(-1)[1]}">` +
-      known.map((r) => `<stop offset="${((r.y - line[0][1]) / (line.at(-1)[1] - line[0][1])).toFixed(3)}" stop-color="${heat(r.value)}"/>`).join('') +
+    ? `<linearGradient id="daylight" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${line[0][1]}" y2="${line.at(-1)[1]}">` +
+      known.map((r) => `<stop offset="${((r.y - line[0][1]) / (line.at(-1)[1] - line[0][1])).toFixed(3)}" stop-color="${colourOf(r)}"/>`).join('') +
       `</linearGradient>`
     : '';
-  const freezing = seen.length && coldest <= 0 && warmest >= 0
-    ? `<line class="freezing" x1="${x(0)}" x2="${x(0)}" y1="0" y2="${height - 14}"/><text class="freezing" x="${x(0)}" y="${height - 2}">${t('freezingLine')}</text>`
-    : '';
+  // Lines at round numbers of the unit in use, named above and below.
+  const fahrenheit = prefs.temp === 'f';
+  const step = (span <= 15 ? 5 : 10) * (fahrenheit ? 2 : 1);
+  const degrees = [];
+  for (let d = Math.ceil(toTemp(low) / step) * step; d <= toTemp(low + span); d += step) degrees.push(d);
+  const guides = degrees.map((d) => {
+    const at = x(fahrenheit ? ((d - 32) * 5) / 9 : d);
+    const kind = d === (fahrenheit ? 32 : 0) ? ' freezing' : '';
+    return `<line class="guide${kind}" x1="${at}" x2="${at}" y1="0" y2="${height - 14}"/><text class="mark" x="${at}" y="-4">${d}°</text><text class="mark" x="${at}" y="${height - 2}">${d}°</text>`;
+  }).join('');
   const dayHead = ({ y: top, date, values }) =>
     `<text class="day" x="0" y="${top + 28}">${dayName(date, dayAt(parsed, date))}</text>` +
     (values.length ? `<text class="range" x="360" y="${top + 28}">${temp(Math.min(...values))} ${t('to')} ${temp(Math.max(...values))}</text>` : '');
@@ -430,12 +439,12 @@ function hoursTab(parsed) {
     (r.falls > 0 || r.wet ? `<text class="falls" x="0" y="${r.y + 14}">${rainAmount(r.falls, r.wet)}</text>` : '') +
     (r.sky ? `<g transform="translate(58 ${r.y - 16})">${icon(r.sky.kind, r.night, 32, r.stars)}</g>` : '') +
     (r.value === null
-      ? `<text class="value" x="112" y="${r.y + 7}">–</text>`
-      : `<circle cx="${x(r.value)}" cy="${r.y}" r="${k ? 4.5 : 7}" fill="${heat(r.value)}"/><text class="value" x="${(r.all.length ? x(Math.max(r.value, ...r.all)) : x(r.value)) + 12}" y="${r.y + 8}">${temp(r.value)}</text>`) +
+      ? `<text class="value" x="278" y="${r.y + 8}">–</text>`
+      : `<circle cx="${x(r.value)}" cy="${r.y}" r="${k ? 4.5 : 7}" class="dot" fill="${colourOf(r)}"/><text class="value" x="278" y="${r.y + 8}">${temp(r.value)}</text>`) +
     `<text class="wind" x="360" y="${r.y}">${windWithUnit(r.wind)}</text><text class="gust" x="360" y="${r.y + 15}">${t('gusts')} ${wind(r.gust)}</text>`;
   return (
-    `<div class="hours"><svg viewBox="0 0 360 ${height}"><defs>${colours}</defs>${freezing}${band}` +
-    `<path class="heat" d="${downPath(line)}"${colours ? ' stroke="url(#heat)"' : ' stroke="#3f929a"'}/>${heads.map(dayHead).join('')}${rows.map(row).join('')}</svg></div>` +
+    `<div class="hours"><svg viewBox="0 -18 360 ${height + 18}"><defs>${colours}</defs>${guides}${band}` +
+    `<path class="course" d="${downPath(line)}" stroke="${colours ? 'url(#daylight)' : DAY_LINE}"/>${heads.map(dayHead).join('')}${rows.map(row).join('')}</svg></div>` +
     spellsBlock(parsed, nowIndex(parsed))
   );
 }

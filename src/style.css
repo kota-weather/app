@@ -339,18 +339,30 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .wx .core { fill: #ffcb2e; }
 .wx .moon, .wx .star { fill: #6377b8; }
 .wx .moon { stroke: #6377b8; stroke-width: .6; stroke-linejoin: round; }
-.wx .cloud { fill: #a9bac7; stroke: #fff; stroke-width: 1.4; }
+.wx .cloud { fill: #a9bac7; }
 .wx .cloud.light { fill: #c2d0da; }
 .wx .cloud.dark { fill: #8fa6b8; }
+.wx .rim { stroke: #fff; stroke-width: 2.6; stroke-linejoin: round; }
 .wx .drop { stroke: #2f7fd6; stroke-width: 2.4; stroke-linecap: round; }
 .wx .flake { fill: #2f7fd6; }
 .wx .bolt { fill: #f7a800; stroke: #8a6400; stroke-width: .8; }
 .wx .mist { stroke: #8496a3; stroke-width: 2; stroke-linecap: round; fill: none; }
-.wx .spin { animation: spin 24s linear infinite; transform-origin: center; transform-box: fill-box; }
+.wx .spin, .wx .heap, .wx .star, .wx .moon { transform-origin: center; transform-box: fill-box; }
+.wx .spin { animation: spin 24s linear infinite; }
 .wx .fall { animation: fall-down 2.4s linear infinite; }
-.wx .cloud { animation: drift 6s ease-in-out infinite alternate; }
+.wx .cloud { animation: drift 5s ease-in-out infinite alternate; }
+.wx .heap { animation: swell 5.1s ease-in-out infinite; }
+.wx .star { animation: blink 2.6s ease-in-out infinite; }
+.wx .star + .star { animation-delay: -1.3s; }
+.wx .moon { animation: rock 4.5s ease-in-out infinite alternate; }
+.wx .bolt { animation: flash 3.2s linear infinite; }
+.wx .mist { animation: drift 3.5s ease-in-out infinite alternate-reverse; }
 @keyframes spin { to { rotate: 360deg; } }
-@keyframes drift { from { translate: -.8px 0; } to { translate: .8px 0; } }
+@keyframes drift { from { translate: -1.4px 0; } to { translate: 1.4px 0; } }
+@keyframes swell { 50% { scale: 1.14; } }
+@keyframes blink { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: .2; scale: .55; } }
+@keyframes rock { from { rotate: -10deg; } to { rotate: 10deg; } }
+@keyframes flash { 0%, 62%, 72%, 100% { opacity: 1; } 66%, 78% { opacity: .25; } }
 @keyframes fall-down { 0% { translate: 0 -3px; opacity: 0; } 30%, 70% { opacity: 1; } 100% { translate: 0 4px; opacity: 0; } }
 
 /* The 48 hours, one line running down. */
@@ -358,16 +370,17 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .hours > svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; overflow: visible; font-variant-numeric: tabular-nums; }
 .hours text { fill: var(--muted); font-size: 14px; }
 .hours .first, .hours .value, .hours .day { fill: var(--ink); }
-.hours .value { font-size: 23px; }
+.hours .value { font-size: 23px; text-anchor: end; }
 .hours .day { font-size: 21px; font-weight: 500; }
 .hours .range, .hours .wind, .hours .gust { text-anchor: end; }
 .hours .range, .hours .gust { font-size: 12px; }
 .hours .falls { fill: var(--blue); font-size: 12px; }
 .hours .spread { fill: rgba(31, 42, 51, .08); }
-.hours .heat { fill: none; stroke-width: 5; stroke-linecap: round; }
-.hours circle:not(.core, .flake) { stroke: #fff; stroke-width: 2; }
-.hours line.freezing { stroke: #3b76c4; stroke-dasharray: 3 5; opacity: .5; }
-.hours text.freezing { fill: #3b76c4; font-size: 11px; text-anchor: middle; }
+.hours .course { fill: none; stroke-width: 4; stroke-linecap: round; }
+.hours .dot { stroke: #fff; stroke-width: 2; }
+.hours .guide { stroke: rgba(31, 42, 51, .1); }
+.hours .guide.freezing { stroke: #3b76c4; stroke-dasharray: 3 5; opacity: .6; }
+.hours text.mark { font-size: 11px; text-anchor: middle; }
 
 /* The sun over its mountain. */
 .sunpath { margin-top: 28px; }

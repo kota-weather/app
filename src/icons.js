@@ -1,5 +1,5 @@
-// Small weather drawings, coloured by CSS. The sun turns, clouds drift and what falls keeps falling; a device set
-// to less motion shows them still.
+// Small weather drawings, coloured by CSS. The sun turns, the moon rocks, stars blink, clouds drift and swell and
+// what falls keeps falling; a device set to less motion shows them still.
 const burst = (cx, cy, r) => {
   const points = Array.from({ length: 24 }, (_, i) => {
     const [a, q] = [(i * Math.PI) / 12, i % 2 ? r * 0.74 : r];
@@ -11,7 +11,11 @@ const burst = (cx, cy, r) => {
 const CRESCENT = 'M13.75 4.21A12 12 0 1 0 26.42 21.95A11 11 0 0 1 13.75 4.21Z';
 const star = (x, y, r) => `<path class="star" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z"/>`;
 const moon = (stars) => `<g transform="translate(-2 2) scale(.94)"><path class="moon" d="${CRESCENT}"/></g>` + (stars ? star(24, 8, 4.5) : '') + (stars > 1 ? star(29, 16, 2.8) : '');
-const cloud = (move = '', tone = '') => `<g transform="translate(${move || '0 -2'})"><path class="cloud${tone}" d="M9 26a6.5 6.5 0 0 1-.6-13 8 8 0 0 1 15.4-1A7 7 0 0 1 23 26z"/></g>`;
+// A cloud is three round heaps on a flat bank, each swelling in its own time, so its shape keeps changing. The
+// shapes are drawn twice: first their white rim, then their fill over it, so no rim shows inside the cloud.
+const HEAPS = [[10, 20, 6], [16.5, 15.5, 8], [23.5, 19.5, 6.5]];
+const shapes = () => HEAPS.map(([x, y, r], i) => `<circle class="heap" style="animation-delay:-${(i * 1.7).toFixed(1)}s" cx="${x}" cy="${y}" r="${r}"/>`).join('') + '<rect x="10" y="18" width="13.5" height="8"/>';
+const cloud = (move = '', tone = '') => `<g transform="translate(${move || '0 -2'})"><g class="cloud${tone}"><g class="rim">${shapes()}</g><g>${shapes()}</g></g></g>`;
 const falling = (xs, draw) => xs.map((x, i) => `<g class="fall" style="animation-delay:-${(i * 0.8).toFixed(1)}s">${draw(x, i)}</g>`).join('');
 const drops = (xs) => falling(xs, (x) => `<line class="drop" x1="${x}" y1="24" x2="${x - 2}" y2="29"/>`);
 
@@ -22,7 +26,7 @@ export function icon(kind, night = false, size = 28, stars = 1) {
   const wet = () => cloud('0 -5', ' dark');
   const body = {
     clear: () => (night ? moon(stars) : burst(16, 16, 13)),
-    partly: () => (night ? `<g transform="translate(8 -3) scale(.75)">${moon(0)}</g>` : burst(21, 11, 10)) + cloud('-2 3', ' light'),
+    partly: () => (night ? `<g transform="translate(11 -4) scale(.8)">${moon(0)}</g>` : burst(21, 11, 10)) + cloud('-2 3', ' light'),
     cloudy: () => cloud(),
     fog: () => cloud('0 -5') + '<path class="mist" d="M6 25h20M9 29h16"/>',
     drizzle: () => wet() + drops([13, 21]),
