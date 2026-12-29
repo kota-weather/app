@@ -368,8 +368,8 @@ function spellsBlock(parsed, start) {
   return `<section class="spells"><h2>${t('layerRain')}</h2>${rows.length ? `<ul>${rows.join('')}</ul>` : ''}${known ? (rows.length ? '' : `<p>${t('sumDry', { h: HOURS_SHOWN })}</p>`) : `<p>${t(rows.length ? 'rainGaps' : 'rainUnknown')}</p>`}</section>`;
 }
 
-// The 48 hours as plain rows in columns: time, sky, temperature, wind. A row stands for two hours: what falls is
-// their sum, the gusts their strongest.
+// The 48 hours as plain rows: the sky as a drawing, then in words with the time and wind under them, then the
+// temperature. A row stands for two hours: what falls is their sum, the gusts their strongest.
 function hoursTab(parsed) {
   const rows = hourSlice(parsed).map(({ time, i }) => {
     const at = (v, k = i) => hourFrom(parsed, v, k).value;
@@ -384,12 +384,15 @@ function hoursTab(parsed) {
       sky: skies[0], night: at('is_day') === 0, stars: starsFor(at('cloud_cover')),
     };
   });
-  const row = (r, k) =>
-    `<li><span class="time">${k ? hhmm(r.time) : t('nowShort')}` +
-    (r.falls > 0 || r.wet ? `<small class="falls">${rainAmount(r.falls, r.wet)}</small>` : '') +
-    `</span>${r.sky ? icon(r.sky.kind, r.night, 32, r.stars) : '<span></span>'}` +
-    `<span class="value">${temp(r.value)}</span>` +
-    `<span class="wind">${windWithUnit(r.wind)}<small>${t('gusts')} ${wind(r.gust)}</small></span></li>`;
+  const row = (r, k) => {
+    const falls = r.falls > 0 || r.wet ? `<span class="falls">${rainAmount(r.falls, r.wet)}</span>` : '';
+    const words = [r.sky ? skyWord(r.sky.kind) : '', falls].filter(Boolean).join(', ');
+    return (
+      `<li>${r.sky ? icon(r.sky.kind, r.night, 38, r.stars) : '<span></span>'}` +
+      `<span class="what">${words || '–'}<small>${k ? hhmm(r.time) : t('nowShort')} · ${windWithUnit(r.wind)}, ${t('gusts')} ${wind(r.gust)}</small></span>` +
+      `<span class="value">${temp(r.value)}</span></li>`
+    );
+  };
   const days = [...new Set(rows.map((r) => r.time.slice(0, 10)))].map((date) => {
     const values = rows.filter((r) => r.time.startsWith(date)).map((r) => r.value).filter((v) => v !== null);
     return (
