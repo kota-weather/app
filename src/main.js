@@ -219,6 +219,9 @@ const lost = (online) => askAnew({ open: isOpen(), shown: Boolean(parsed), loadi
 function keepUp(back = false) {
   if (document.hidden) return;
   if (back) overlay.renew();
+  // A trip planned in an earlier hour may still recommend starts that have passed, or call yesterday today.
+  const form = trip?.state === 'done' && contentEl.querySelector('form');
+  if (form && Math.floor(Date.now() / 3600000) !== Math.floor(trip.plannedAt / 3600000)) return planNow(new FormData(form));
   if (back && lost()) return loadFor(pick);
   if (!parsed || loading) return;
   const step = nextStep({ parsed, open: isOpen(), back, loadedAt, retryAt, drawnHour });
@@ -495,7 +498,7 @@ async function tripForecast(place) {
 }
 
 async function planNow(data) {
-  const asked = { ...readTrip(trip, data), state: 'busy' };
+  const asked = { ...readTrip(trip, data), state: 'busy', plannedAt: Date.now() };
   trip = asked;
   draw();
   const done = await answerTrip(asked, tripForecast).catch((err) => ({ ...asked, state: 'failed', why: whyFailed(err) }));
