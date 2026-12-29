@@ -1007,4 +1007,9 @@ startCounting(storage);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  // The map's list of tiles is asked for before the worker is there on a first visit, so it is asked for once more, to be
+  // kept. Without it a map without a connection has no roads or names.
+  if (!navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => fetch('https://tiles.openfreemap.org/planet').catch(() => {}), { once: true });
+  }
 }
