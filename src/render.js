@@ -203,8 +203,12 @@ function freezingBlock(level, elevation) {
   );
 }
 
-const minutes = (iso) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
-const localMinutes = (parsed, now) => minutes(placeTime(parsed, now.getTime()));
+// Where the sun does not rise, both times are the same; where it does not set, they are a whole day apart.
+function lit(rise, set) {
+  if (!rise || !set) return false;
+  const length = Date.parse(`${set}Z`) - Date.parse(`${rise}Z`);
+  return length > 0 && length < 86400000;
+}
 
 // The moment a clock of the place shows a written time. Counted this way, a night on which the clocks change has
 // its true length.
@@ -217,13 +221,19 @@ function momentOf(parsed, iso) {
 // Where the sun is between rising (0) and setting (1), or null when it is down, and the minutes until it next
 // sets or rises, or null when the forecast does not say.
 export function sunPlace(parsed, now = new Date()) {
-  const [rise, set] = ['sunrise', 'sunset'].map((v) => modelsOf(parsed).map((m) => parsed.daily[v]?.[m]?.[todayIndex(parsed, now)]).find(Boolean));
+  const moment = Math.floor(now.getTime() / 60000) * 60000;
+  const of = (d) => ['sunrise', 'sunset'].map((v) => modelsOf(parsed).map((m) => parsed.daily[v]?.[m]?.[d]).find(Boolean));
+  let day = todayIndex(parsed, now);
+  // Far north and south the sun can set after midnight: until then it is still yesterday's.
+  const [, last] = of(day - 1);
+  if (last && momentOf(parsed, last) > moment && lit(...of(day - 1))) day -= 1;
+  const [rise, set] = of(day);
   if (!rise || !set) return null;
-  const k = (localMinutes(parsed, now) - minutes(rise)) / (minutes(set) - minutes(rise));
-  const at = k >= 0 && k <= 1 ? k : null;
-  const next = at !== null ? set : localMinutes(parsed, now) < minutes(rise) ? rise : sunriseOn(parsed, todayIndex(parsed, now) + 1);
-  const left = next ? Math.round((momentOf(parsed, next) - Math.floor(now.getTime() / 60000) * 60000) / 60000) : null;
-  return { rise, set, length: minutes(set) - minutes(rise), at, left };
+  const [up, down] = [momentOf(parsed, rise), momentOf(parsed, set)];
+  const at = lit(rise, set) && moment >= up && moment <= down ? (moment - up) / (down - up) : null;
+  const next = at !== null ? set : moment < up ? rise : sunriseOn(parsed, day + 1);
+  const left = next ? Math.round((momentOf(parsed, next) - moment) / 60000) : null;
+  return { rise, set, length: lit(rise, set) ? Math.round((down - up) / 60000) : 0, at, left };
 }
 
 // Contour lines of a mountain, the horizon the sun travels over.
@@ -446,7 +456,7 @@ function weekTab(parsed) {
     if (rainy && sky?.kind === 'snow') sky = { kind: 'rain' };
     const amount = snow >= 0.1 && !rainy ? snowWithUnit(snow) : rain >= 0.1 ? rainAmount(rain) : '';
     const words = [sky ? skyWord(sky.kind) : '', amount].filter(Boolean).join(', ');
-    const sun = (v) => hhmm(modelsOf(parsed).map((m) => parsed.daily[v]?.[m]?.[d]).find(Boolean));
+    const [rise, set] = ['sunrise', 'sunset'].map((v) => modelsOf(parsed).map((m) => parsed.daily[v]?.[m]?.[d]).find(Boolean));
     const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
     return (
       `<li><button type="button" class="day" aria-expanded="false" aria-controls="day${d}">` +
@@ -459,7 +469,7 @@ function weekTab(parsed) {
       fact(t('wind'), windWithUnit(day('wind_speed_10m_max', d).value)) +
       fact(t('gusts'), windWithUnit(day('wind_gusts_10m_max', d).value)) +
       fact(t('uv'), num(day('uv_index_max', d).value, 1)) +
-      fact(t('sunTimes'), `${sun('sunrise')} ${t('to')} ${sun('sunset')}`) +
+      (rise && set && !lit(rise, set) ? '' : fact(t('sunTimes'), `${hhmm(rise)} ${t('to')} ${hhmm(set)}`)) +
       (range(values) ? fact(t('highAcross'), range(values)) : '') +
       `</dl>${agreeLine(agreement('temperature_2m_max', values))}</div></div></li>`
     );
