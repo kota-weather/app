@@ -173,6 +173,14 @@ function learnedWind(parsed, index, value, values) {
 
 const LEARNED = ['temperature_2m', 'temperature_2m_max', 'temperature_2m_min'];
 
+// Directions cannot be sorted across north, so each model's is an arrow and they are added up.
+// Arrows that cancel each other out point nowhere.
+function heading(degrees) {
+  const sum = (f) => degrees.reduce((a, d) => a + f((d * Math.PI) / 180), 0);
+  const [x, y] = [sum(Math.cos), sum(Math.sin)];
+  return Math.hypot(x, y) < 1e-6 ? null : ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
 export function consensusAt(parsed, variable, index, scope = 'hourly') {
   const byModel = parsed[scope]?.[variable] ?? {};
   const values = [];
@@ -181,7 +189,7 @@ export function consensusAt(parsed, variable, index, scope = 'hourly') {
     if (typeof v === 'number' && Number.isFinite(v)) values.push({ model, value: v });
   }
   const nums = values.map((x) => x.value);
-  let value = median(nums);
+  let value = variable === 'wind_direction_10m' ? heading(nums) : median(nums);
   if (parsed.trust) {
     const fade = scope === 'daily' ? dayFade(index) : hourFade(index);
     if (LEARNED.includes(variable)) value = lean(values.map((x) => [x.model, x.value]), parsed.trust, fade);

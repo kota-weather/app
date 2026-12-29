@@ -276,7 +276,7 @@ export function skyWeather(parsed, now = new Date()) {
     rain: wet ? Math.max(rain, 0.1) : 0,
     snow: kind === 'snow' ? Math.max(at('snowfall').value ?? 0, 0.1) : 0,
     wind: at('wind_speed_10m').value ?? 0,
-    from: at('wind_direction_10m').values[0]?.value ?? 270,
+    from: at('wind_direction_10m').value ?? 270,
     night: at('is_day').value === 0,
     sun: sunPlace(parsed, now)?.at ?? null,
   };
@@ -334,7 +334,7 @@ function nowTab(parsed, elevation) {
   const vals = temps.values.map((v) => v.value);
   const sky = skyAt(parsed, i);
   const night = at('is_day').value === 0;
-  const dir = at('wind_direction_10m').values[0]?.value;
+  const dir = at('wind_direction_10m').value ?? undefined;
   const next3 = [0, 1, 2].map((k) => hourFrom(parsed, 'precipitation', i + k).value);
   const rain3 = next3.includes(null) ? null : next3.reduce((s, mm) => s + mm, 0);
   const day = (v) => consensusAt(parsed, v, todayIndex(parsed), 'daily').value;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { renderView, whenInText } from '../src/render.js';
+import { renderView, skyWeather, whenInText } from '../src/render.js';
 import { parseForecast, MODELS } from '../src/forecast.js';
 
 beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-22T11:30:00Z') }));
@@ -61,5 +61,17 @@ describe('the next three hours', () => {
     const html = panel((set) => set('weather_code', (i) => (i === 14 ? 51 : 3)));
     expect(html).toContain('under 0.1 mm');
     expect(html).not.toContain('<span>Dry</span></p><div class="scale">');
+  });
+});
+
+describe('the wind direction', () => {
+  it('is that of the models together, not of the first one', () => {
+    const p = forecast((set) => set('wind_direction_10m', (i, model) => (model === 0 ? 90 : 270)));
+    expect(renderView('now', p, {})).toContain('from W');
+    expect(skyWeather(p, new Date('2026-12-22T11:00:00Z')).from).toBeCloseTo(270);
+  });
+  it('averages across north', () => {
+    const p = forecast((set) => set('wind_direction_10m', (i, model) => (model % 2 ? 350 : 10)));
+    expect(renderView('now', p, {})).toContain('from N');
   });
 });
