@@ -12,7 +12,7 @@
     <title>Kota</title>
   </head>
   <body class="opening">
-    <div id="map" aria-label="Terrain map"></div>
+    <div id="map" aria-label="Terrain map" data-t-label="mapLabel"></div>
     <form id="search" role="search">
       <input id="q" type="search" placeholder="Search" autocomplete="off" aria-label="Search places" data-t-label="searchLabel" />
     </form>
@@ -46,12 +46,12 @@
       <input data-part="slider" data-t-label="timeSlider" type="range" min="0" max="47" step="any" value="0" aria-label="Hour shown on the map" />
       <div class="key"><span data-part="name"></span><div class="ramp" data-part="ramp"></div><a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></div>
     </section>
-    <section id="sheet" aria-label="Forecast">
-      <div id="grab" role="button" tabindex="0" aria-label="Drag to resize forecast panel"></div>
+    <section id="sheet" aria-label="Forecast" data-t-label="forecastLabel">
+      <div id="grab" role="button" tabindex="0" aria-label="Drag to resize forecast panel" data-t-label="grabLabel"></div>
       <div id="head"></div>
       <div id="content"></div>
     </section>
-    <nav id="bar" aria-label="Map views" style="--at:0">
+    <nav id="bar" aria-label="Map views" data-t-label="barLabel" style="--at:0">
       <button type="button" data-mode="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-11 4 6 2.5-4L21 19z"/></svg><span data-t="barMap">Map</span></button>
       <button id="layers" type="button" aria-expanded="false" aria-controls="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5zM4 13.5l8 4.5 8-4.5"/></svg><span data-t="barLayers">Layers</span></button>
       <button type="button" data-mode="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.5 5.2 5.7.8-4.1 4 1 5.7L12 17l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg><span data-t="tabSaved">Saved</span></button>
