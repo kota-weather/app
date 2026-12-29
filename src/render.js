@@ -268,20 +268,28 @@ function detailTiles(parsed, i, list) {
     const series = Array.from({ length: 24 }, (_, k) => hourFrom(parsed, v, i + k).value);
     const known = series.filter((x) => x !== null);
     const [min, max] = [Math.min(...known), Math.max(...known)];
+    // Where a value sits between low and high. An amount that is there is never called by the word for none.
+    const place = (x) => Math.min(1, Math.max(0, (x - low) / (high - low)));
+    const words = t(`scale_${id}`).split('|');
+    const word = (x) => words[Math.max(x > 0 && (id === 'next3' || id === 'snow') ? 1 : 0, Math.min(2, Math.floor(place(x) * 3)))];
+    const steps = (x) => {
+      const full = x === null || x <= low ? 0 : Math.max(1, Math.ceil(place(x) * 5));
+      return Array.from({ length: 5 }, (_, n) => (n < full ? '<i class="on"></i>' : '<i></i>')).join('');
+    };
     const lines = series.map((x, k) => (k % 3 ? '' :
-      `<li><span>${hourLabel(parsed.times[i + k] ?? '')}</span><i><i style="width:${x === null ? 0 : Math.round(8 + (max > min ? (x - min) / (max - min) : 0.5) * 92)}%"></i></i><b>${x === null ? '–' : write(x)}</b></li>`)).join('');
+      `<li><span>${hourLabel(parsed.times[i + k] ?? '')}</span><span class="steps" aria-hidden="true">${steps(x)}</span><b>${x === null ? '–' : write(x)}</b></li>`)).join('');
     // Where the value sits between low and high, with a word for the low end, the middle and the high end.
     const at = amount === undefined ? now.value : amount;
     const scale = at === null ? '' :
-      `<div class="scale"><i style="left:${Math.round(Math.min(1, Math.max(0, (at - low) / (high - low))) * 100)}%"></i></div>` +
-      `<p class="words">${t(`scale_${id}`).split('|').map((word) => `<span>${word}</span>`).join('')}</p>`;
+      `<div class="scale"><i style="left:${Math.round(place(at) * 100)}%"></i></div>` +
+      `<p class="words">${words.map((w) => `<span>${w}</span>`).join('')}</p>`;
     const shown = value ?? (now.value === null ? '–' : write(now.value));
     return (
       `<button type="button" class="tile" data-panel="${id}" aria-haspopup="dialog"><span>${label}</span>` +
       `<b>${shown}</b>` +
       (now.count && now.count < 3 ? `<small>${now.count} ${t(now.count > 1 ? 'models' : 'model')}</small>` : '') +
       `</button>` +
-      `<template id="panel-${id}"><div class="card"><header><h2 id="more-title">${label}</h2>${closeButton()}</header><p class="big">${shown}</p>${scale}` +
+      `<template id="panel-${id}"><div class="card"><header><h2 id="more-title">${label}</h2>${closeButton()}</header><p class="big">${shown}${at === null ? '' : ` <span>${word(at)}</span>`}</p>${scale}` +
       (known.length ? `<p>${t('next24', { min: write(min), max: write(max) })}</p><ol>${lines}</ol>` : '') +
       (more ? `<p>${more}</p>` : '') +
       `</div></template>`
