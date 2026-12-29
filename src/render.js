@@ -80,8 +80,9 @@ const hhmm = (iso) => (iso ? hourLabel(iso) : '–');
 
 // Days from today at the place, or null for a day the forecast does not have.
 function dayAt(parsed, iso, now) {
-  const d = parsed.dailyTimes.indexOf(iso.slice(0, 10));
-  return d < 0 ? null : d - todayIndex(parsed, now);
+  const today = parsed.dailyTimes[todayIndex(parsed, now)];
+  // Counted from the dates: the hours reach one day past the days that are listed.
+  return today ? Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(today)) / 86400000) : null;
 }
 
 function when(parsed, iso) {

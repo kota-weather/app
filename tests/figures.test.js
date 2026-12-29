@@ -75,3 +75,10 @@ describe('the wind direction', () => {
     expect(renderView('now', p, {})).toContain('from N');
   });
 });
+
+describe('a day past the seven listed', () => {
+  it('is still called tomorrow when it is', () => {
+    vi.setSystemTime(new Date('2026-12-28T11:30:00Z'));
+    expect(whenInText(forecast(undefined, 9), '2026-12-29T01:00')).toBe('tomorrow 01:00');
+  });
+});
