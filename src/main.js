@@ -9,7 +9,7 @@ import { summitWind } from './summit.js';
 import { MAX_HOURS, answerTrip, newTrip, readTrip, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
 import { createLearning } from './learn.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
+  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, detail, renderSettings, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
 import { startCounting } from './count.js';
@@ -23,7 +23,7 @@ import { groundUnder } from './ground.js';
 import { playOpening } from './opening.js';
 import { createMemory } from './remember.js';
 import { startSky } from './sky.js';
-import { roll, slideIn, glide } from './motion.js';
+import { roll, slideIn, glide, calm } from './motion.js';
 import { STEP } from './charts.js';
 import { greetBackup, joinPlaces, knownPlaces, searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
@@ -405,6 +405,28 @@ contentEl.addEventListener('touchend', (e) => {
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) goToTab(tab === 'models' ? 'now' : SPOT_TABS[SPOT_TABS.indexOf(tab) - Math.sign(dx)]);
 }, { passive: true });
 
+// Opens the panel of one tile and folds away any other.
+function unfold(tile) {
+  const id = detail.open === tile.dataset.panel ? null : tile.dataset.panel;
+  detail.open = id;
+  for (const other of contentEl.querySelectorAll('.tile')) {
+    const open = other.dataset.panel === id;
+    const drawer = other.nextElementSibling;
+    other.setAttribute('aria-expanded', String(open));
+    if (open === !drawer.hidden) continue;
+    drawer.hidden = false;
+    if (calm()) {
+      drawer.hidden = !open;
+      continue;
+    }
+    const shut = { height: '0px', opacity: 0 };
+    const full = { height: `${drawer.scrollHeight}px`, opacity: 1 };
+    const move = drawer.animate(open ? [shut, full] : [full, shut], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
+    // A second tap during the movement decides anew.
+    move.onfinish = () => (drawer.hidden = detail.open !== other.dataset.panel);
+  }
+}
+
 contentEl.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button?.classList.contains('retry')) return loadFor(pick);
@@ -426,6 +448,7 @@ contentEl.addEventListener('click', (e) => {
     return draw();
   }
   if (button?.classList.contains('agree')) return goToTab('models');
+  if (button?.classList.contains('tile')) return unfold(button);
   if (button?.classList.contains('day')) {
     const open = button.getAttribute('aria-expanded') !== 'true';
     button.setAttribute('aria-expanded', String(open));

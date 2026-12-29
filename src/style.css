@@ -253,6 +253,18 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .sunpath .way { fill: none; }
 .sunpath .gone { fill: none; stroke: #e0a10c; stroke-width: 3; stroke-linecap: round; stroke-dasharray: var(--k) 1; }
 
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 8px; margin-top: 12px; }
+.tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 10px 12px; text-align: left; color: inherit; background: rgba(31, 42, 51, .07); border: 1px solid transparent; border-radius: 12px; cursor: pointer; transition: scale 160ms var(--out), border-color 160ms; }
+.tile:active { scale: .97; }
+.tile[aria-expanded='true'] { border-color: var(--ink); }
+.tile span, .tile small { font-size: calc(13 * var(--px)); color: var(--muted); }
+.tile b { font-size: calc(20 * var(--px)); font-weight: 500; font-variant-numeric: tabular-nums; }
+.drawer { grid-column: 1 / -1; overflow: hidden; }
+.drawer > div { padding: 12px; background: #fff; border: 1px solid var(--shade); border-radius: 12px; }
+.drawer p { margin: 0; font-size: calc(14 * var(--px)); }
+.drawer p + p { margin-top: 8px; color: var(--muted); }
+.drawer ol { display: grid; grid-template-columns: repeat(8, 1fr); align-items: end; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; text-align: center; font-size: 12px; color: var(--muted); }
+.drawer i { display: block; margin-bottom: 4px; border-radius: 4px; background: var(--blue); opacity: .75; }
 .facts-list { margin: 0; }
 .facts-list div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .facts-list div + div { border-top: 1px solid var(--shade); }

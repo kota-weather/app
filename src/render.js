@@ -258,6 +258,33 @@ export function skyWeather(parsed, now = new Date()) {
 
 const summitNote = (parsed) => (parsed.summit ? `<p class="note">${t('onSummit')}</p>` : '');
 
+// The tile whose panel is open. It stays open when the forecast is drawn again.
+export const detail = { open: null };
+
+// One value each, two to a row. A tap unfolds, under its row, how that value goes over the next 24 hours.
+function detailTiles(parsed, i, list) {
+  const tiles = list.map(({ id, label, v, value, write, more }) => {
+    const now = hourFrom(parsed, v, i);
+    const series = Array.from({ length: 24 }, (_, k) => hourFrom(parsed, v, i + k).value);
+    const known = series.filter((x) => x !== null);
+    const [min, max] = [Math.min(...known), Math.max(...known)];
+    const bars = series.filter((_, k) => k % 3 === 0).map((x, k) =>
+      `<li><i style="height:${x === null ? 0 : Math.round(8 + (max > min ? (x - min) / (max - min) : 0.5) * 40)}px"></i><span>${hourLabel(parsed.times[i + k * 3] ?? '').slice(0, 2)}</span></li>`).join('');
+    const open = detail.open === id;
+    return (
+      `<button type="button" class="tile" data-panel="${id}" aria-expanded="${open}" aria-controls="panel-${id}"><span>${label}</span>` +
+      `<b>${value ?? (now.value === null ? '–' : write(now.value))}</b>` +
+      (now.count && now.count < 3 ? `<small>${now.count} ${t(now.count > 1 ? 'models' : 'model')}</small>` : '') +
+      `</button>` +
+      `<div class="drawer" id="panel-${id}"${open ? '' : ' hidden'}><div>` +
+      (known.length ? `<p>${t('next24', { min: write(min), max: write(max) })}</p><ol aria-hidden="true">${bars}</ol>` : `<p>–</p>`) +
+      (more ? `<p>${more}</p>` : '') +
+      `</div></div>`
+    );
+  });
+  return `<section class="tiles" aria-label="${t('details')}">${tiles.join('')}</section>`;
+}
+
 function nowTab(parsed, elevation) {
   const i = nowIndex(parsed);
   const at = (v) => hourFrom(parsed, v, i);
@@ -269,22 +296,18 @@ function nowTab(parsed, elevation) {
   const next3 = [0, 1, 2].map((k) => hourFrom(parsed, 'precipitation', i + k).value);
   const rain3 = next3.includes(null) ? null : next3.reduce((s, mm) => s + mm, 0);
   const day = (v) => consensusAt(parsed, v, todayIndex(parsed), 'daily').value;
-  const row = (label, v, write) => {
-    const c = at(v);
-    return [label, c.value === null ? '–' : write(c.value), c.count];
-  };
   const percent = (v) => `${num(v)}%`;
-  const rows = [
-    [t('next3'), rainAmount(rain3, wetSpells(parsed, i, 3).length > 0)],
-    row(t('chance'), 'precipitation_probability', percent),
-    row(t('humidity'), 'relative_humidity_2m', percent),
-    row(t('cloud'), 'cloud_cover', percent),
-    row(t('visibility'), 'visibility', distanceWithUnit),
-    row(t('pressure'), 'pressure_msl', pressureWithUnit),
-    row(t('uvNow'), 'uv_index', (v) => num(v, 1)),
-    [t('uvToday'), num(day('uv_index_max'), 1)],
-    row(t('snowDepth'), 'snow_depth', (v) => snowWithUnit(v * 100)),
-  ];
+  const uvToday = day('uv_index_max');
+  const tiles = detailTiles(parsed, i, [
+    { id: 'next3', label: t('next3'), v: 'precipitation', value: rainAmount(rain3, wetSpells(parsed, i, 3).length > 0), write: rainWithUnit },
+    { id: 'chance', label: t('chance'), v: 'precipitation_probability', write: percent },
+    { id: 'humidity', label: t('humidity'), v: 'relative_humidity_2m', write: percent },
+    { id: 'cloud', label: t('cloud'), v: 'cloud_cover', write: percent },
+    { id: 'visibility', label: t('visibility'), v: 'visibility', write: distanceWithUnit },
+    { id: 'pressure', label: t('pressure'), v: 'pressure_msl', write: pressureWithUnit },
+    { id: 'uv', label: t('uvNow'), v: 'uv_index', write: (x) => num(x, 1), more: uvToday === null ? '' : `${t('uvToday')}: ${num(uvToday, 1)}` },
+    { id: 'snow', label: t('snowDepth'), v: 'snow_depth', write: (x) => snowWithUnit(x * 100) },
+  ]);
   return (
     `<div class="hero sky-${sky?.kind ?? 'cloudy'}${night ? ' night' : ''}"><canvas aria-hidden="true"></canvas>` +
     `<div class="temp" data-value="${temps.value === null ? '' : Math.round(toTemp(temps.value))}">${temp(temps.value)}</div>` +
@@ -296,15 +319,11 @@ function nowTab(parsed, elevation) {
     agreeLine(agreement('temperature_2m', vals)) +
     summitNote(parsed) +
     warningsBlock(parsed, i) +
+    tiles +
     comingBlock(parsed, i) +
     `<section class="runs"></section>` +
     (SHOW_FREEZING ? freezingBlock(at('freezing_level_height').value, elevation) : '') +
-    sunBlock(sunPlace(parsed)) +
-    `<section><h2>${t('details')}</h2><dl class="facts-list">` +
-    rows
-      .map(([label, value, count]) => `<div><dt>${label}</dt><dd>${value}${count && count < 3 ? ` <small>${count} ${t(count > 1 ? 'models' : 'model')}</small>` : ''}</dd></div>`)
-      .join('') +
-    `</dl></section>`
+    sunBlock(sunPlace(parsed))
   );
 }
 
