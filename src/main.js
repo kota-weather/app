@@ -9,7 +9,7 @@ import { summitWind } from './summit.js';
 import { MAX_HOURS, answerTrip, newTrip, readTrip, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
 import { createLearning } from './learn.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderLanguages, renderUnits, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
+  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderLanguages, renderUnits, renderUpdates, renderKept, spotTitle, saveLabel, skyWeather, mood,
 } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
 import { startCounting } from './count.js';
@@ -24,7 +24,6 @@ import { playOpening } from './opening.js';
 import { createMemory } from './remember.js';
 import { startSky } from './sky.js';
 import { roll, slideIn, glide, calm } from './motion.js';
-import { STEP } from './charts.js';
 import { greetBackup, joinPlaces, knownPlaces, searchPlaces } from './search.js';
 import { savedSpots } from './saved.js';
 import { createAhead } from './ahead.js';
@@ -397,7 +396,7 @@ function goToTab(next) {
 // A sideways swipe moves to the next view, except on things that scroll sideways themselves.
 let swipe = null;
 contentEl.addEventListener('touchstart', (e) => {
-  swipe = e.touches.length === 1 && !showSaved && !e.target.closest('.hours, .scroll') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  swipe = e.touches.length === 1 && !showSaved && !e.target.closest('.scroll') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
 }, { passive: true });
 contentEl.addEventListener('touchend', (e) => {
   if (!swipe) return;
@@ -457,16 +456,6 @@ contentEl.addEventListener('click', (e) => {
     sheet.setState('full');
     draw();
     return contentEl.querySelector('.rename input').select();
-  }
-  const chart = e.target.closest('.chart');
-  if (chart && parsed) {
-    const hours = hourSlice(parsed);
-    const column = Math.floor((e.clientX - chart.getBoundingClientRect().left) / STEP);
-    const hour = hours[Math.max(0, Math.min(hours.length - 1, column))];
-    contentEl.querySelector('.readout').innerHTML = hourReadout(parsed, hour);
-    const cursor = contentEl.querySelector('.cursor');
-    cursor.style.transform = `translateX(${(hours.indexOf(hour) + 0.5) * STEP}px)`;
-    cursor.classList.add('on');
   }
 });
 

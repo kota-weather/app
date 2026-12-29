@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { hourReadout, renderHead, renderRuns, renderSaved, renderSettings, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
+import { renderHead, renderRuns, renderSaved, renderSettings, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
+import { icon, starsFor } from '../src/icons.js';
 import { parseForecast, MODELS } from '../src/forecast.js';
 
 beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-22T11:30:00Z') }));
@@ -100,9 +101,10 @@ describe('rain in one hour', () => {
     const p = forecast();
     // The service gives 3 mm at 15:00 for the rain between 14:00 and 15:00.
     for (const m of MODELS) p.hourly.precipitation[m] = times.map((_, i) => (i === 15 ? 3 : 0));
-    expect(hourReadout(p, { time: times[14], i: 14 })).toContain('3.0 mm');
-    expect(hourReadout(p, { time: times[15], i: 15 })).toContain('0.0 mm');
-    expect(renderView('hours', p, {})).toContain('Today 14:00 to 15:00');
+    const hours = renderView('hours', p, {});
+    // Its row is the one of 14:00, which stands for that hour and the next.
+    expect(hours).toContain('>3.0 mm<');
+    expect(hours).toContain('Today 14:00 to 15:00');
     vi.setSystemTime(new Date('2026-12-22T13:30:00Z'));
     expect(renderView('models', p, {})).toContain('>3.0<');
     // The models have no tab; the agreement line and the settings lead to them.
@@ -133,5 +135,21 @@ describe('every view', () => {
         expect(html).not.toMatch(/NaN|undefined|Infinity/);
       }
     }
+  });
+});
+
+describe('the sun and the moon', () => {
+  it('counts the light left, then the time until it comes back', () => {
+    vi.setSystemTime(new Date('2026-12-22T10:30:00Z'));
+    expect(renderView('now', forecast(), {})).toContain('>4 h 30 min<');
+    vi.setSystemTime(new Date('2026-12-22T20:00:00Z'));
+    const night = renderView('now', forecast(), {});
+    expect(night).toContain('>10 h 0 min<');
+    expect(night).toContain('until sunrise');
+  });
+  it('has two stars only under a sky with hardly any cloud', () => {
+    expect([starsFor(0), starsFor(14), starsFor(40), starsFor(null)]).toEqual([2, 2, 1, 1]);
+    expect(icon('clear', true, 32, 2).match(/class="star"/g)).toHaveLength(2);
+    expect(icon('clear', true).match(/class="star"/g)).toHaveLength(1);
   });
 });

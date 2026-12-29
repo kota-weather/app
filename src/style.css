@@ -240,18 +240,15 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .runs-line b { font-size: calc(32 * var(--px)); line-height: 1; font-variant-numeric: tabular-nums; }
 .runs p { margin: 8px 0 0; font-size: calc(14 * var(--px)); }
 
-.freeze svg, .sunpath svg { display: block; width: 100%; max-width: 440px; overflow: visible; }
-.freeze text, .sunpath text { font-size: 12px; fill: var(--ink); }
-.freeze p, .sunpath p { margin: 6px 0 0; font-size: calc(14 * var(--px)); }
+.freeze svg { display: block; width: 100%; max-width: 440px; overflow: visible; }
+.freeze text { font-size: 12px; fill: var(--ink); }
+.freeze p { margin: 6px 0 0; font-size: calc(14 * var(--px)); }
 .freeze .rock { fill: #c3ced2; }
 .freeze .ice { fill: #86b6ef; }
 .freeze .zero { stroke: #1c5cab; stroke-width: 1.5; stroke-dasharray: 5 4; }
 .freeze line.me { stroke: var(--orange); stroke-width: 1.5; }
 .freeze circle.me { fill: var(--orange); stroke: #fff; stroke-width: 2; }
 .freeze text { paint-order: stroke; }
-.sunpath text { text-anchor: middle; font-variant-numeric: tabular-nums; }
-.sunpath .way { fill: none; }
-.sunpath .gone { fill: none; stroke: #e0a10c; stroke-width: 3; stroke-linecap: round; stroke-dasharray: var(--k) 1; }
 
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 10px 24px 10px 12px; text-align: left; color: inherit; background: rgba(31, 42, 51, .07); border: 0; border-radius: 12px; cursor: pointer; transition: scale 160ms var(--out); }
@@ -279,37 +276,10 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .facts-list dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .facts-list small { font-weight: 400; color: var(--muted); }
 
-.readout { margin: 12px 0 0; min-height: 40px; font-size: calc(14 * var(--px)); }
-.hours { position: relative; overflow-x: auto; margin-top: 8px; padding-bottom: 8px; }
-.hours h3 { position: sticky; left: 0; width: max-content; }
-.hours h3 small { display: block; font-weight: 400; color: var(--muted); }
-.skies { display: grid; grid-auto-flow: column; grid-auto-columns: 34px; width: max-content; min-height: 28px; }
-.skies span { display: grid; place-items: center; }
-.chart { display: block; cursor: crosshair; }
-.chart text { text-anchor: middle; font-size: 12px; fill: var(--ink); font-variant-numeric: tabular-nums; }
-.chart .tick { fill: var(--muted); }
-.chart .dayname { fill: var(--ink); }
-.chart .base, .chart .day { stroke: var(--contour); }
-.chart .main { fill: none; }
-.chart .point { fill: #d65a24; }
-.chart .bar { fill: #2a78d6; }
 
-.cursor { position: absolute; top: 0; bottom: 8px; left: -1px; width: 2px; background: var(--ink); opacity: 0; pointer-events: none; transition: transform 240ms var(--out), opacity 160ms; }
-.cursor.on { opacity: .55; }
-/* New charts uncover from left to right, the way time runs. */
-#content .hours .chart { animation: uncover 700ms var(--out); }
-@keyframes uncover { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
 .week { list-style: none; margin: 0; padding: 0; }
 .week li + li { border-top: 1px solid var(--shade); }
-.day { display: grid; grid-template-columns: minmax(0, calc(78 * var(--px))) 28px calc(36 * var(--px)) calc(34 * var(--px)) 1fr calc(34 * var(--px)); align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 0; border: 0; background: none; text-align: left; font-variant-numeric: tabular-nums; cursor: pointer; }
-.dn { font-size: calc(16 * var(--px)); overflow: hidden; text-overflow: ellipsis; }
-.day .pop { all: unset; font-size: calc(14 * var(--px)); color: #1c5cab; }
-.day .lo { color: var(--muted); text-align: right; }
-.track { overflow: hidden; position: relative; height: 8px; border-radius: 4px; background: var(--shade); }
-.track span { position: absolute; top: 0; bottom: 0; min-width: 8px; border-radius: 4px; transform-origin: left; }
-.fresh .track span { animation: grow 600ms var(--out); }
-@keyframes grow { from { transform: scaleX(0); } }
 .more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms var(--out); }
 .more > div { min-height: 0; overflow: hidden; }
 .day[aria-expanded='true'] + .more { grid-template-rows: 1fr; }
@@ -325,15 +295,6 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .list li { display: flex; align-items: center; border-bottom: 1px solid var(--shade); }
 .list .remove, .list .edit { flex: none; width: 44px; height: 44px; background: none; border: 0; color: var(--muted); cursor: pointer; }
 
-.wx { flex: none; }
-.wx .sun { fill: #f2b414; }
-.wx .ray { stroke: #f2b414; stroke-width: 2; stroke-linecap: round; }
-.wx .moon { fill: #8f9bd1; }
-.wx .cloud { fill: #b7c4cc; stroke: #7d8f99; stroke-width: 1; }
-.wx .drop { stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: round; }
-.wx .flake { fill: #4aa3df; }
-.wx .bolt { fill: #f2b414; stroke: #8a6400; stroke-width: 0.8; }
-.wx .mist { stroke: #7d8f99; stroke-width: 2; stroke-linecap: round; fill: none; }
 
 .credit { margin-top: 24px; color: var(--muted); font-size: calc(12 * var(--px)); line-height: 1.5; }
 .credit a { color: inherit; }
@@ -358,7 +319,6 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 }
 /* Small screens */
 @media (max-width: 340px), (orientation: landscape) and (max-width: 700px) {
-  .day { grid-template-columns: minmax(0, calc(76 * var(--px))) 26px calc(32 * var(--px)) calc(30 * var(--px)) 1fr calc(30 * var(--px)); gap: 4px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   #map .maplibregl-ctrl-top-right { top: var(--top); right: calc(var(--right) + 56px); }
@@ -373,6 +333,63 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
   :root { --glass: #fff; --blur: none; }
   .pop, #bar { background: #fff !important; }
 }
+/* Weather drawings. */
+.wx { flex: none; }
+.wx .sun { fill: #f7a800; stroke: #f7a800; stroke-linejoin: round; }
+.wx .core { fill: #ffcb2e; }
+.wx .moon, .wx .star { fill: #6377b8; }
+.wx .moon { stroke: #6377b8; stroke-width: .6; stroke-linejoin: round; }
+.wx .cloud { fill: #a9bac7; stroke: #fff; stroke-width: 1.4; }
+.wx .cloud.light { fill: #c2d0da; }
+.wx .cloud.dark { fill: #8fa6b8; }
+.wx .drop { stroke: #2f7fd6; stroke-width: 2.4; stroke-linecap: round; }
+.wx .flake { fill: #2f7fd6; }
+.wx .bolt { fill: #f7a800; stroke: #8a6400; stroke-width: .8; }
+.wx .mist { stroke: #8496a3; stroke-width: 2; stroke-linecap: round; fill: none; }
+.wx .spin { animation: spin 24s linear infinite; transform-origin: center; transform-box: fill-box; }
+.wx .fall { animation: fall-down 2.4s linear infinite; }
+.wx .cloud { animation: drift 6s ease-in-out infinite alternate; }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes drift { from { translate: -.8px 0; } to { translate: .8px 0; } }
+@keyframes fall-down { 0% { translate: 0 -3px; opacity: 0; } 30%, 70% { opacity: 1; } 100% { translate: 0 4px; opacity: 0; } }
+
+/* The 48 hours, one line running down. */
+.hours { margin-top: 8px; }
+.hours > svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; overflow: visible; font-variant-numeric: tabular-nums; }
+.hours text { fill: var(--muted); font-size: 14px; }
+.hours .first, .hours .value, .hours .day { fill: var(--ink); }
+.hours .value { font-size: 23px; }
+.hours .day { font-size: 21px; font-weight: 500; }
+.hours .range, .hours .wind, .hours .gust { text-anchor: end; }
+.hours .range, .hours .gust { font-size: 12px; }
+.hours .falls { fill: var(--blue); font-size: 12px; }
+.hours .spread { fill: rgba(31, 42, 51, .08); }
+.hours .heat { fill: none; stroke-width: 5; stroke-linecap: round; }
+.hours circle:not(.core, .flake) { stroke: #fff; stroke-width: 2; }
+.hours line.freezing { stroke: #3b76c4; stroke-dasharray: 3 5; opacity: .5; }
+.hours text.freezing { fill: #3b76c4; font-size: 11px; text-anchor: middle; }
+
+/* The sun over its mountain. */
+.sunpath { margin-top: 28px; }
+.sunpath svg { display: block; width: 100%; max-width: 440px; margin: 0 auto; overflow: visible; }
+.sunpath .way { fill: none; stroke: #c3ccd1; stroke-width: 1.5; stroke-dasharray: 1 7; stroke-linecap: round; }
+.sunpath .land { fill: #fff; }
+.sunpath .contour { fill: none; stroke: #5d7482; stroke-width: 1.3; }
+.sunpath text { fill: var(--ink); font-variant-numeric: tabular-nums; }
+.sunpath .left { font-size: 26px; font-weight: 500; }
+.sunpath .under { fill: var(--muted); font-size: 14px; }
+.sunpath p { display: flex; justify-content: space-between; max-width: 440px; margin: 2px auto 0; color: var(--muted); font-size: calc(14 * var(--px)); }
+.sunpath b { color: var(--ink); font-weight: 500; font-size: calc(17 * var(--px)); }
+
+/* 7 days, in words and large figures. */
+.day { display: grid; grid-template-columns: minmax(0, 1fr) 36px auto auto; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 0; border: 0; background: none; color: inherit; text-align: left; font-variant-numeric: tabular-nums; cursor: pointer; }
+.dt { min-width: 0; }
+.dn { display: block; font-size: calc(20 * var(--px)); }
+.day small { display: block; font-size: calc(14 * var(--px)); color: var(--muted); }
+.day small.falls { color: #1c5cab; }
+.day .hi { min-width: calc(56 * var(--px)); font-size: calc(36 * var(--px)); line-height: 1; text-align: right; }
+.day .lo { min-width: calc(34 * var(--px)); font-size: calc(18 * var(--px)); color: var(--muted); text-align: right; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -381,11 +398,10 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 :root { --glass: #fff; --blur: none; --shade: #e4e9eb; --lift: 0 0 0 1px rgba(31, 42, 51, .08), 0 1px 2px rgba(31, 42, 51, .06), 0 8px 20px -8px rgba(31, 42, 51, .2); }
 .pop, #results, #bar { background: #fff; }
 .pop, #results { box-shadow: var(--lift), 0 16px 40px -12px rgba(31, 42, 51, .28); }
-.chart .point, .freeze text { stroke: #fff; }
 
 /* Weight: names and headings lead, everything else is calmer. */
-b, strong, th, .facts-list dd, .dn, .day .hi, .chart .dayname, .ramp, .windline b { font-weight: 500; }
-.elev, #content h2, #summary, .hero-words b, .runs-line b, .hours h3, .more .cw { font-weight: 500; }
+b, strong, th, .facts-list dd, .dn, .ramp, .windline b { font-weight: 500; }
+.elev, #content h2, #summary, .hero-words b, .runs-line b,  .more .cw { font-weight: 500; }
 .temp { font-weight: 500; }
 .seg button[aria-current='true'], .pop button[aria-pressed='true'], #bar button[aria-current='true'], .close { font-weight: 500; }
 
@@ -417,7 +433,6 @@ button.agree { min-height: 44px; margin-top: 2px; padding: 0; background: none; 
 /* Colour carries meaning: blue is rain and controls, orange is temperature, wind is neutral. */
 .c-wind i, .c-low i { color: var(--muted); }
 .hero.sky-thunder { background: linear-gradient(140deg, #29364a, #4a5d75); }
-.track span { background: #e98a5e; }
 
 th, td { padding: 8px 2px; }
 
@@ -447,29 +462,9 @@ th, td { padding: 8px 2px; }
 .red .dot { background: #c92f27; }
 
 /* The sun over the whole day */
-.sunpath .light { fill: #fdeec4; }
-.sunpath .dark { fill: #d9e4ef; }
-.sunpath .ground { stroke: #b9c4ca; }
-.sunpath .way { stroke: #94a9bf; stroke-width: 2; stroke-dasharray: none; }
-.sunpath .way.lit { stroke: #eba81a; }
-.sunpath circle { fill: #f2b414; stroke: #fff; stroke-width: 2.5; }
 .sunpath.down circle { fill: #4b6786; }
-.sunpath .before { text-anchor: end; }
-.sunpath .after { text-anchor: start; }
 
 /* 48 hours: one chart that leads, then wind as numbers and rain as rows */
-.chart .night { fill: #e9eff6; }
-.chart .grid { stroke: rgba(31, 42, 51, .07); }
-.chart .day { stroke: #c3cdd2; }
-.chart .main { stroke: #d65a24; stroke-width: 2.5; stroke-linecap: round; }
-.chart .range { fill: #1f2a33; fill-opacity: .08; }
-.chart .value { fill: var(--muted); font-size: 12px; }
-.chart .value.mark { fill: var(--ink); font-size: 14px; font-weight: 500; }
-.hours h3 { margin: 24px 0 8px; font-size: calc(16 * var(--px)); }
-.hours h3 small { font-size: calc(12 * var(--px)); }
-.hours h3.sub { margin: 8px 0 4px; font-size: calc(14 * var(--px)); font-weight: 400; color: var(--muted); }
-.hours h3.sub::first-letter { text-transform: uppercase; }
-.nums { display: grid; grid-auto-flow: column; grid-auto-columns: 34px; width: max-content; font-size: 14px; font-variant-numeric: tabular-nums; text-align: center; }
 .spells ul { list-style: none; margin: 0; padding: 0; }
 .spells li { display: flex; align-items: center; gap: 12px; min-height: 44px; font-variant-numeric: tabular-nums; }
 .spells li + li { border-top: 1px solid var(--shade); }
