@@ -817,7 +817,7 @@ function morph(dialog, back) {
   const move = dialog.animate(back ? shapes.reverse() : shapes, timing);
   // Going back, it is gone by the time it gets there: the movement is nearly over long before its time is,
   // and a plain window would sit on the tile and then blink out.
-  const gone = back && dialog.animate([{ opacity: 1 }, { opacity: 1, offset: 0.1 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], { duration: timing.duration, fill: 'both' });
+  const gone = back ? dialog.animate([{ opacity: 1 }, { opacity: 1, offset: 0.1 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], { duration: timing.duration, fill: 'both' }) : null;
   move.onfinish = () => {
     card.style.width = '';
     if (back) dialog.close();
