@@ -51,8 +51,8 @@ describe('a day of much rain and a little snow', () => {
 describe('the next three hours', () => {
   const panel = (change) => renderView('now', forecast(change), {}).match(/<template id="panel-next3">(.*?)<\/template>/s)[1];
   it('gives its lines and range in the same three-hour sums as its figure', () => {
-    // Stamps 13, 14 and 15: the hours from 12:00, of which the last two are wet.
-    const html = panel((set) => set('precipitation', (i) => (i === 13 ? 0 : i === 14 || i === 15 ? 2 : 0)));
+    // It is 11:30, so these are the hours stamped 12, 13 and 14, of which the last two are wet.
+    const html = panel((set) => set('precipitation', (i) => (i === 13 || i === 14 ? 2 : 0)));
     expect(html).toContain('<p class="big">4.0 mm');
     expect(html).toContain('<b>4.0 mm</b></li>');
     expect(html).toContain('0.0 mm to 4.0 mm');
