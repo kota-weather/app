@@ -697,6 +697,8 @@ let asking = null;
 let searchId = 0;
 let found = [];
 let unanswered = false;
+// The words whose answer from the services is in the list.
+let answered = '';
 
 // For screen readers, which miss a line that is only just added to the page.
 const say = (text) => ($('said').textContent = text);
@@ -711,6 +713,7 @@ async function search(rest = REST_MS) {
   const query = input.value.trim();
   if (!query) return closeResults();
   unanswered = false;
+  answered = '';
   say('');
   const all = await knownPlaces(query, spots.list(), !view.onlyCountry);
   if (id !== searchId) return;
@@ -754,6 +757,7 @@ async function search(rest = REST_MS) {
     if (id !== searchId) return;
     const places = joinPlaces(joinPlaces(known, others), guesses);
     show(places);
+    answered = query;
     say(places.length ? t('foundCount', { n: places.length }) : t('nothing'));
   } catch {
     if (id !== searchId) return;
@@ -778,6 +782,8 @@ input.addEventListener('focus', () => {
 input.addEventListener('input', () => search());
 $('search').addEventListener('submit', (e) => {
   e.preventDefault();
+  // With the answer already there, asking again would take lines away from under the finger and bring them back.
+  if (!results.hidden && input.value.trim() === answered) return;
   search(0);
 });
 results.addEventListener('click', (e) => {
