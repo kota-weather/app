@@ -352,7 +352,7 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .wx .fall { animation: fall-down 2.4s linear infinite; }
 .wx .cloud { animation: drift 5s ease-in-out infinite alternate; }
 .wx .heap { animation: swell 5.1s ease-in-out infinite; }
-.wx .star { animation: blink 2.6s ease-in-out infinite; }
+.wx .star:not(:only-of-type) { animation: blink 2.6s ease-in-out infinite; }
 .wx .star + .star { animation-delay: -1.3s; }
 .wx .moon { animation: rock 4.5s ease-in-out infinite alternate; }
 .wx .bolt { animation: flash 3.2s linear infinite; }
@@ -370,12 +370,12 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .hours h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 0 4px; font-size: calc(20 * var(--px)); font-weight: 500; }
 .hours h3 small { font-size: calc(14 * var(--px)); font-weight: 400; color: var(--muted); }
 .hours ul { list-style: none; margin: 0; padding: 0; }
-.hours li { display: grid; grid-template-columns: calc(56 * var(--px)) 32px 1fr auto; align-items: center; column-gap: 16px; min-height: 56px; border-top: 1px solid rgba(31, 42, 51, .08); }
+.hours li { display: grid; grid-template-columns: calc(56 * var(--px)) 32px calc(60 * var(--px)) calc(88 * var(--px)); justify-content: space-between; align-items: center; min-height: 56px; border-top: 1px solid rgba(31, 42, 51, .08); }
 .hours .time { font-size: calc(16 * var(--px)); color: var(--muted); }
 .hours small { display: block; font-size: calc(13 * var(--px)); }
 .hours .falls { color: #1c5cab; }
 .hours .value { justify-self: end; font-size: calc(24 * var(--px)); }
-.hours .wind { min-width: calc(88 * var(--px)); text-align: right; font-size: calc(16 * var(--px)); }
+.hours .wind { text-align: right; font-size: calc(16 * var(--px)); }
 .hours .wind small { color: var(--muted); }
 
 /* The sun over its mountain. */

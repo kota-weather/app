@@ -26,7 +26,7 @@ export function icon(kind, night = false, size = 28, stars = 1) {
   const wet = () => cloud('0 -5', ' dark');
   const body = {
     clear: () => (night ? moon(stars) : burst(16, 16, 13)),
-    partly: () => (night ? `<g transform="translate(-1 -1) scale(.8)">${moon(0)}</g>` + cloud('1 4', ' light') : burst(21, 11, 10) + cloud('-2 3', ' light')),
+    partly: () => (night ? `<g transform="translate(11 -4) scale(.8)">${moon(0)}</g>` : burst(21, 11, 10)) + cloud('-2 3', ' light'),
     cloudy: () => cloud(),
     fog: () => cloud('0 -5') + '<path class="mist" d="M6 25h20M9 29h16"/>',
     drizzle: () => wet() + drops([13, 21]),
