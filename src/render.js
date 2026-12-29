@@ -287,15 +287,20 @@ const summitNote = (parsed) => (parsed.summit ? `<p class="note">${t('onSummit')
 // One value each, two to a row. A tap opens a window over the page with how that value goes over the next 24 hours:
 // one line every 3 hours, with its time, a bar and the figure itself.
 function detailTiles(parsed, i, list) {
-  const tiles = list.map(({ id, label, v, value, write, more, range: [low, high], amount }) => {
+  const tiles = list.map(({ id, label, v, value, write, more, range: [low, high], amount, span = 1, wet }) => {
     const now = hourFrom(parsed, v, i);
-    const series = Array.from({ length: 24 }, (_, k) => hourFrom(parsed, v, i + k).value);
-    const known = series.filter((x) => x !== null);
+    // With a span, every entry is the sum of that many hours from its own, or unknown when one of them is.
+    const series = Array.from({ length: 24 }, (_, k) => {
+      const hours = Array.from({ length: span }, (_, h) => hourFrom(parsed, v, i + k + h).value);
+      return hours.includes(null) ? null : hours.reduce((a, b) => a + b);
+    });
+    // The range is that of the entries listed, so sums are not mixed with what is not shown.
+    const known = series.filter((x, k) => x !== null && (span === 1 || k % span === 0));
     const [min, max] = [Math.min(...known), Math.max(...known)];
     // Where a value sits between low and high. An amount that is there is never called by the word for none.
     const place = (x) => Math.min(1, Math.max(0, (x - low) / (high - low)));
     const words = t(`scale_${id}`).split('|');
-    const word = (x) => words[Math.max(x > 0 && (id === 'next3' || id === 'snow') ? 1 : 0, Math.min(2, Math.floor(place(x) * 3)))];
+    const word = (x) => words[Math.max((x > 0 && (id === 'next3' || id === 'snow')) || wet ? 1 : 0, Math.min(2, Math.floor(place(x) * 3)))];
     const steps = (x) => {
       const full = x === null || x <= low ? 0 : Math.max(1, Math.ceil(place(x) * 5));
       return Array.from({ length: 5 }, (_, n) => (n < full ? '<i class="on"></i>' : '<i></i>')).join('');
@@ -335,8 +340,9 @@ function nowTab(parsed, elevation) {
   const day = (v) => consensusAt(parsed, v, todayIndex(parsed), 'daily').value;
   const percent = (v) => `${num(v)}%`;
   const uvToday = day('uv_index_max');
+  const wet3 = wetSpells(parsed, i, 3).length > 0;
   const tiles = detailTiles(parsed, i, [
-    { id: 'next3', range: [0, 10], amount: rain3, label: t('next3'), v: 'precipitation', value: rainAmount(rain3, wetSpells(parsed, i, 3).length > 0), write: rainWithUnit },
+    { id: 'next3', range: [0, 10], span: 3, wet: wet3, amount: rain3, label: t('next3'), v: 'precipitation', value: rainAmount(rain3, wet3), write: rainWithUnit },
     { id: 'chance', range: [0, 100], label: t('chance'), v: 'precipitation_probability', write: percent },
     { id: 'humidity', range: [0, 100], label: t('humidity'), v: 'relative_humidity_2m', write: percent },
     { id: 'cloud', range: [0, 100], label: t('cloud'), v: 'cloud_cover', write: percent },
