@@ -81,6 +81,10 @@ describe('ensemble runs', () => {
     expect(renderRuns([])).toBe('');
   });
   it('never leaves open whether it is rain or snow', () => {
+    const dry = [{ rain: 0, snow: 0 }];
+    expect(renderRuns(dry, [5, 12])).not.toMatch(/snow/i);
+    expect(renderRuns(dry, [-8, -2])).not.toMatch(/rain/i);
+    expect(renderRuns(dry, [-2, 5])).toContain('Rain and snow');
     const snow = renderRuns([{ rain: 0, snow: 10 }, { rain: 0, snow: 0 }]);
     expect(snow).toContain('Chance of snow');
     expect(snow).toContain('7.0 cm');

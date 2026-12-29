@@ -85,7 +85,7 @@ describe('an hour whose snow amount is missing', () => {
   });
   it('adds up as rain or snow, never as one of them', () => {
     const total = (mm, hours) => {
-      const parsed = place({ weather_code: () => 3, precipitation: () => mm, snowfall: () => null });
+      const parsed = place({ weather_code: () => 3, precipitation: () => mm, snowfall: () => null, temperature_2m: () => 1 });
       return ids(rateStart([{ name: 'A', parsed, after: 0 }, { name: 'B', parsed, after: hours }], START)).filter((r) => r.endsWith('Total:2') || r.endsWith('Total:3'));
     };
     expect([total(1, 16), total(1, 12), total(4, 16)]).toEqual([['fallTotal:2'], [], ['fallTotal:3']]);

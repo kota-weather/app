@@ -153,7 +153,7 @@ function comingBlock(parsed, start) {
 
 // The chance of rain and the chance of snow, each as the share of forecasts that expect it. They are never put
 // together as "rain or snow": only what is expected gets a number, and when both are, each has its own.
-export function renderRuns(runs) {
+export function renderRuns(runs, degrees = []) {
   if (!runs?.length) return '';
   const block = (title, amounts, text) =>
     `<h2>${t(title)}</h2><div class="runs-line"><b>${Math.round((amounts.length / runs.length) * 100)}%</b></div><p>${text}</p>`;
@@ -161,7 +161,12 @@ export function renderRuns(runs) {
   const expected = [['runsRain', 'rain', rainAmount], ['runsSnow', 'snow', (mm) => snowWithUnit(mm * SNOW_CM)]]
     .map(([title, kind, write]) => ({ title, write, amounts: runs.map((run) => run[kind]).filter((mm) => mm >= WET_MM).sort((a, b) => a - b) }))
     .filter(({ amounts }) => tensOf(amounts) > 0);
-  if (!expected.length) return block('runsTitle', runs.filter((run) => run.rain + run.snow >= WET_MM), t('runsNone'));
+  if (!expected.length) {
+    // Nothing is expected. Where the temperature leaves no doubt what it would be, only that is named.
+    const known = degrees.filter(Number.isFinite);
+    const title = !known.length ? 'runsTitle' : Math.min(...known) >= 3 ? 'runsRain' : Math.max(...known) <= -1 ? 'runsSnow' : 'runsTitle';
+    return block(title, runs.filter((run) => run.rain + run.snow >= WET_MM), t(title === 'runsTitle' ? 'runsNone' : 'runsNoneOne'));
+  }
   return expected
     .map(({ title, write, amounts }) => {
       const tens = tensOf(amounts);

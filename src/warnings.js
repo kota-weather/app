@@ -6,13 +6,20 @@ const AHEAD = 48;
 
 // Precipitation counts melted snow as well. 7 cm of fresh snow is 10 mm of water, the service's own rule.
 const CM_PER_MM = 0.7;
+// Where neither tells, the temperature does: clearly above freezing it is rain, clearly below it is snow.
+const RAIN_FROM = 3;
+const SNOW_TO = -1;
 // What falls in each model: `mm` as water and `cm` as snow. A model that gives no snow amount is read by its sky. Where that
-// does not tell rain from snow either, its amount stands in `either`, in mm of water: it is not nothing.
+// does not tell rain from snow either, its temperature decides. Close to freezing, or without one, its amount stands in `either`, in mm of water: it is not nothing.
 export function fallAt(parsed, i) {
   const fall = { mm: [], cm: [], either: [] };
   for (const model of modelsOf(parsed)) {
     const [water, flakes] = ['precipitation', 'snowfall'].map((v) => parsed.hourly[v]?.[model]?.[i]);
-    const kind = kindOf(parsed.hourly.weather_code?.[model]?.[i]);
+    let kind = kindOf(parsed.hourly.weather_code?.[model]?.[i]);
+    if (!['drizzle', 'rain', 'snow'].includes(kind)) {
+      const degrees = parsed.hourly.temperature_2m?.[model]?.[i];
+      if (Number.isFinite(degrees)) kind = degrees >= RAIN_FROM ? 'rain' : degrees <= SNOW_TO ? 'snow' : kind;
+    }
     if (Number.isFinite(flakes)) {
       fall.cm.push(flakes);
       if (Number.isFinite(water)) fall.mm.push(Math.max(0, water - flakes / CM_PER_MM));

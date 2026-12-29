@@ -4,7 +4,7 @@ import './style.css';
 import { createMap } from './map.js';
 import { createSheet } from './sheet.js';
 import { drawVillage, searchHint } from './searchHint.js';
-import { fetchForecast as askForecast, isCurrent, nowIndex } from './forecast.js';
+import { fetchForecast as askForecast, isCurrent, nowIndex, hourFrom } from './forecast.js';
 import { summitWind } from './summit.js';
 import { MAX_HOURS, answerTrip, newTrip, readTrip, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
 import { createLearning } from './learn.js';
@@ -210,7 +210,8 @@ function drawRuns(fresh) {
   const box = contentEl.querySelector('.runs');
   if (!box || !runs) return;
   box.classList.toggle('fresh', fresh);
-  box.innerHTML = renderRuns(runs);
+  const from = nowIndex(parsed);
+  box.innerHTML = renderRuns(runs, Array.from({ length: 24 }, (_, k) => hourFrom(parsed, 'temperature_2m', from + k).value));
 }
 
 const lost = (online) => askAnew({ open: isOpen(), shown: Boolean(parsed), loading, failed: Boolean(failed), limited, online });
