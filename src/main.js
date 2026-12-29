@@ -938,6 +938,10 @@ function applyPrefs() {
   if (!pick && !hint.hidden) showHint(t('tapHint'));
   drawOptions();
   overlay.refresh();
+  // What was chosen in the trip's form is kept, and its places are named anew in the chosen language. The trip itself
+  // stays the same one, so an answer on its way still finds it.
+  const form = trip && contentEl.querySelector('form');
+  if (form) Object.assign(trip, readTrip(trip, new FormData(form)), { places: tripPlaces(spots.list(), pick, spotTitle) });
   draw();
 }
 
