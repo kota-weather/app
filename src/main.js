@@ -65,6 +65,7 @@ const VIEWS = [...SPOT_TABS, 'models'];
 let tab = 'now';
 let showSaved = false;
 // The row of the saved list being renamed.
+let edited = null;
 let editing = null;
 // The saved place just removed and where it stood, for as long as the list stays open.
 let removed = null;
@@ -221,7 +222,8 @@ function keepUp(back = false) {
   if (back) overlay.renew();
   // A trip planned in an earlier hour may still recommend starts that have passed, or call yesterday today.
   const form = trip?.state === 'done' && contentEl.querySelector('form');
-  if (form && Math.floor(Date.now() / 3600000) !== Math.floor(trip.plannedAt / 3600000)) return planNow(new FormData(form));
+  // Not while someone is in one of its fields: the next minute tries again.
+  if (form && !form.contains(document.activeElement) && Math.floor(Date.now() / 3600000) !== Math.floor(trip.plannedAt / 3600000)) return planNow(new FormData(form));
   if (back && lost()) return loadFor(pick);
   if (!parsed || loading) return;
   const step = nextStep({ parsed, open: isOpen(), back, loadedAt, retryAt, drawnHour });
@@ -468,6 +470,7 @@ contentEl.addEventListener('click', (e) => {
   }
   if (button?.classList.contains('edit')) {
     editing = Number(button.dataset.i);
+    edited = spots.list()[editing];
     sheet.setState('full');
     draw();
     return contentEl.querySelector('.rename input').select();
@@ -512,7 +515,8 @@ async function planNow(data) {
 contentEl.addEventListener('submit', (e) => {
   e.preventDefault();
   if (trip) return planNow(new FormData(e.target));
-  const spot = spots.list()[e.target.dataset.i];
+  // The place itself, not its row: another window may have changed the list in the meantime.
+  const spot = edited;
   const field = e.target.elements.name;
   const typed = field.value;
   editing = null;
@@ -520,8 +524,8 @@ contentEl.addEventListener('submit', (e) => {
   // showed: the place may have got its name since.
   if (spot && typed.trim() !== field.defaultValue.trim()) {
     spots.name(spot, typed, true);
-    const now = spots.list()[e.target.dataset.i];
-    if (pick && spots.has(pick) && pick.lat.toFixed(4) === now.lat.toFixed(4) && pick.lon.toFixed(4) === now.lon.toFixed(4)) {
+    const now = spots.list().find((s) => s.lat === spot.lat && s.lon === spot.lon);
+    if (now && pick && spots.has(pick) && pick.lat.toFixed(4) === now.lat.toFixed(4) && pick.lon.toFixed(4) === now.lon.toFixed(4)) {
       Object.assign(pick, { name: now.name || undefined, own: now.own, mine: now.own ? false : pick.mine, measured: pick.mine || pick.measured });
     }
     nameSaved();
