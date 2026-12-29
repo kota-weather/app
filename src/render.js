@@ -428,13 +428,16 @@ function weekTab(parsed) {
   const today = todayIndex(parsed);
   const days = parsed.dailyTimes.map((date, d) => ({ date, d, hi: day('temperature_2m_max', d), lo: day('temperature_2m_min', d) })).filter(({ d }) => d >= today);
   const rows = days.map(({ date, d, hi, lo }) => {
-    const sky = skyAt(parsed, d, 'daily');
+    let sky = skyAt(parsed, d, 'daily');
     const values = hi.values.map((v) => v.value);
     const rain = day('precipitation_sum', d).value;
     const snow = day('snowfall_sum', d).value;
     const chance = day('precipitation_probability_max', d).value;
     // What the day is like, in words, with how much falls when something does.
-    const amount = snow >= 0.1 ? snowWithUnit(snow) : rain >= 0.1 ? rainAmount(rain) : '';
+    // With more water from rain than from snow it is a day of rain. A centimetre of snow holds 1/0.7 mm.
+    const rainy = rain !== null && rain >= 0.1 && rain - snow / 0.7 > snow / 0.7;
+    if (rainy && sky?.kind === 'snow') sky = { kind: 'rain' };
+    const amount = snow >= 0.1 && !rainy ? snowWithUnit(snow) : rain >= 0.1 ? rainAmount(rain) : '';
     const words = [sky ? skyWord(sky.kind) : '', amount].filter(Boolean).join(', ');
     const sun = (v) => hhmm(modelsOf(parsed).map((m) => parsed.daily[v]?.[m]?.[d]).find(Boolean));
     const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;

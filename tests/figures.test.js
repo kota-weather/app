@@ -32,3 +32,18 @@ describe('the sky of a day', () => {
     expect(tomorrow).not.toContain('Rain,');
   });
 });
+
+describe('a day of much rain and a little snow', () => {
+  const day = (snow, rain) => rows(renderView('week', forecast((set) => {
+    // Twenty hours of rain, then one of snow. The water in a centimetre of snow is about 1.4 mm.
+    set('precipitation', (i) => (i >= 1 && i <= 20 ? rain : i === 21 ? snow / 0.7 : 0));
+    set('snowfall', (i) => (i === 21 ? snow : 0));
+    set('weather_code', (i) => (i === 21 ? 71 : i >= 1 && i <= 20 ? 61 : 3));
+  }), {}))[0];
+  it('is named a rain day, with the water of the day', () => {
+    expect(day(0.2, 1)).toContain('Rain, 20.3 mm');
+  });
+  it('stays a snow day when the snow is the most of it', () => {
+    expect(day(14, 0.05)).toContain('Snow, 14.0 cm');
+  });
+});
