@@ -32,7 +32,8 @@ export async function loadHeights(field, width, height) {
   ctx.imageSmoothingEnabled = false;
   await Promise.all(tiles.map(async ({ z, x, y }) => {
     try {
-      const res = await fetch(DEM_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+      // Without a time limit one hanging tile would leave the layer loading for good.
+      const res = await fetch(DEM_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: AbortSignal.timeout?.(8000) });
       if (!res.ok) return;
       const image = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
       const sx = width / ((x2 - x1) * n);
