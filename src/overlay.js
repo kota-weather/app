@@ -95,6 +95,7 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
       return adopt(kept);
     }
     if (tooFar(map, view.onlyCountry)) {
+      el.removeAttribute('aria-busy');
       drop();
       status(t('zoomIn'));
       return false;
