@@ -886,7 +886,7 @@ function applyPrefs() {
   input.placeholder = searchHint(village);
   const { pref, value } = document.activeElement?.dataset ?? {};
   $('settings').innerHTML = renderSettings();
-  if (pref) $('settings').querySelector(`[data-pref="${pref}"][data-value="${value}"]`)?.focus();
+  if (pref) $('settings').querySelector(pref === 'lang' ? '.picker summary' : `[data-pref="${pref}"][data-value="${value}"]`)?.focus();
   applyTexts();
   closeResults();
   if (!pick && !hint.hidden) showHint(t('tapHint'));
@@ -895,6 +895,13 @@ function applyPrefs() {
   draw();
 }
 
+$('settings').addEventListener('input', (e) => {
+  const picker = e.target.closest('.picker');
+  if (!picker) return;
+  const typed = e.target.value.trim().toLowerCase();
+  const found = [...picker.querySelectorAll('[data-find]')].filter((b) => !(b.hidden = !b.dataset.find.includes(typed)));
+  picker.querySelector('[role="status"]').hidden = found.length > 0;
+});
 $('settings').addEventListener('click', (e) => {
   const { pref, value, open } = e.target.closest('button')?.dataset ?? {};
   if (open === 'updates') {
@@ -907,7 +914,8 @@ $('settings').addEventListener('click', (e) => {
   const from = $('settings').querySelector(`[data-pref="${pref}"][aria-pressed="true"]`).getBoundingClientRect();
   choosePref(storage, pref, value);
   applyPrefs();
-  glide($('settings').querySelector(`[data-pref="${pref}"][aria-pressed="true"]`), from);
+  // The list of languages is closed again, so there is nothing to slide.
+  if (pref !== 'lang') glide($('settings').querySelector(`[data-pref="${pref}"][aria-pressed="true"]`), from);
   // A closed spot gets its name in the new language when it is opened again.
   if (pref === 'lang' && pick) isOpen() ? nameSpot(pick) : (pick.near = undefined);
   if (pref === 'label' || !overlay.getMode()) {

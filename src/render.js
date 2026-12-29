@@ -476,7 +476,7 @@ const SETTINGS = {
 const CHOICE_TEXT = { lang: { en: 'English', mk: 'Македонски' }, temp: { c: '°C', f: '°F' } };
 const LABEL_TEXT = { none: 'valueNone', temp: 'layerTemp', wind: 'layerWindShort', rain: 'layerRain', chance: 'layerChance' };
 
-const kindOfRow = (pref) => (pref === 'label' ? ' class="words"' : pref !== 'lang' && CHOICES[pref].length === 2 ? ' class="short"' : '');
+const kindOfRow = (pref) => (pref === 'label' ? ' class="words"' : CHOICES[pref].length === 2 ? ' class="short"' : '');
 
 function updateEntry({ date, ...lines }) {
   const [year, month, day] = date.split('-').map(Number);
@@ -491,13 +491,30 @@ export function renderUpdates() {
     `</div>`;
 }
 
-// Every setting as a row of buttons, the chosen one pressed.
+// What else a language can be found by, besides its own name.
+const LANGUAGE_WORDS = { en: 'англиски angliski', mk: 'Macedonian makedonski' };
+
+const choiceButton = (pref, v, more = '') =>
+  `<button type="button" data-pref="${pref}" data-value="${v}"${more} aria-pressed="${prefs[pref] === v}">${CHOICE_TEXT[pref]?.[v] ?? t(pref === 'label' ? LABEL_TEXT[v] : v)}</button>`;
+
+// Languages are many, so they are a list that opens, with a search.
+function languagePicker() {
+  return (
+    `<details class="picker"><summary aria-label="${t('language')}: ${CHOICE_TEXT.lang[prefs.lang]}"><span>${t('language')}</span><b>${CHOICE_TEXT.lang[prefs.lang]}</b></summary>` +
+    `<input type="search" autocomplete="off" aria-label="${t('findLanguage')}" placeholder="${t('findLanguage')}">` +
+    `<div class="languages" role="group" aria-label="${t('language')}">` +
+    CHOICES.lang.map((v) => choiceButton('lang', v, ` data-find="${`${CHOICE_TEXT.lang[v]} ${LANGUAGE_WORDS[v]}`.toLowerCase()}"`)).join('') +
+    `</div><p class="note" role="status" hidden>${t('noLanguage')}</p></details>`
+  );
+}
+
+// Every setting as a row of buttons, the chosen one pressed. The language is a list instead.
 export function renderSettings() {
   return Object.entries(SETTINGS)
-    .map(([pref, title]) =>
+    .map(([pref, title]) => pref === 'lang' ? languagePicker() :
       `<span id="set-${pref}"${kindOfRow(pref)}>${t(title)}</span><div${kindOfRow(pref)} role="group" aria-labelledby="set-${pref}" style="--n:${pref === 'label' ? 2 : CHOICES[pref].length}">` +
       CHOICES[pref]
-        .map((v) => `<button type="button" data-pref="${pref}" data-value="${v}" aria-pressed="${prefs[pref] === v}">${CHOICE_TEXT[pref]?.[v] ?? t(pref === 'label' ? LABEL_TEXT[v] : v)}</button>`)
+        .map((v) => choiceButton(pref, v))
         .join('') +
       `</div>`)
     .join('') +

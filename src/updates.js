@@ -2,8 +2,8 @@
 export const UPDATES = [
   {
     date: '2026-12-29',
-    en: ['Warnings and the trip planner say rain or snow from the temperature when the models do not tell which. A dry forecast names only what could fall.'],
-    mk: ['Кога моделите не кажуваат дали е дожд или снег, предупредувањата и „Планирај излет“ одлучуваат според температурата. Сува прогноза го именува само тоа што би можело да падне.'],
+    en: ['Warnings and the trip planner say rain or snow from the temperature when the models do not tell which. A dry forecast names only what could fall.', 'The language is now a list you can search.', 'A phone set to larger text now makes Kota’s text only a little larger.'],
+    mk: ['Кога моделите не кажуваат дали е дожд или снег, предупредувањата и „Планирај излет“ одлучуваат според температурата. Сува прогноза го именува само тоа што би можело да падне.', 'Јазикот сега се избира од листа што може да се пребарува.', 'Кога телефонот е поставен на поголеми букви, текстот во Kota сега е само малку поголем.'],
   },
   {
     date: '2026-12-27',
