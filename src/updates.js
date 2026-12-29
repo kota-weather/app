@@ -2,8 +2,8 @@
 export const UPDATES = [
   {
     date: '2026-12-29',
-    en: ['Warnings and the trip planner say rain or snow from the temperature when the models do not tell which. A dry forecast names only what could fall.', 'The language is now a list you can search.', 'A phone set to larger text now makes Kota’s text only a little larger.'],
-    mk: ['Кога моделите не кажуваат дали е дожд или снег, предупредувањата и „Планирај излет“ одлучуваат според температурата. Сува прогноза го именува само тоа што би можело да падне.', 'Јазикот сега се избира од листа што може да се пребарува.', 'Кога телефонот е поставен на поголеми букви, текстот во Kota сега е само малку поголем.'],
+    en: ['The details are now tiles. Tap one for a window with a low to high scale and the next 24 hours.', 'Language and units open in their own windows.', 'The search field suggests places around the world when you look at the whole world.', 'The My location button is blue.', 'Warnings and the trip planner say rain or snow from the temperature when the models do not tell which. A dry forecast names only what could fall.', 'The language is now a list you can search.', 'A phone set to larger text now makes Kota’s text only a little larger.'],
+    mk: ['Деталите сега се плочки. Допрете една за прозорец со скала од ниско до високо и со следните 24 часа.', 'Јазикот и единиците се отвораат во свои прозорци.', 'Кога гледате цел свет, полето за пребарување предлага места од целиот свет.', 'Копчето „Моја локација“ е сино.', 'Кога моделите не кажуваат дали е дожд или снег, предупредувањата и „Планирај излет“ одлучуваат според температурата. Сува прогноза го именува само тоа што би можело да падне.', 'Јазикот сега се избира од листа што може да се пребарува.', 'Кога телефонот е поставен на поголеми букви, текстот во Kota сега е само малку поголем.'],
   },
   {
     date: '2026-12-27',
