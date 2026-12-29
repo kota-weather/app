@@ -233,6 +233,9 @@ document.addEventListener('visibilitychange', () => keepUp(true));
 window.addEventListener('pageshow', (e) => e.persisted && keepUp(true));
 setInterval(keepUp, 60 * 1000);
 
+// Why there is no forecast, worded when shown, so it follows the chosen language.
+const whyFailed = (err) => () => (err.pause ? busyText('busy', err) : t(['offline', 'slow'].includes(err.message) ? err.message : 'failed'));
+
 // Only the latest spot matters, so asking for it calls off what is still on its way.
 let request = new AbortController();
 function newRequest() {
@@ -292,7 +295,7 @@ async function loadFor(next, { quiet = false } = {}) {
       return draw({ fresh });
     }
     limited = Boolean(err.pause);
-    failed = () => err.pause ? busyText('busy', err) : t(['offline', 'slow'].includes(err.message) ? err.message : 'failed');
+    failed = whyFailed(err);
     draw();
     // The shortest limit is over within a minute, so an open panel then tries by itself.
     if (err.pause?.limit === 'minute') setTimeout(() => id === requestId && isOpen() && !document.hidden && loadFor(pick), err.pause.ms);
@@ -489,7 +492,7 @@ async function planNow(data) {
   const asked = { ...readTrip(trip, data), state: 'busy' };
   trip = asked;
   draw();
-  const done = await answerTrip(asked, tripForecast).catch(() => ({ ...asked, state: 'failed' }));
+  const done = await answerTrip(asked, tripForecast).catch((err) => ({ ...asked, state: 'failed', why: whyFailed(err) }));
   if (trip !== asked) return;
   trip = done;
   draw();

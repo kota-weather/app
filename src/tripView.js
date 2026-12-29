@@ -1,7 +1,7 @@
 // The trip planner in the panel: a route through saved places, and for each day whether to go and when to start (trip.js).
 import { todayIndex } from './forecast.js';
 import { coordLabel, dayName, escapeHtml, hourLabel, num, rainWithUnit, snowWithUnit, temp, windWithUnit } from './format.js';
-import { t } from './i18n.js';
+import { prefs, t } from './i18n.js';
 import { glyph } from './icons.js';
 import { keptText } from './render.js';
 import { planTrip } from './trip.js';
@@ -40,6 +40,13 @@ const reason = ({ id, value, stop, time }) => {
   return `<li>${WORDS[id] ? t(WORDS[id], { value: amount }) : amount} <span>${escapeHtml(stop)}, ${hourLabel(time)}</span></li>`;
 };
 
+// The strip is narrow: a bare hour, on the clock chosen, and with many starts only every third one.
+function startLabel(time, i, count) {
+  if (count > 16 && i % 3) return '&nbsp;';
+  const hour = Number(time.slice(11, 13));
+  return prefs.clock === 'h12' ? String(hour % 12 || 12) : time.slice(11, 13);
+}
+
 function dayRow(day, away) {
   const name = dayName(day.date, away);
   if (!day.best) return `<li><h3>${name}</h3><p>${t('tripUnknown')}</p></li>`;
@@ -50,13 +57,13 @@ function dayRow(day, away) {
     `<li><h3>${name}</h3><p class="verdict l${day.best.level}"><i aria-hidden="true"></i><b>${t(LEVELS[day.best.level])}</b> ${start}</p>` +
     (day.best.reasons.length ? `<ul class="why-day">${day.best.reasons.map(reason).join('')}</ul>` : '') +
     (more ? `<p class="note">${more}</p>` : '') +
-    `<div class="starts" aria-hidden="true">${day.starts.map((s) => `<span class="l${s.level}">${s.time.slice(11, 13)}</span>`).join('')}</div></li>`
+    `<div class="starts" aria-hidden="true">${day.starts.map((s, i) => `<span class="l${s.level}">${startLabel(s.time, i, day.starts.length)}</span>`).join('')}</div></li>`
   );
 }
 
-function answer({ state, days, first, keptAt }) {
+function answer({ state, days, first, keptAt, why }) {
   if (state === 'busy') return `<p class="status">${t('fetching')}</p>`;
-  if (state === 'failed') return `<p class="status">${t('failed')}</p>`;
+  if (state === 'failed') return `<p class="status">${why ? escapeHtml(why()) : t('failed')}</p>`;
   if (state !== 'done') return '';
   const today = todayIndex(first);
   const kept = keptAt ? `<p class="kept"><span>${keptText(keptAt, globalThis.navigator?.onLine === false ? 'offline' : 'old')}</span></p>` : '';

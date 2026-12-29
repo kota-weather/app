@@ -1,3 +1,4 @@
+import { prefs } from '../src/i18n.js';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { MODELS, parseForecast } from '../src/forecast.js';
 import { setPrefs } from '../src/i18n.js';
@@ -67,5 +68,25 @@ describe('the trip planner', () => {
     vi.useRealTimers();
     expect(html).toContain('Not updated · forecast from 2');
     expect(html).toContain('From an old forecast');
+  });
+});
+
+describe('the trip panel, further', () => {
+  const places = [{ lat: 41, lon: 21, title: 'A' }, { lat: 42, lon: 21, title: 'B' }];
+  const trip = { places, stops: [{ at: 0, after: 0 }, { at: 1, after: 3 }], from: 0, to: 23, days: [], state: 'failed' };
+  it('says why the forecast could not be had', () => {
+    expect(renderTrip({ ...trip, why: () => 'The weather service is busy' })).toContain('The weather service is busy');
+  });
+  const day = { date: '2026-12-22', window: { from: '2026-12-22T08:00', to: '2026-12-22T10:00' }, go: true, best: { level: 0, reasons: [] }, starts: Array.from({ length: 24 }, (_, h) => ({ time: `2026-12-22T${String(h).padStart(2, '0')}:00`, level: 0 })) };
+  const strip = () => renderTrip({ ...trip, state: 'done', first: { dailyTimes: ['2026-12-22'], timeZone: 'UTC', utcOffsetSeconds: 0, moments: [], times: [] }, days: [day] })
+    .match(/<div class="starts".*?<\/div>/)[0].match(/<span[^>]*>(.*?)<\/span>/g).map((s) => s.replace(/<[^>]+>/g, ''));
+  it('labels only every third hour of a long strip, so the digits do not run together', () => {
+    expect(strip().slice(0, 4)).toEqual(['00', '&nbsp;', '&nbsp;', '03']);
+  });
+  it('follows the 12-hour clock', () => {
+    const kept = prefs.clock;
+    prefs.clock = 'h12';
+    expect([strip()[0], strip()[15]]).toEqual(['12', '3']);
+    prefs.clock = kept;
   });
 });
