@@ -9,7 +9,7 @@ import { summitWind } from './summit.js';
 import { MAX_HOURS, answerTrip, newTrip, readTrip, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
 import { createLearning } from './learn.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
+  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderLanguages, renderUnits, renderUpdates, renderKept, spotTitle, saveLabel, hourSlice, hourReadout, skyWeather, mood,
 } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
 import { startCounting } from './count.js';
@@ -902,7 +902,8 @@ function applyPrefs() {
   input.placeholder = searchHint(village);
   const { pref, value } = document.activeElement?.dataset ?? {};
   $('settings').innerHTML = renderSettings();
-  if (pref) $('settings').querySelector(pref === 'lang' ? '.picker summary' : `[data-pref="${pref}"][data-value="${value}"]`)?.focus();
+  if ($('choose').open && $('choose').querySelector('.rows')) $('choose').innerHTML = renderUnits();
+  if (pref) document.querySelector(`:is(#settings, #choose[open]) [data-pref="${pref}"][data-value="${value}"]`)?.focus();
   applyTexts();
   closeResults();
   if (!pick && !hint.hidden) showHint(t('tapHint'));
@@ -911,15 +912,19 @@ function applyPrefs() {
   draw();
 }
 
-$('settings').addEventListener('input', (e) => {
-  const picker = e.target.closest('.picker');
-  if (!picker) return;
+$('choose').addEventListener('input', (e) => {
+  const picker = e.target.closest('.card');
   const typed = e.target.value.trim().toLowerCase();
   const found = [...picker.querySelectorAll('[data-find]')].filter((b) => !(b.hidden = !b.dataset.find.includes(typed)));
   picker.querySelector('[role="status"]').hidden = found.length > 0;
 });
-$('settings').addEventListener('click', (e) => {
+const choosing = (e) => {
+  const box = e.currentTarget;
   const { pref, value, open } = e.target.closest('button')?.dataset ?? {};
+  if (open === 'language' || open === 'units') {
+    $('choose').innerHTML = open === 'units' ? renderUnits() : renderLanguages();
+    return openFrom($('choose'), e.target.closest('button'));
+  }
   if (open === 'updates') {
     closePops();
     $('news').innerHTML = renderUpdates();
@@ -927,19 +932,22 @@ $('settings').addEventListener('click', (e) => {
   }
   if (open) return openModels();
   if (!pref) return;
-  const from = $('settings').querySelector(`[data-pref="${pref}"][aria-pressed="true"]`).getBoundingClientRect();
+  const pressed = () => box.querySelector(`[data-pref="${pref}"][aria-pressed="true"]`);
+  const from = pressed().getBoundingClientRect();
   choosePref(storage, pref, value);
   applyPrefs();
-  // The list of languages is closed again, so there is nothing to slide.
-  if (pref !== 'lang') glide($('settings').querySelector(`[data-pref="${pref}"][aria-pressed="true"]`), from);
+  // A chosen language closes its window, so there is nothing to slide.
+  if (pref === 'lang') $('choose').close();
+  else glide(pressed(), from);
   // A closed spot gets its name in the new language when it is opened again.
   if (pref === 'lang' && pick) isOpen() ? nameSpot(pick) : (pick.near = undefined);
   if (pref === 'label' || !overlay.getMode()) {
     labels.draw().then((written) => pref === 'label' && value === 'rain' && written === 0 && showHint(t('labelDry'), 4000));
   }
-});
+};
+for (const id of ['settings', 'choose']) $(id).addEventListener('click', choosing);
 // A tap on the dimmed map around the card closes it too.
-for (const id of ['news', 'more']) $(id).addEventListener('click', (e) => (e.target === $(id) || e.target.closest('.close')) && $(id).close());
+for (const id of ['news', 'more', 'choose']) $(id).addEventListener('click', (e) => (e.target === $(id) || e.target.closest('.close')) && $(id).close());
 applyPrefs();
 startCounting(storage);
 

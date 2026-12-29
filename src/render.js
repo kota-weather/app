@@ -521,27 +521,36 @@ const LANGUAGE_WORDS = { en: 'англиски angliski', mk: 'Macedonian makedo
 const choiceButton = (pref, v, more = '') =>
   `<button type="button" data-pref="${pref}" data-value="${v}"${more} aria-pressed="${prefs[pref] === v}">${CHOICE_TEXT[pref]?.[v] ?? t(pref === 'label' ? LABEL_TEXT[v] : v)}</button>`;
 
-// Languages are many, so they are a list that opens, with a search.
-function languagePicker() {
+const chosen = (title, value, open) =>
+  `<button type="button" class="compare" data-open="${open}" aria-haspopup="dialog">${t(title)}<span>${value}${glyph('next', 16)}</span></button>`;
+const windowHead = (title) => `<header><h2 id="choose-title">${t(title)}</h2>${closeButton()}</header>`;
+
+// Languages are many, so their window has a search.
+export function renderLanguages() {
   return (
-    `<details class="picker"><summary aria-label="${t('language')}: ${CHOICE_TEXT.lang[prefs.lang]}"><span>${t('language')}</span><b>${CHOICE_TEXT.lang[prefs.lang]}</b></summary>` +
+    `<div class="card choices">${windowHead('language')}` +
     `<input type="search" autocomplete="off" aria-label="${t('findLanguage')}" placeholder="${t('findLanguage')}">` +
     `<div class="languages" role="group" aria-label="${t('language')}">` +
     CHOICES.lang.map((v) => choiceButton('lang', v, ` data-find="${`${CHOICE_TEXT.lang[v]} ${LANGUAGE_WORDS[v]}`.toLowerCase()}"`)).join('') +
-    `</div><p class="note" role="status" hidden>${t('noLanguage')}</p></details>`
+    `</div><p class="note" role="status" hidden>${t('noLanguage')}</p></div>`
   );
 }
 
-// Every setting as a row of buttons, the chosen one pressed. The language is a list instead.
+// A setting as a row of buttons, the chosen one pressed.
+const settingRow = ([pref, title]) =>
+  `<span id="set-${pref}"${kindOfRow(pref)}>${t(title)}</span><div${kindOfRow(pref)} role="group" aria-labelledby="set-${pref}" style="--n:${pref === 'label' ? 2 : CHOICES[pref].length}">` +
+  CHOICES[pref].map((v) => choiceButton(pref, v)).join('') +
+  `</div>`;
+
+export function renderUnits() {
+  return `<div class="card choices">${windowHead('units')}<div class="rows">${Object.entries(SETTINGS).filter(([pref]) => pref !== 'lang' && pref !== 'label').map(settingRow).join('')}</div></div>`;
+}
+
+// Language and units each open their own window; the rest is here.
 export function renderSettings() {
-  return Object.entries(SETTINGS)
-    .map(([pref, title]) => pref === 'lang' ? languagePicker() :
-      `<span id="set-${pref}"${kindOfRow(pref)}>${t(title)}</span><div${kindOfRow(pref)} role="group" aria-labelledby="set-${pref}" style="--n:${pref === 'label' ? 2 : CHOICES[pref].length}">` +
-      CHOICES[pref]
-        .map((v) => choiceButton(pref, v))
-        .join('') +
-      `</div>`)
-    .join('') +
+  return chosen('language', CHOICE_TEXT.lang[prefs.lang], 'language') +
+    chosen('units', '', 'units') +
+    settingRow(['label', SETTINGS.label]) +
     `<button type="button" class="compare" data-open="models">${t('compareModels')}${glyph('next', 16)}</button>` +
     `<button type="button" class="compare" data-open="updates">${t('updates')}${glyph('next', 16)}</button>` +
     `<a class="compare" href="https://tally.so/r/Eq0e62" target="_blank" rel="noopener noreferrer">${t('report')}${glyph('next', 16)}</a>` +
