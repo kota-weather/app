@@ -111,7 +111,7 @@ describe('rain in one hour', () => {
     expect(renderView('models', p, {})).toContain('>3.0<');
     // The models have no tab; the agreement line and the settings lead to them.
     expect(renderHead({ lat: 41, lon: 21 }, false, 'models')).toContain('class="seg none"');
-    expect(renderHead({ lat: 41, lon: 21 }, false, 'now').match(/data-tab/g)).toHaveLength(3);
+    expect(renderHead({ lat: 41, lon: 21 }, false, 'now').match(/data-tab/g)).toHaveLength(4);
     expect(renderView('now', p, {})).toMatch(/<button type="button" class="agree /);
     expect(renderSettings()).toContain('data-open="models"');
   });

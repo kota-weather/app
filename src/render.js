@@ -20,8 +20,8 @@ const direction = (degrees) => t('directions').split(',')[compass(degrees)];
 const closeButton = () => `<button class="close" type="button" aria-label="${t('close')}">${glyph('close')}</button>`;
 export const saveLabel = (saved, kept = true) => `${glyph('star')}${t(saved ? (kept ? 'saved' : 'savedNow') : 'save')}`;
 
-export const SPOT_TABS = ['now', 'hours', 'week'];
-const TAB_TEXT = { now: 'tabNow', hours: 'tabHours', week: 'tabWeek' };
+export const SPOT_TABS = ['now', 'hours', 'week', 'fortnight'];
+const TAB_TEXT = { now: 'tabNow', hours: 'tabHours', week: 'tabWeek', fortnight: 'tabFortnight' };
 
 // The fixed top of the panel: which spot this is, and its three tabs. The models are a view without a tab.
 export function spotTitle({ name, own, mine, near }) {
@@ -440,41 +440,70 @@ function hoursTab(parsed) {
   return `<div class="hours">${days.join('')}</div>` + spellsBlock(parsed, nowIndex(parsed));
 }
 
-function weekTab(parsed) {
-  const day = (v, d) => consensusAt(parsed, v, d, 'daily');
+// One day of a forecast: what it is like, how much falls, and everything told about it when opened.
+function dayInfo(parsed, d) {
+  const day = (v) => consensusAt(parsed, v, d, 'daily');
+  const [hi, lo] = [day('temperature_2m_max'), day('temperature_2m_min')];
+  let sky = skyAt(parsed, d, 'daily');
+  const values = hi.values.map((v) => v.value);
+  const rain = day('precipitation_sum').value;
+  const snow = day('snowfall_sum').value;
+  const chance = day('precipitation_probability_max').value;
+  // What the day is like, in words, with how much falls when something does.
+  // With more water from rain than from snow it is a day of rain. A centimetre of snow holds 1/0.7 mm.
+  const rainy = rain !== null && snow !== null && rain >= 0.1 && rain - snow / 0.7 > snow / 0.7;
+  if (rainy && sky?.kind === 'snow') sky = { kind: 'rain' };
+  const amount = snow >= 0.1 && !rainy ? snowWithUnit(snow) : rain >= 0.1 ? rainAmount(rain) : '';
+  const words = [sky ? skyWord(sky.kind) : '', amount].filter(Boolean).join(', ');
+  const [rise, set] = ['sunrise', 'sunset'].map((v) => modelsOf(parsed).map((m) => parsed.daily[v]?.[m]?.[d]).find(Boolean));
+  const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+  const facts =
+    '<dl class="facts-list">' +
+    fact(t('rain'), rainAmount(rain)) +
+    (chance === null ? '' : fact(t('chanceDay'), `${num(chance)}%`)) +
+    (snow >= 0.1 ? fact(t('snow'), snowWithUnit(snow)) : '') +
+    fact(t('wind'), windWithUnit(day('wind_speed_10m_max').value)) +
+    fact(t('gusts'), windWithUnit(day('wind_gusts_10m_max').value)) +
+    fact(t('uv'), num(day('uv_index_max').value, 1)) +
+    (rise && set && !lit(rise, set) ? '' : fact(t('sunTimes'), `${hhmm(rise)} ${t('to')} ${hhmm(set)}`)) +
+    (range(values) ? fact(t('highAcross'), range(values)) : '') +
+    `</dl>${agreeLine(agreement('temperature_2m_max', values))}`;
+  return { hi: hi.value, lo: lo.value, sky, amount, words, facts };
+}
+
+// The days from today on, at most this many: their place in the forecast and their date.
+function daysAhead(parsed, most) {
   const today = todayIndex(parsed);
-  const days = parsed.dailyTimes.map((date, d) => ({ date, d, hi: day('temperature_2m_max', d), lo: day('temperature_2m_min', d) })).filter(({ d }) => d >= today);
-  const rows = days.map(({ date, d, hi, lo }) => {
-    let sky = skyAt(parsed, d, 'daily');
-    const values = hi.values.map((v) => v.value);
-    const rain = day('precipitation_sum', d).value;
-    const snow = day('snowfall_sum', d).value;
-    const chance = day('precipitation_probability_max', d).value;
-    // What the day is like, in words, with how much falls when something does.
-    // With more water from rain than from snow it is a day of rain. A centimetre of snow holds 1/0.7 mm.
-    const rainy = rain !== null && snow !== null && rain >= 0.1 && rain - snow / 0.7 > snow / 0.7;
-    if (rainy && sky?.kind === 'snow') sky = { kind: 'rain' };
-    const amount = snow >= 0.1 && !rainy ? snowWithUnit(snow) : rain >= 0.1 ? rainAmount(rain) : '';
-    const words = [sky ? skyWord(sky.kind) : '', amount].filter(Boolean).join(', ');
-    const [rise, set] = ['sunrise', 'sunset'].map((v) => modelsOf(parsed).map((m) => parsed.daily[v]?.[m]?.[d]).find(Boolean));
-    const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+  return parsed.dailyTimes.map((date, d) => ({ date, d })).filter(({ d }) => d >= today).slice(0, most);
+}
+
+function weekTab(parsed) {
+  const today = todayIndex(parsed);
+  const rows = daysAhead(parsed, 7).map(({ date, d }) => {
+    const { hi, lo, sky, amount, words, facts } = dayInfo(parsed, d);
     return (
       `<li><button type="button" class="day" aria-expanded="false" aria-controls="day${d}">` +
       `<span class="dt"><span class="dn">${dayName(date, d - today)}</span><small${amount ? ' class="falls"' : ''}>${words}</small></span>${sky ? icon(sky.kind, false, 36) : '<span></span>'}` +
-      `<span class="hi">${temp(hi.value)}</span><span class="lo">${temp(lo.value)}</span></button>` +
-      `<div class="more" id="day${d}" inert><div><dl class="facts-list">` +
-      fact(t('rain'), rainAmount(rain)) +
-      (chance === null ? '' : fact(t('chanceDay'), `${num(chance)}%`)) +
-      (snow >= 0.1 ? fact(t('snow'), snowWithUnit(snow)) : '') +
-      fact(t('wind'), windWithUnit(day('wind_speed_10m_max', d).value)) +
-      fact(t('gusts'), windWithUnit(day('wind_gusts_10m_max', d).value)) +
-      fact(t('uv'), num(day('uv_index_max', d).value, 1)) +
-      (rise && set && !lit(rise, set) ? '' : fact(t('sunTimes'), `${hhmm(rise)} ${t('to')} ${hhmm(set)}`)) +
-      (range(values) ? fact(t('highAcross'), range(values)) : '') +
-      `</dl>${agreeLine(agreement('temperature_2m_max', values))}</div></div></li>`
+      `<span class="hi">${temp(hi)}</span><span class="lo">${temp(lo)}</span></button>` +
+      `<div class="more" id="day${d}" inert><div>${facts}</div></div></li>`
     );
   });
   return `<ul class="week">${rows.join('')}</ul>`;
+}
+
+// Two weeks as a calendar, seven days to a row, starting today. The second week is drawn as less sure.
+function fortnightTab(parsed) {
+  const today = todayIndex(parsed);
+  const days = daysAhead(parsed, 14).map((x) => ({ ...x, ...dayInfo(parsed, x.d) }));
+  const heads = days.slice(0, 7).map(({ date }) => `<span aria-hidden="true">${shortDay(date, 2)}</span>`).join('');
+  const cells = days.map(({ date, d, hi, lo, sky }, i) => (
+    `<button type="button" class="cell${i >= 7 ? ' later' : ''}" data-d="${d}" aria-pressed="${i === 0}" aria-label="${dayName(date, d - today)} ${Number(date.slice(8))}, ${sky ? skyWord(sky.kind) : ''} ${temp(hi)} ${temp(lo)}">` +
+    `<small>${Number(date.slice(8))}</small>${sky ? icon(sky.kind, false, 30) : '<span></span>'}<b>${temp(hi)}</b><span class="lo">${temp(lo)}</span></button>`
+  )).join('');
+  const open = days.map(({ date, d, words, facts }, i) => (
+    `<section class="picked" data-d="${d}"${i ? ' hidden' : ''}><h3>${dayName(date, d - today)} ${Number(date.slice(8))}</h3><p>${words}</p>${facts}</section>`
+  )).join('');
+  return `<div class="cal">${heads}${cells}</div><p class="note">${t('laterLess')}</p>${open}`;
 }
 
 // Centred under its heading, while the digits still line up from row to row.
@@ -491,7 +520,7 @@ function modelsTab(parsed) {
     );
   }).join('');
   const today = todayIndex(parsed);
-  const days = parsed.dailyTimes.map((date, d) => ({ date, d })).filter(({ d }) => d >= today);
+  const days = daysAhead(parsed, 7);
   const heads = days.map(({ date, d }) => `<th>${shortDay(date, d - today)}</th>`).join('');
   const highs = modelsOf(parsed).map(
     (m) => `<tr><th>${MODEL_LABEL[m]}</th>${days.map(({ d }) => `<td>${cell(temp(of('temperature_2m_max', m, d, 'daily')))}</td>`).join('')}</tr>`,
@@ -503,7 +532,7 @@ function modelsTab(parsed) {
   );
 }
 
-const TABS = { now: nowTab, hours: hoursTab, week: weekTab, models: modelsTab };
+const TABS = { now: nowTab, hours: hoursTab, week: weekTab, fortnight: fortnightTab, models: modelsTab };
 
 export function renderView(tab, parsed, ctx) {
   if (!isCurrent(parsed)) return renderError(t('clock'));

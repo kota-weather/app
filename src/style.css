@@ -110,7 +110,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #credit a { color: inherit; }
 
 /* The pin falls, and a ring marks where it lands. */
-.pin { width: 32px; height: 42px; }
+.pin { width: 0; height: 0; pointer-events: none; }
 .pin.away { display: none; }
 .savedpin { width: 21px; height: 28px; padding: 0; background: none; border: 0; cursor: pointer; }
 .savedpin svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(31, 42, 51, .35)); }
@@ -126,12 +126,15 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .gone span { overflow: hidden; text-overflow: ellipsis; }
 .undo { flex: none; min-width: 44px; min-height: 44px; padding: 0 14px; font: inherit; font-weight: 500; color: var(--blue); background: none; border: 0; cursor: pointer; }
 .list .rename button { min-height: 44px; padding: 0 14px; font: inherit; background: none; border: 1px solid var(--shade); border-radius: 10px; cursor: pointer; }
-.pin svg { position: relative; display: block; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 2px 3px rgba(31, 42, 51, .35)); }
-.pin path { fill: var(--orange); stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
-.pin circle { fill: #fff; }
-.pin i { position: absolute; left: 6px; bottom: -4px; width: 20px; height: 9px; border-radius: 50%; border: 2px solid var(--orange); opacity: 0; }
-.pin.drop svg { animation: fall 620ms; }
-.pin.drop i { animation: ring 900ms 380ms ease-out; }
+.pin i, .pin div, .pin s, .pin b { position: absolute; display: block; }
+/* The ripple and the shadow lie on the ground, so they flatten as the map tilts. */
+.pin i { left: -15px; top: -15px; width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--orange); opacity: 0; scale: 1 var(--flat, 1); animation: ripple 1.8s ease-out infinite; }
+.pin div::before { content: ''; position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: rgba(31, 42, 51, .3); scale: 1 var(--flat, 1); }
+.pin s { left: -1.5px; bottom: 0; width: 3px; height: calc(46px * var(--side, 0)); border-radius: 2px; background: var(--ink); }
+.pin b { left: -16px; top: calc(-16px - 46px * var(--side, 0)); width: 32px; height: 32px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: radial-gradient(circle at var(--sx, 34%) var(--sy, 34%), #ffb58c, var(--orange) 55%, #8f340f); box-shadow: 0 2px 4px rgba(31, 42, 51, .35); animation: bob 2.2s ease-in-out infinite; }
+@keyframes bob { 50% { translate: 0 calc(-6px * var(--side, 0)); } }
+@keyframes ripple { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(2); opacity: 0; } }
+.pin.drop div { animation: fall 620ms; }
 /* It falls, gives a little where it lands, and stands up again. */
 @keyframes fall {
   0% { transform: translateY(-90px); opacity: 0; animation-timing-function: cubic-bezier(.5, 0, .8, .6); }
@@ -140,7 +143,6 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   76% { transform: scale(1.14, .84); }
   90% { transform: scale(.97, 1.04); }
 }
-@keyframes ring { from { transform: scale(.8); opacity: .9; } to { transform: scale(4); opacity: 0; } }
 
 /* The timeline of a weather layer: one row of controls, the slider and the colour key under it. */
 #field { position: fixed; left: var(--left); right: var(--right); bottom: calc(var(--bar) + 10px); translate: 0 calc(-1 * var(--panel, 0px)); z-index: 1; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 10px; padding: 6px 8px 8px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-radius: 16px; box-shadow: var(--lift); animation: up 320ms var(--out); }
@@ -192,7 +194,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .coords { display: block; font-size: calc(14 * var(--px)); font-variant-numeric: tabular-nums; }
 .save { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; font-size: calc(14 * var(--px)); cursor: pointer; }
 .close { flex: none; width: 40px; height: 40px; padding: 0; border: 0; cursor: pointer; }
-.seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 12px; }
+.seg { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 12px; }
 .seg::before { content: ''; position: absolute; background: #fff; transform: translateX(calc(var(--at) * 100%)); transition: transform 320ms var(--out), opacity 160ms; }
 .seg.none::before { opacity: 0; }
 .seg button { position: relative; min-height: 38px; padding: 0 2px; border: 0; background: none; font-size: calc(14 * var(--px)); cursor: pointer; white-space: nowrap; }
@@ -284,6 +286,16 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 
 
 
+/* 14 days as a calendar. */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-variant-numeric: tabular-nums; }
+.cal > span { font-size: calc(12 * var(--px)); color: var(--muted); }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 0; font: inherit; color: inherit; background: #fff; border: 1.5px solid #fff; border-radius: 10px; cursor: pointer; }
+.cell.later { background: transparent; border: 1.5px dashed var(--contour); }
+.cell[aria-pressed='true'] { border-color: var(--ink); }
+.cell small, .cell .lo { font-size: calc(12 * var(--px)); color: var(--muted); }
+.cell b { font-weight: 500; }
+.picked h3 { margin: 12px 0 0; }
+.picked > p { margin: 0 0 6px; color: var(--muted); }
 .week { list-style: none; margin: 0; padding: 0; }
 .week li + li { border-top: 1px solid var(--shade); }
 .more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms var(--out); }
@@ -438,7 +450,7 @@ b, strong, th, .facts-list dd, .dn, .ramp, .windline b { font-weight: 500; }
 /* Corners: 8 inside, 12 controls, 16 cards, 20 panel. */
 .seg, .pop > div { padding: 4px; }
 .seg { margin-top: 12px; }
-.seg::before { top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 8px; box-shadow: 0 0 0 1px rgba(31, 42, 51, .06), 0 1px 2px rgba(31, 42, 51, .12); }
+.seg::before { top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 8px; box-shadow: 0 0 0 1px rgba(31, 42, 51, .06), 0 1px 2px rgba(31, 42, 51, .12); }
 
 /* Spacing on one rhythm */
 .hero { margin-top: 4px; padding: 16px; }

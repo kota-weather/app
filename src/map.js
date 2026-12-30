@@ -118,9 +118,22 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
 
   const pinEl = document.createElement('div');
   pinEl.className = 'pin';
-  // A raindrop upside down: its tip stands on the exact spot.
-  pinEl.innerHTML = '<i></i><svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 41C16 41 1.5 25.5 1.5 15.5a14.5 14.5 0 0 1 29 0C30.5 25.5 16 41 16 41Z"/><circle cx="16" cy="15.5" r="5.5"/></svg>';
-  const pin = new maplibregl.Marker({ element: pinEl, anchor: 'bottom' });
+  // A ball on a stick, its foot on the exact spot. It is drawn as seen from where the camera is: from straight
+  // above only the ball, and the more the map is tilted the more of the stick shows.
+  pinEl.innerHTML = '<i></i><div><s></s><b></b></div>';
+  const pin = new maplibregl.Marker({ element: pinEl, anchor: 'center' });
+  function standPin() {
+    const tilt = (map.getPitch() * Math.PI) / 180;
+    // The light stays in the north-west, so its shine moves round the ball as the map is turned.
+    const light = ((-135 - map.getBearing()) * Math.PI) / 180;
+    pinEl.style.setProperty('--side', Math.sin(tilt).toFixed(3));
+    pinEl.style.setProperty('--flat', Math.cos(tilt).toFixed(3));
+    pinEl.style.setProperty('--sx', `${(50 + 22 * Math.cos(light)).toFixed(1)}%`);
+    pinEl.style.setProperty('--sy', `${(50 + 22 * Math.sin(light)).toFixed(1)}%`);
+  }
+  map.on('pitch', standPin);
+  map.on('rotate', standPin);
+  standPin();
   function dropPin(lngLat) {
     pin.setLngLat(lngLat).addTo(map);
     pinEl.classList.remove('drop');

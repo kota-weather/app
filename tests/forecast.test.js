@@ -125,9 +125,9 @@ describe('the figures of a day', () => {
     expect(parsed.daily.precipitation_sum.ecmwf_ifs025.slice(0, 7)).toEqual([1, 0, 0, 0, 0, 0, 1]);
     expect(parsed.daily.temperature_2m_max.ecmwf_ifs025[0]).toBe(23);
   });
-  it('cover seven days, with one more asked for so the last one is whole', () => {
-    expect(parsed.dailyTimes).toHaveLength(7);
-    expect(new URL(buildUrl(41, 21)).searchParams.get('forecast_days')).toBe('8');
+  it('ask for fourteen days and one more, so the last one is whole', () => {
+    expect(parsed.dailyTimes).toHaveLength(8);
+    expect(new URL(buildUrl(41, 21)).searchParams.get('forecast_days')).toBe('15');
   });
 });
 

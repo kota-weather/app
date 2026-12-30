@@ -14,7 +14,7 @@ const HOURLY = [
 ];
 // Only the times of the sun are taken as daily values. The other figures of a day are made from its hours.
 const DAILY = ['sunrise', 'sunset'];
-const DAYS = 7;
+const DAYS = 14;
 
 // A model "agrees" when it is this close to the median.
 const TOLERANCE = { temperature_2m: 1.5, temperature_2m_max: 1.5 };

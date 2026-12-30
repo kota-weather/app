@@ -455,6 +455,11 @@ contentEl.addEventListener('click', (e) => {
     $('more').innerHTML = $(`panel-${button.dataset.panel}`).innerHTML;
     return openFrom($('more'), button);
   }
+  if (button?.classList.contains('cell')) {
+    for (const cell of contentEl.querySelectorAll('.cell')) cell.setAttribute('aria-pressed', String(cell === button));
+    for (const day of contentEl.querySelectorAll('.picked')) day.hidden = day.dataset.d !== button.dataset.d;
+    return;
+  }
   if (button?.classList.contains('day')) {
     const open = button.getAttribute('aria-expanded') !== 'true';
     button.setAttribute('aria-expanded', String(open));
