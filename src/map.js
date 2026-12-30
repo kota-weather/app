@@ -228,6 +228,8 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     if (document.body.classList.contains('globe')) return;
     const ground = aim(groundAt, e.point);
     if (!ground) return onSky?.();
+    // Beside the globe the map still answers, with a place on its edge that shows somewhere else.
+    if (!view.onlyCountry && map.getZoom() < 5 && map.project(ground).dist(e.point) > 6) return onSky?.();
     const { lat, lng } = ground.wrap();
     if (Math.abs(lat) > 85 || (view.onlyCountry && !inCountry(lat, lng))) return onOutside?.();
     const drawn = map.getZoom() >= SHARP_ZOOM ? map.queryTerrainElevation(ground) : null;
@@ -306,6 +308,8 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     follow: (lat, lon, cover) => flyTo(lat, lon, map.getZoom() < 8.5 ? 9.6 : map.getZoom(), cover),
     show: (lat, lon, cover) => flyTo(lat, lon, SHARP_ZOOM, cover),
     set(key, value) {
+      // Choosing the area already shown changes nothing, the way back included.
+      if (key === 'onlyCountry' && view.onlyCountry === value) return;
       view[key] = value;
       applyView();
       if (key !== 'onlyCountry') return;
