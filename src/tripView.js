@@ -44,7 +44,8 @@ const reason = ({ id, value, stop, time }) => {
 function startLabel(time, i, count) {
   if (count > 16 && i % 3) return '&nbsp;';
   const hour = Number(time.slice(11, 13));
-  return prefs.clock === 'h12' ? String(hour % 12 || 12) : time.slice(11, 13);
+  // On the 12-hour clock morning and evening share their numbers, so each says which it is, under the number.
+  return prefs.clock === 'h12' ? `${hour % 12 || 12}<small>${t(hour < 12 ? 'amShort' : 'pmShort')}</small>` : time.slice(11, 13);
 }
 
 function dayRow(day, away) {

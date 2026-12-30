@@ -95,7 +95,7 @@ describe('the trip panel, further', () => {
   it('follows the 12-hour clock', () => {
     const kept = prefs.clock;
     prefs.clock = 'h12';
-    expect([strip()[0], strip()[15]]).toEqual(['12', '3']);
+    expect([strip()[0], strip()[3], strip()[15]]).toEqual(['12am', '3am', '3pm']);
     prefs.clock = kept;
   });
 });

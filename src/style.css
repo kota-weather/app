@@ -562,6 +562,7 @@ thead small { display: block; font-size: calc(12 * var(--px)); }
 .why-day { list-style: none; margin: 4px 0 0; padding: 0; }
 .why-day span { color: var(--muted); }
 .starts { display: flex; gap: 2px; margin-top: 8px; }
+.starts small { display: block; font-size: 10px; line-height: 1; }
 .starts span { flex: 1; min-width: 0; padding: 2px 0; border-radius: 4px; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
 :is(.starts span, .verdict i) { background: var(--level); }
 :is(.starts, .trip-days) .l0 { --level: #a9d3b2; }
