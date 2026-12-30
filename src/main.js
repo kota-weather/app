@@ -6,7 +6,7 @@ import { createSheet } from './sheet.js';
 import { drawVillage, searchHint, PLACES, VILLAGES } from './searchHint.js';
 import { fetchForecast as askForecast, isCurrent, nowIndex, hourFrom } from './forecast.js';
 import { summitWind } from './summit.js';
-import { MAX_HOURS, answerTrip, newTrip, readTrip, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
+import { MAX_HOURS, answerTrip, asked, newTrip, readTrip, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
 import { createLearning } from './learn.js';
 import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderLanguages, renderUnits, renderUpdates, renderKept, spotTitle, saveLabel, skyWeather, mood, sunSection } from './render.js';
@@ -225,7 +225,8 @@ function keepUp(back = false) {
   // A trip planned in an earlier hour may still recommend starts that have passed, or call yesterday today.
   const form = trip?.state === 'done' && contentEl.querySelector('form');
   // Not while someone is in one of its fields: the next minute tries again.
-  if (form && !form.contains(document.activeElement) && Math.floor(Date.now() / 3600000) !== Math.floor(trip.plannedAt / 3600000)) return planNow(new FormData(form));
+  // Nor while it holds changes that were never sent.
+  if (form && !form.contains(document.activeElement) && Math.floor(Date.now() / 3600000) !== Math.floor(trip.plannedAt / 3600000) && asked(readTrip(trip, new FormData(form))) === trip.sent) return planNow(new FormData(form));
   if (back && lost()) return loadFor(pick);
   if (!parsed || loading) return;
   const step = nextStep({ parsed, open: isOpen(), back, loadedAt, retryAt, drawnHour });
@@ -504,11 +505,12 @@ async function tripForecast(place) {
 }
 
 async function planNow(data) {
-  const asked = { ...readTrip(trip, data), state: 'busy', plannedAt: Date.now() };
-  trip = asked;
+  const wanted = readTrip(trip, data);
+  const sent = { ...wanted, state: 'busy', plannedAt: Date.now(), sent: asked(wanted) };
+  trip = sent;
   draw();
-  const done = await answerTrip(asked, tripForecast).catch((err) => ({ ...asked, state: 'failed', why: whyFailed(err) }));
-  if (trip !== asked) return;
+  const done = await answerTrip(sent, tripForecast).catch((err) => ({ ...sent, state: 'failed', why: whyFailed(err) }));
+  if (trip !== sent) return;
   trip = done;
   draw();
   contentEl.querySelector('[role="status"]').scrollIntoView({ block: 'nearest' });

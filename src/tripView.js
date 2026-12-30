@@ -20,6 +20,9 @@ const WORDS = {
 const hour = (value, most) => Math.min(most, Math.max(0, Number(String(value).replace(',', '.')) || 0));
 
 // A new trip starts and ends at the first place.
+// What a trip was planned for. While the form differs from it, the plan is not made anew behind the person's back.
+export const asked = ({ stops, from, to }) => JSON.stringify([stops.map((s) => [s.at, s.after]), from, to]);
+
 export const newTrip = (places) => ({
   places, stops: [{ at: 0, after: 0 }, { at: Math.min(1, places.length - 1), after: 3 }, { at: 0, after: 6 }], from: 5, to: 14, state: 'new', days: [],
 });
