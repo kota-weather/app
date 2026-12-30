@@ -101,11 +101,10 @@ function makeCover(map, container, view, words) {
     x.rect(0, 0, width, height);
     x.arc(cx, cy, seen, 0, 2 * Math.PI);
     x.clip('evenodd');
-    const halo = x.createRadialGradient(cx, cy, seen * 0.96, cx, cy, seen * (1.08 + 0.3 * out((t - 0.15) / 1.2)));
-    halo.addColorStop(0, `rgba(96,152,196,${view.satellite ? 0.55 : 0.34})`);
-    halo.addColorStop(0.35, `rgba(96,152,196,${view.satellite ? 0.2 : 0.12})`);
+    const halo = x.createRadialGradient(cx, cy, seen * 0.98, cx, cy, seen * 1.14);
+    halo.addColorStop(0, 'rgba(96,152,196,.18)');
     halo.addColorStop(1, 'rgba(96,152,196,0)');
-    disc(seen * 1.45, halo);
+    disc(seen * 1.14, halo);
     x.translate(cx, cy + seen * 1.2);
     x.scale(1, 0.1);
     const shadow = x.createRadialGradient(0, 0, 0, 0, 0, seen * 0.8);
@@ -123,15 +122,15 @@ function makeCover(map, container, view, words) {
     shade.addColorStop(1, view.satellite ? 'rgba(10,30,60,.12)' : 'rgba(28,58,84,.3)');
     disc(seen, shade);
     if (view.satellite) {
-      const air = x.createRadialGradient(cx, cy, seen * 0.82, cx, cy, seen);
-      air.addColorStop(0, 'rgba(140,195,240,0)');
-      air.addColorStop(1, 'rgba(170,215,250,.6)');
+      const air = x.createRadialGradient(cx, cy, seen * 0.92, cx, cy, seen);
+      air.addColorStop(0, 'rgba(160,200,235,0)');
+      air.addColorStop(1, 'rgba(170,210,245,.22)');
       disc(seen, air);
     }
     if (wind > 0) winds(x, { cx, cy, R, far, lon: lng, lat }, dt, wind, 1, view.satellite ? '255,255,255' : '38,98,146');
     x.beginPath();
     x.arc(cx, cy, seen, 0, 2 * Math.PI);
-    x.strokeStyle = view.satellite ? 'rgba(200,228,250,.8)' : 'rgba(31,42,51,.3)';
+    x.strokeStyle = view.satellite ? 'rgba(170,205,235,.35)' : 'rgba(31,42,51,.3)';
     x.lineWidth = 1;
     x.stroke();
   }
@@ -166,9 +165,9 @@ export async function playGlobe({ map, container, view, zone, rise }) {
     const dt = Math.min(0.05, (now - (last ?? now)) / 1000);
     last = now;
     if (driven) place(t, dt);
-    decorate(t, dt, driven ? ease((t - 0.25) / 0.9) * (1 - ease((t - LEAVE - 0.05) / 1)) : 0);
     // Grown by the person's hand: on into the map.
-    if (!driven && globeRadius(map.getZoom(), map.getCenter().lat) > first * 1.2) return finish();
+    if (!driven && globeRadius(map.getZoom(), map.getCenter().lat) > first * 1.04) return finish();
+    decorate(t, dt, driven ? ease((t - 0.25) / 0.9) * (1 - ease((t - LEAVE - 0.05) / 1)) : 0);
     frame = requestAnimationFrame(step);
   }
 
@@ -266,7 +265,8 @@ export function watchGlobe({ map, container, view }) {
     window.addEventListener('pointercancel', up);
     container.addEventListener('wheel', wheel, { passive: true });
     map.doubleClickZoom.enable();
-    map.easeTo({ pitch: 0, bearing: 0, duration: still ? 0 : 700 });
+    // Only a tilted or turned map is set straight: anything else would cut the zoom the person is making.
+    if (map.getPitch() || map.getBearing()) map.easeTo({ pitch: 0, bearing: 0, duration: still ? 0 : 500 });
 
     function leave() {
       resting = false;
@@ -295,10 +295,10 @@ export function watchGlobe({ map, container, view }) {
       const { lng, lat } = map.getCenter();
       const radius = globeRadius(map.getZoom(), lat);
       const full = restRadius(far());
-      if (radius > full * 1.18) return leave();
+      if (radius > full * 1.04) return leave();
       // It turns on its own again a little after the last touch.
-      if (!still && !fingers.size && now - touched > 1500 && !map.isMoving()) map.jumpTo({ center: [lng - dt * 9, lat], zoom: zoomFor(full, lat) });
-      decorate(t, dt, ease((t - 0.2) / 1.2));
+      if (!still && !fingers.size && now - touched > 700 && !map.isMoving()) map.jumpTo({ center: [lng - dt * 9, lat], zoom: zoomFor(full, lat) });
+      decorate(t, dt, ease(t / 0.5));
       frame = requestAnimationFrame(step);
     }
     frame = requestAnimationFrame(step);
@@ -307,9 +307,9 @@ export function watchGlobe({ map, container, view }) {
   // Only the person's own zooming puts the globe to rest, not a flight the app makes.
   let hand = -Infinity;
   for (const type of ['wheel', 'pointerdown', 'pointerup']) container.addEventListener(type, () => (hand = performance.now()), { passive: true });
-  map.on('zoomend', () => {
+  map.on('zoom', () => {
     if (resting || view.onlyCountry || performance.now() - hand > 1500 || document.body.classList.contains('opening')) return;
-    if (globeRadius(map.getZoom(), map.getCenter().lat) <= restRadius(far()) * 1.04) rest();
+    if (globeRadius(map.getZoom(), map.getCenter().lat) <= restRadius(far()) * 1.03) rest();
   });
   areaChanged();
   return { areaChanged };

@@ -62,6 +62,8 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #globe .brand p { margin: 0; color: #7c8b92; font-size: 14px; letter-spacing: .06em; animation: word-in 800ms var(--out) 1.15s both, word-out 450ms ease-in calc(var(--leave) - .1s) forwards; }
 #globe .go { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0; text-align: center; color: #7c8b92; font-size: 13px; letter-spacing: .08em; animation: word-in 900ms var(--out) calc(var(--leave) + 1.3s) both; }
 #globe canvas { animation: globe-in 700ms ease both; }
+/* Going in, the glow is gone at once: left standing it would be a ring across the growing globe. */
+#globe.done canvas { animation: none; opacity: 0; }
 #globe.resting .go { animation-delay: 900ms; }
 .globe #sheet, .globe .maplibregl-marker { visibility: hidden; }
 /* Back from the resting globe: search, buttons, tabs and panel arrive one after another. */
