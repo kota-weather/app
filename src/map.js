@@ -2,6 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 runs its tile work in a separate file that the bundler must be told to include.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { diamond } from './diamond.js';
 import { standOnGround } from './pins.js';
 import { buildStyle, contourTiles, PALETTE, RELIEF } from './mapStyle.js';
 import { prefs, t } from './i18n.js';
@@ -118,27 +119,35 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
 
   const pinEl = document.createElement('div');
   pinEl.className = 'pin';
-  // A ball on a stick, its foot on the exact spot. It is drawn as seen from where the camera is: from straight
-  // above only the ball, and the more the map is tilted the more of the stick shows.
-  pinEl.innerHTML = '<i></i><div><s></s><b></b></div>';
+  // A gem that turns over the chosen spot (see diamond.js).
+  pinEl.innerHTML = '<svg viewBox="-36 -72 72 96" width="90" height="120" aria-hidden="true"></svg>';
+  const gem = pinEl.firstChild;
   const pin = new maplibregl.Marker({ element: pinEl, anchor: 'center' });
-  function standPin() {
-    const tilt = (map.getPitch() * Math.PI) / 180;
-    // The light stays in the north-west, so its shine moves round the ball as the map is turned.
-    const light = ((-135 - map.getBearing()) * Math.PI) / 180;
-    pinEl.style.setProperty('--side', Math.sin(tilt).toFixed(3));
-    pinEl.style.setProperty('--flat', Math.cos(tilt).toFixed(3));
-    pinEl.style.setProperty('--sx', `${(50 + 22 * Math.cos(light)).toFixed(1)}%`);
-    pinEl.style.setProperty('--sy', `${(50 + 22 * Math.sin(light)).toFixed(1)}%`);
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let landed = 0;
+  let spinning = 0;
+  let drawn = 0;
+  function drawPin(now) {
+    const moving = !still.matches;
+    gem.innerHTML = diamond({ pitch: (map.getPitch() * Math.PI) / 180, bearing: (map.getBearing() * Math.PI) / 180, age: moving ? now - landed : Infinity, now: moving ? now : 0 });
   }
-  map.on('pitch', standPin);
-  map.on('rotate', standPin);
-  standPin();
+  // Turns only while the pin can be seen, at about 30 pictures a second.
+  function spin(now) {
+    spinning = 0;
+    if (!pinEl.isConnected || pinEl.classList.contains('away')) return;
+    if (now - drawn > 30) {
+      drawn = now;
+      drawPin(now);
+    }
+    if (!still.matches) spinning = requestAnimationFrame(spin);
+  }
+  const wake = () => { spinning ||= requestAnimationFrame(spin); };
+  for (const event of ['pitch', 'rotate']) map.on(event, () => pinEl.isConnected && drawPin(performance.now()));
   function dropPin(lngLat) {
     pin.setLngLat(lngLat).addTo(map);
-    pinEl.classList.remove('drop');
-    void pinEl.offsetWidth; // Restarts the drop.
-    pinEl.classList.add('drop');
+    landed = performance.now();
+    drawPin(landed);
+    wake();
   }
 
   // Small pins for the saved spots. A tap on one opens it.
@@ -309,7 +318,10 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     fitSaved,
     unfitSaved,
     keepView,
-    hidePin: (hide) => pinEl.classList.toggle('away', hide),
+    hidePin: (hide) => {
+      pinEl.classList.toggle('away', hide);
+      if (!hide) wake();
+    },
     // Whether the screen shows the country as a whole rather than one part of it.
     overview: () => view.onlyCountry && map.getZoom() < home().zoom + 0.6,
     // A tapped spot keeps the zoom unless the map is still far out.
