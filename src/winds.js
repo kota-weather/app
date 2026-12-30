@@ -18,7 +18,9 @@ export function windUrl() {
 
 /** East and north speed at each point of the net, from the answer. The direction given is where it blows from. */
 export const readWind = (answer) => [answer].flat().map(({ current = {} } = {}) => {
-  const [speed, from] = [current.wind_speed_10m ?? 0, ((current.wind_direction_10m ?? 0) * Math.PI) / 180];
+  const speed = Number.isFinite(current.wind_speed_10m) ? current.wind_speed_10m : NaN;
+  // Only still air may come without a direction. Anything else missing spoils the net, and is not passed off as calm.
+  const from = speed === 0 ? 0 : Number.isFinite(current.wind_direction_10m) ? (current.wind_direction_10m * Math.PI) / 180 : NaN;
   return [-speed * Math.sin(from), -speed * Math.cos(from)].map((v) => Math.round(v * 10) / 10);
 });
 
@@ -42,7 +44,8 @@ let loading = null;
 // Not asked again before this, after the service has refused or failed.
 let resting = 0;
 /** The wind now, kept for a few hours. Without it there are no winds: none are made up. */
-export function loadWind({ storage, fetchImpl, limit, now = Date.now() } = {}) {
+export function loadWind({ storage, fetchImpl, limit, clock = Date.now } = {}) {
+  const now = clock();
   let kept = null;
   let store = storage;
   try {
@@ -67,7 +70,8 @@ export function loadWind({ storage, fetchImpl, limit, now = Date.now() } = {}) {
       return flowFrom(net);
     })
     .catch((err) => {
-      resting = now + (err.pause?.ms ?? 60 * 1000);
+      // Counted from the refusal, which may come long after the asking.
+      resting = clock() + (err.pause?.ms ?? 60 * 1000);
       throw err;
     })
     .finally(() => (loading = null));

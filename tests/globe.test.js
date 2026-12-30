@@ -26,16 +26,25 @@ describe('the winds on the globe', () => {
   it('asks again for a net that is not whole, and draws none from a short answer', async () => {
     const storage = memory();
     storage.setItem('globeWind', JSON.stringify({ at: Date.now(), net: [] }));
-    const flow = await loadWind({ storage, fetchImpl: reply(answer(5, 0)), now: Date.now() });
+    const flow = await loadWind({ storage, fetchImpl: reply(answer(5, 0)), clock: Date.now });
     expect(flow(0, 0)[1]).toBeCloseTo(-5);
-    await expect(loadWind({ storage: memory(), fetchImpl: reply(answer(5, 0).slice(1)), now: 1e13 })).rejects.toThrow('incomplete');
+    await expect(loadWind({ storage: memory(), fetchImpl: reply(answer(5, 0).slice(1)), clock: () => 1e13 })).rejects.toThrow('incomplete');
   });
   it('works with storage that refuses, gives up on a silent service and then waits', async () => {
     const closed = { getItem() { throw new Error('closed'); }, setItem() { throw new Error('closed'); } };
-    await expect(loadWind({ storage: closed, fetchImpl: reply(answer(5, 0)), now: 2e13 })).resolves.toBeTypeOf('function');
-    await expect(loadWind({ storage: memory(), fetchImpl: () => new Promise(() => {}), limit: 10, now: 3e13 })).rejects.toThrow('slow');
-    await expect(loadWind({ storage: memory(), fetchImpl: reply({}, 429), now: 4e13 })).rejects.toThrow('busy');
-    await expect(loadWind({ storage: memory(), fetchImpl: reply(answer(5, 0)), now: 4e13 + 60000 })).rejects.toThrow('paused');
-    await expect(loadWind({ storage: memory(), fetchImpl: reply(answer(5, 0)), now: 4e13 + 121000 })).resolves.toBeTypeOf('function');
+    await expect(loadWind({ storage: closed, fetchImpl: reply(answer(5, 0)), clock: () => 2e13 })).resolves.toBeTypeOf('function');
+    await expect(loadWind({ storage: memory(), fetchImpl: () => new Promise(() => {}), limit: 10, clock: () => 3e13 })).rejects.toThrow('slow');
+    // The pause is counted from the refusal, here ten seconds after the asking.
+    let time = 4e13;
+    const late = async () => ((time += 10000), reply({}, 429)());
+    await expect(loadWind({ storage: memory(), fetchImpl: late, clock: () => time })).rejects.toThrow('busy');
+    await expect(loadWind({ storage: memory(), fetchImpl: reply(answer(5, 0)), clock: () => 4e13 + 121000 })).rejects.toThrow('paused');
+    await expect(loadWind({ storage: memory(), fetchImpl: reply(answer(5, 0)), clock: () => 4e13 + 131000 })).resolves.toBeTypeOf('function');
+  });
+  it('takes no missing reading for calm air', async () => {
+    const empty = Array.from({ length: 264 }, () => ({}));
+    await expect(loadWind({ storage: memory(), fetchImpl: reply(empty), clock: () => 5e13 })).rejects.toThrow('incomplete');
+    expect(readWind([{ current: { wind_speed_10m: 0 } }])[0].every((v) => v === 0)).toBe(true);
+    expect(readWind([{ current: { wind_speed_10m: 4 } }])[0].every(Number.isNaN)).toBe(true);
   });
 });

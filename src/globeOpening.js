@@ -199,13 +199,13 @@ export async function playGlobe({ map, container, view, zone, rise }) {
   let last = null;
   let frame = 0;
   let ended = false;
-  const place = (t, dt) => {
+  const place = (t, dt, since) => {
     // A quick turn at first that settles into a slow one.
     const pace = still ? 0 : 9 + 95 * (1 - clamp(t / 1.6)) ** 2;
     spinAt(pace);
     lon -= dt * pace;
-    // With less motion it stands where it rests from the start.
-    const mid = still ? 1 : ease((t - LEAVE - 0.2) / 1.25);
+    // With less motion it stands above the name while that is read, then steps to the middle.
+    const mid = still ? Number(since > LEAVE + 1.5) : ease((t - LEAVE - 0.2) / 1.25);
     const { far, size, height } = screen;
     const seen = size * (0.385 * (0.72 + 0.28 * out(t / 1.3)) + 0.05 * mid);
     map.jumpTo({ center: [lon, LAT], zoom: zoomFor(radiusFor(seen, far), LAT), padding: { top: 0, left: 0, right: 0, bottom: height * 0.19 * (1 - mid) } });
@@ -242,17 +242,18 @@ export async function playGlobe({ map, container, view, zone, rise }) {
 
   function step(now) {
     started ??= now;
-    const t = still ? 9 : (now - started) / 1000;
+    const since = (now - started) / 1000;
+    const t = still ? 9 : since;
     const dt = Math.min(0.05, (now - (last ?? now)) / 1000);
     last = now;
-    place(t, dt);
+    place(t, dt, since);
     draw(t, dt, ease((t - 0.25) / 0.9));
-    if (t > LEAVE + 1.5) return handOver();
+    if (since > LEAVE + 1.5) return handOver();
     frame = requestAnimationFrame(step);
   }
 
   if (!map.getSource('dem-terrain')) await new Promise((done) => map.once('style.load', done));
-  place(0, 0);
+  place(0, 0, 0);
   await firstLand(map, view).catch(() => {});
   // The country the person is in is lit. Without its outline the globe simply turns unlit.
   homeOutline(zone).then((outline) => outline && !ended && lightHome(map, outline)).catch(() => {});
