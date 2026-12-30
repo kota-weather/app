@@ -459,7 +459,7 @@ contentEl.addEventListener('click', (e) => {
   if (button?.classList.contains('remove')) {
     const at = Number(button.dataset.i);
     removed = { spot: listed[at], at };
-    spots.toggle(removed.spot);
+    spots.remove(removed.spot);
     editing = null;
     draw();
     return contentEl.querySelector('.undo').focus();

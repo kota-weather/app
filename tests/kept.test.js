@@ -31,6 +31,16 @@ describe('saved places', () => {
     two.toggle(at(41, ''));
     expect(savedSpots(shared).list()).toMatchObject([{ name: 'Typed', own: true }]);
   });
+  it('does not bring back a place another window has removed when it is removed here', () => {
+    const shared = storage();
+    const [one, two] = [savedSpots(shared), savedSpots(shared)];
+    one.toggle(at(41, 'A'));
+    two.toggle(at(42, 'B'));
+    two.remove(at(41));
+    one.name(at(42), 'C', true);
+    one.remove(at(41));
+    expect(savedSpots(shared).list().map((s) => s.name)).toEqual(['C']);
+  });
   it('keeps what another open window saved in the meantime', () => {
     const shared = storage();
     const [one, two] = [savedSpots(shared), savedSpots(shared)];

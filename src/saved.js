@@ -62,6 +62,12 @@ export function savedSpots(storage) {
       spots = [...spots.slice(0, at), spot, ...spots.slice(at)];
       write();
     },
+    // Takes a place off, and never adds it: the row pressed may be gone from the list already.
+    remove(spot) {
+      reread();
+      spots = spots.filter((s) => !same(spot)(s));
+      write();
+    },
     toggle(spot) {
       // What the press was meant to do is decided by the list it was seen on.
       const had = spots.some(same(spot));
