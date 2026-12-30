@@ -1,25 +1,69 @@
-// The winds over the globe of the opening. They are drawn weather, not a forecast.
+// The winds over the globe.
 const RAD = Math.PI / 180;
 
-// The winds: many fine trails carried by one flow, which is west and east by latitude plus a few turning storms.
-const STORMS = [[-40, 48, 26, 16], [10, 58, -20, 13], [-120, 35, 22, 15], [75, -45, -26, 18], [150, 40, 22, 15], [-25, -40, -20, 14], [55, 15, 16, 11], [-75, 22, 20, 10]];
-export function flow(lo, la) {
-  let u = -13 * Math.cos((la * Math.PI) / 45);
-  let v = 3.5 * Math.sin((lo * Math.PI) / 55 + (la * Math.PI) / 35);
-  for (const [a, b, s, r] of STORMS) {
-    const dx = ((((lo - a) % 360) + 540) % 360 - 180) * Math.cos(la * RAD);
-    const dy = la - b;
-    const w = ((s * Math.exp(-(dx * dx + dy * dy) / (r * r))) / r) * 1.6;
-    u -= dy * w;
-    v += dx * w;
-  }
-  return [u, v];
+// Many fine trails carried by the wind as it is now: Open-Meteo's 10 m wind on a coarse net over the whole world.
+const EVERY = 15;
+const LATS = Array.from({ length: 11 }, (_, i) => -75 + i * EVERY);
+const LONS = Array.from({ length: 24 }, (_, i) => -180 + i * EVERY);
+const KEPT = 'globeWind';
+const FRESH_MS = 3 * 3600 * 1000;
+// Degrees of the globe a trail covers in a second for each metre a second of wind.
+const PACE = 2.4;
+
+export function windUrl() {
+  const points = LATS.flatMap((lat) => LONS.map((lon) => [lat, lon]));
+  return `https://api.open-meteo.com/v1/forecast?latitude=${points.map((p) => p[0])}&longitude=${points.map((p) => p[1])}&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms`;
 }
+
+/** East and north speed at each point of the net, from the answer. The direction given is where it blows from. */
+export const readWind = (answer) => answer.map(({ current }) => {
+  const [speed, from] = [current.wind_speed_10m ?? 0, ((current.wind_direction_10m ?? 0) * Math.PI) / 180];
+  return [-speed * Math.sin(from), -speed * Math.cos(from)].map((v) => Math.round(v * 10) / 10);
+});
+
+/** The wind anywhere, from the four points of the net around it. */
+export function flowFrom(net) {
+  return (lon, lat) => {
+    const x = ((((lon + 180) % 360) + 360) % 360) / EVERY;
+    const y = Math.max(0, Math.min(LATS.length - 1, (lat - LATS[0]) / EVERY));
+    const [x0, y0] = [Math.floor(x), Math.min(LATS.length - 2, Math.floor(y))];
+    const [fx, fy] = [x - x0, y - y0];
+    const at = (i, j) => net[j * LONS.length + (i % LONS.length)];
+    const [a, b, c, d] = [at(x0, y0), at(x0 + 1, y0), at(x0, y0 + 1), at(x0 + 1, y0 + 1)];
+    return [0, 1].map((k) => (a[k] * (1 - fx) + b[k] * fx) * (1 - fy) + (c[k] * (1 - fx) + d[k] * fx) * fy);
+  };
+}
+
+let loading = null;
+/** The wind now, kept for a few hours. Without it there are no winds: none are made up. */
+export function loadWind(storage = globalThis.localStorage, get = globalThis.fetch) {
+  let kept = null;
+  try {
+    kept = JSON.parse(storage.getItem(KEPT));
+  } catch {
+    // Asked anew.
+  }
+  if (kept && Date.now() - kept.at < FRESH_MS) return Promise.resolve(flowFrom(kept.net));
+  loading ??= get(windUrl())
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`wind ${res.status}`))))
+    .then((answer) => {
+      const net = readWind(answer);
+      try {
+        storage.setItem(KEPT, JSON.stringify({ at: Date.now(), net }));
+      } catch {
+        // Not kept, still shown.
+      }
+      return flowFrom(net);
+    })
+    .finally(() => (loading = null));
+  return loading;
+}
+
 const STEP = 0.05;
 const LONG = 18;
 const fresh = (p) => Object.assign(p, { lo: Math.random() * 360 - 180, la: Math.asin(Math.random() * 1.9 - 0.95) / RAD, age: 0, life: 2 + Math.random() * 3, trail: [] });
-function carry(p) {
-  const [u, v] = flow(p.lo, p.la);
+function carry(p, flow) {
+  const [u, v] = flow(p.lo, p.la).map((speed) => speed * PACE);
   p.lo += (u * STEP) / Math.max(0.35, Math.cos(p.la * RAD));
   p.la += v * STEP;
   p.age += STEP;
@@ -29,16 +73,27 @@ function carry(p) {
   if (p.age > p.life || Math.abs(p.la) > 78) fresh(p);
 }
 export function windField(count) {
-  const parts = Array.from({ length: count }, () => {
-    const p = fresh({});
-    for (let n = Math.random() * 25; n > 0; n--) carry(p);
-    return p;
-  });
+  const parts = Array.from({ length: count }, () => fresh({}));
+  let flow = null;
+  let shown = 0;
   let owed = 0;
+  if (count) {
+    loadWind()
+      .then((found) => {
+        flow = found;
+        // Trails of different lengths from the first moment they are seen.
+        for (const p of parts) for (let n = Math.random() * 25; n > 0; n--) carry(p, flow);
+      })
+      .catch(() => {});
+  }
   // The camera looks straight at `lon, lat` from `far` screen points above a globe of radius R.
   return (x, { cx, cy, R, far, lon, lat }, dt, alpha, u, colour = '38,98,146') => {
+    if (!flow) return;
+    // They arrive gently, whenever the data does.
+    shown = Math.min(1, shown + dt / 0.8);
+    alpha *= shown;
     owed += dt;
-    for (; owed >= STEP; owed -= STEP) parts.forEach(carry);
+    for (; owed >= STEP; owed -= STEP) parts.forEach((p) => carry(p, flow));
     const [lon0, sin0, cos0] = [lon * RAD, Math.sin(lat * RAD), Math.cos(lat * RAD)];
     const horizon = R / (R + far) + 0.04;
     // Older parts of a trail are fainter and thinner: four strengths, each drawn in one go.

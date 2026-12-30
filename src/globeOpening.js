@@ -134,13 +134,51 @@ function makeCover(map, container, view, words) {
     x.lineWidth = 1;
     x.stroke();
   }
-  return { cover, decorate, far, size, height, still };
+  // What changes in how the globe moves comes and goes gently: how fast it turns and how strongly the winds show.
+  let speed = 0;
+  let shown = 0;
+  let glow = 1;
+  const towards = (from, to, dt, rate) => from + (to - from) * Math.min(1, dt * rate);
+  /** Turns it on its own, gathering pace gently. Only while nobody is touching: a move cuts a gesture short. */
+  const turn = (dt, to) => {
+    speed = towards(speed, to, dt, 2);
+    const { lng, lat } = map.getCenter();
+    map.jumpTo({ center: [lng - dt * speed, lat] });
+  };
+  /** Touched: the turning runs out in a quick slowing glide, which the person's own gesture takes over. */
+  const glide = () => {
+    if (speed > 0.5) {
+      const { lng, lat } = map.getCenter();
+      map.easeTo({ center: [lng - speed * 0.2, lat], duration: 400, easing: (k) => 1 - (1 - k) ** 2 });
+    }
+    speed = 0;
+  };
+  const draw = (t, dt, wind) => {
+    shown = towards(shown, wind, dt, 6);
+    canvas.style.opacity = glow;
+    decorate(t, dt, shown);
+  };
+  /** Takes the layer away: the glow quickly, the winds more slowly, while the turning runs out. */
+  function leave() {
+    let last = performance.now();
+    const began = last;
+    const frame = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      glow = Math.max(0, 1 - (now - began) / 550);
+      draw(9, dt, 0);
+      if (glow > 0) requestAnimationFrame(frame);
+      else cover.remove();
+    };
+    requestAnimationFrame(frame);
+  }
+  return { cover, draw, turn, glide, leave, spinAt: (v) => (speed = v), far, size, height, still };
 }
 
 export async function playGlobe({ map, container, view, zone, rise }) {
   const letters = [...'Kota'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('');
   container.classList.add('waiting');
-  const { cover, decorate, far, size, height, still } = makeCover(map, container, view, `<div class="brand"><b>${letters}</b><hr><p>${t('tagline')}</p></div>`);
+  const { cover, draw, glide, leave: fade, spinAt, far, size, height, still } = makeCover(map, container, view, `<div class="brand"><b>${letters}</b><hr><p>${t('tagline')}</p></div>`);
 
   let lon = map.getCenter().lng;
   let driven = true;
@@ -151,7 +189,9 @@ export async function playGlobe({ map, container, view, zone, rise }) {
   let first = 0;
   const place = (t, dt) => {
     // A quick turn at first that settles into a slow one.
-    if (!still) lon -= dt * (9 + 95 * (1 - clamp(t / 1.6)) ** 2);
+    const pace = still ? 0 : 9 + 95 * (1 - clamp(t / 1.6)) ** 2;
+    spinAt(pace);
+    lon -= dt * pace;
     const mid = still ? 0 : ease((t - LEAVE - 0.2) / 1.25);
     const seen = size * (0.385 * (0.72 + 0.28 * out(t / 1.3)) + 0.05 * mid);
     map.jumpTo({ center: [lon, LAT], zoom: zoomFor(radiusFor(seen, far), LAT), padding: { top: 0, left: 0, right: 0, bottom: height * 0.19 * (1 - mid) } });
@@ -167,7 +207,7 @@ export async function playGlobe({ map, container, view, zone, rise }) {
     if (driven) place(t, dt);
     // Grown by the person's hand: on into the map.
     if (!driven && globeRadius(map.getZoom(), map.getCenter().lat) > first * 1.04) return finish();
-    decorate(t, dt, driven ? ease((t - 0.25) / 0.9) * (1 - ease((t - LEAVE - 0.05) / 1)) : 0);
+    draw(t, dt, driven ? ease((t - 0.25) / 0.9) * (1 - ease((t - LEAVE - 0.05) / 1)) : 0);
     frame = requestAnimationFrame(step);
   }
 
@@ -175,21 +215,22 @@ export async function playGlobe({ map, container, view, zone, rise }) {
   const gone = new Promise((done) => (finished = done));
   // A touch stops the turning, so that the person's fingers have the globe.
   const take = () => {
+    if (driven) glide();
     driven = false;
     cover.classList.add('held');
   };
   function finish() {
     ended = true;
     cancelAnimationFrame(frame);
-    container.removeEventListener('pointerdown', take);
-    container.removeEventListener('wheel', take);
+    container.removeEventListener('pointerdown', take, true);
+    container.removeEventListener('wheel', take, true);
     map.doubleClickZoom.disable();
     cover.classList.add('done');
+    fade();
     document.body.classList.remove('opening', 'globe');
     if (map.getLayer('home-lit')) map.setPaintProperty('home-lit', 'fill-opacity', 0);
     if (map.getLayer('home-edge')) map.setPaintProperty('home-edge', 'line-opacity', 0);
     setTimeout(() => {
-      cover.remove();
       container.classList.remove('space');
       for (const layer of ['home-lit', 'home-edge']) if (map.getLayer(layer)) map.removeLayer(layer);
       if (map.getSource('home-lit')) map.removeSource('home-lit');
@@ -220,8 +261,8 @@ export async function playGlobe({ map, container, view, zone, rise }) {
   });
   container.classList.remove('waiting');
   cover.classList.add('playing');
-  container.addEventListener('pointerdown', take);
-  container.addEventListener('wheel', take, { passive: true });
+  container.addEventListener('pointerdown', take, true);
+  container.addEventListener('wheel', take, { passive: true, capture: true });
   map.doubleClickZoom.enable();
   rise(0);
   frame = requestAnimationFrame(step);
@@ -244,7 +285,7 @@ export function watchGlobe({ map, container, view }) {
   let resting = false;
   function rest() {
     resting = true;
-    const { cover, decorate, still } = makeCover(map, container, view, '');
+    const { cover, draw, turn, glide, leave: fade, still } = makeCover(map, container, view, '');
     cover.classList.add('playing', 'resting');
     const fingers = new Set();
     let touched = -Infinity;
@@ -252,6 +293,7 @@ export function watchGlobe({ map, container, view }) {
     let last = null;
     let frame = 0;
     const down = (e) => {
+      glide();
       fingers.add(e.pointerId);
       touched = performance.now();
     };
@@ -259,11 +301,14 @@ export function watchGlobe({ map, container, view }) {
       fingers.delete(e.pointerId);
       touched = performance.now();
     };
-    const wheel = () => (touched = performance.now());
-    container.addEventListener('pointerdown', down);
+    const wheel = () => {
+      glide();
+      touched = performance.now();
+    };
+    container.addEventListener('pointerdown', down, true);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
-    container.addEventListener('wheel', wheel, { passive: true });
+    container.addEventListener('wheel', wheel, { passive: true, capture: true });
     map.doubleClickZoom.enable();
     // Only a tilted or turned map is set straight: anything else would cut the zoom the person is making.
     if (map.getPitch() || map.getBearing()) map.easeTo({ pitch: 0, bearing: 0, duration: still ? 0 : 500 });
@@ -271,17 +316,17 @@ export function watchGlobe({ map, container, view }) {
     function leave() {
       resting = false;
       cancelAnimationFrame(frame);
-      container.removeEventListener('pointerdown', down);
+      container.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
-      container.removeEventListener('wheel', wheel);
+      container.removeEventListener('wheel', wheel, true);
       map.doubleClickZoom.disable();
       cover.classList.add('done');
+      fade();
       // The interface comes back part by part.
       document.body.classList.add('returning');
       document.body.classList.remove('opening', 'globe');
       setTimeout(() => {
-        cover.remove();
         document.body.classList.remove('returning');
         if (!resting) container.classList.remove('space');
       }, 900);
@@ -297,8 +342,8 @@ export function watchGlobe({ map, container, view }) {
       const full = restRadius(far());
       if (radius > full * 1.04) return leave();
       // It turns on its own again a little after the last touch.
-      if (!still && !fingers.size && now - touched > 700 && !map.isMoving()) map.jumpTo({ center: [lng - dt * 9, lat], zoom: zoomFor(full, lat) });
-      decorate(t, dt, ease(t / 0.5));
+      if (!still && !fingers.size && now - touched > 700 && !map.isMoving()) turn(dt, 9);
+      draw(t, dt, ease(t / 0.5));
       frame = requestAnimationFrame(step);
     }
     frame = requestAnimationFrame(step);
