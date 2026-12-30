@@ -511,7 +511,10 @@ async function planNow(data) {
   draw();
   const done = await answerTrip(sent, tripForecast).catch((err) => ({ ...sent, state: 'failed', why: whyFailed(err) }));
   if (trip !== sent) return;
-  trip = done;
+  // What was changed in the form while the answer was on its way stays in it.
+  const form = contentEl.querySelector('form');
+  const { places, stops, from, to } = form ? readTrip(trip, new FormData(form)) : trip;
+  trip = { ...done, places, stops, from, to };
   draw();
   contentEl.querySelector('[role="status"]').scrollIntoView({ block: 'nearest' });
 }
