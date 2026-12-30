@@ -139,11 +139,13 @@ function makeCover(map, container, view, words) {
   let shown = 0;
   let glow = 1;
   const towards = (from, to, dt, rate) => from + (to - from) * Math.min(1, dt * rate);
-  /** Turns it on its own, gathering pace gently. Only while nobody is touching: a move cuts a gesture short. */
-  const turn = (dt, to) => {
+  /** Turns it on its own, gathering pace gently, and brings it to the middle at its resting size. Only while nobody
+   *  is touching: a move cuts a gesture short. */
+  const turn = (dt, to, zoom) => {
     speed = towards(speed, to, dt, 2);
     const { lng, lat } = map.getCenter();
-    map.jumpTo({ center: [lng - dt * speed, lat] });
+    const bottom = towards(map.getPadding().bottom ?? 0, 0, dt, 4);
+    map.jumpTo({ center: [lng - dt * speed, lat], zoom: towards(map.getZoom(), zoom(lat), dt, 4), padding: { top: 0, left: 0, right: 0, bottom: bottom < 0.5 ? 0 : bottom } });
   };
   /** Touched: the turning runs out in a quick slowing glide, which the person's own gesture takes over. */
   const glide = () => {
@@ -178,15 +180,15 @@ function makeCover(map, container, view, words) {
 export async function playGlobe({ map, container, view, zone, rise }) {
   const letters = [...'Kota'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('');
   container.classList.add('waiting');
-  const { cover, draw, glide, leave: fade, spinAt, far, size, height, still } = makeCover(map, container, view, `<div class="brand"><b>${letters}</b><hr><p>${t('tagline')}</p></div>`);
+  const overlay = makeCover(map, container, view, `<div class="brand"><b>${letters}</b><hr><p>${t('tagline')}</p></div>`);
+  const { cover, draw, spinAt, far, size, height, still } = overlay;
+  const globe = watchGlobe({ map, container, view });
 
   let lon = map.getCenter().lng;
-  let driven = true;
   let started = null;
   let last = null;
   let frame = 0;
   let ended = false;
-  let first = 0;
   const place = (t, dt) => {
     // A quick turn at first that settles into a slow one.
     const pace = still ? 0 : 9 + 95 * (1 - clamp(t / 1.6)) ** 2;
@@ -195,51 +197,46 @@ export async function playGlobe({ map, container, view, zone, rise }) {
     const mid = still ? 0 : ease((t - LEAVE - 0.2) / 1.25);
     const seen = size * (0.385 * (0.72 + 0.28 * out(t / 1.3)) + 0.05 * mid);
     map.jumpTo({ center: [lon, LAT], zoom: zoomFor(radiusFor(seen, far), LAT), padding: { top: 0, left: 0, right: 0, bottom: height * 0.19 * (1 - mid) } });
-    first = radiusFor(size * 0.435, far);
   };
 
-  function step(now) {
+  let finished;
+  const gone = new Promise((done) => (finished = done));
+  // Zoomed into for the first time: the country goes dark again and the map takes the whole screen.
+  function entered() {
+    if (map.getLayer('home-lit')) map.setPaintProperty('home-lit', 'fill-opacity', 0);
+    if (map.getLayer('home-edge')) map.setPaintProperty('home-edge', 'line-opacity', 0);
+    setTimeout(() => {
+      for (const layer of ['home-lit', 'home-edge']) if (map.getLayer(layer)) map.removeLayer(layer);
+      if (map.getSource('home-lit')) map.removeSource('home-lit');
+    }, 500);
+    // Once the zoom that brought the person in is over.
+    const settle = () => map.getPadding().bottom && map.easeTo({ padding: { top: 0, left: 0, right: 0, bottom: 0 }, duration: 600 });
+    if (map.isMoving()) map.once('moveend', settle);
+    else settle();
+    finished(globe);
+  }
+  // Once the words have left, or at the first touch, this is the resting globe: it turns, its winds blow and it
+  // cannot be made smaller, until it is zoomed into.
+  function handOver(touch) {
     if (ended) return;
+    ended = true;
+    cancelAnimationFrame(frame);
+    container.removeEventListener('pointerdown', handOver, true);
+    container.removeEventListener('wheel', handOver, true);
+    if (touch) cover.classList.add('held');
+    cover.classList.add('resting');
+    globe.rest(overlay, entered, touch);
+  }
+
+  function step(now) {
     started ??= now;
     const t = still ? 9 : (now - started) / 1000;
     const dt = Math.min(0.05, (now - (last ?? now)) / 1000);
     last = now;
-    if (driven) place(t, dt);
-    // Grown by the person's hand: on into the map.
-    if (!driven && globeRadius(map.getZoom(), map.getCenter().lat) > first * 1.04) return finish();
-    draw(t, dt, driven ? ease((t - 0.25) / 0.9) * (1 - ease((t - LEAVE - 0.05) / 1)) : 0);
+    place(t, dt);
+    draw(t, dt, ease((t - 0.25) / 0.9));
+    if (t > LEAVE + 1.5) return handOver();
     frame = requestAnimationFrame(step);
-  }
-
-  let finished;
-  const gone = new Promise((done) => (finished = done));
-  // A touch stops the turning, so that the person's fingers have the globe.
-  const take = () => {
-    if (driven) glide();
-    driven = false;
-    cover.classList.add('held');
-  };
-  function finish() {
-    ended = true;
-    cancelAnimationFrame(frame);
-    container.removeEventListener('pointerdown', take, true);
-    container.removeEventListener('wheel', take, true);
-    map.doubleClickZoom.disable();
-    cover.classList.add('done');
-    fade();
-    document.body.classList.remove('opening', 'globe');
-    if (map.getLayer('home-lit')) map.setPaintProperty('home-lit', 'fill-opacity', 0);
-    if (map.getLayer('home-edge')) map.setPaintProperty('home-edge', 'line-opacity', 0);
-    setTimeout(() => {
-      container.classList.remove('space');
-      for (const layer of ['home-lit', 'home-edge']) if (map.getLayer(layer)) map.removeLayer(layer);
-      if (map.getSource('home-lit')) map.removeSource('home-lit');
-    }, 500);
-    // The map takes the whole screen again, once the zoom that brought the person in is over.
-    const settle = () => map.getPadding().bottom && map.easeTo({ padding: { top: 0, left: 0, right: 0, bottom: 0 }, duration: 600 });
-    if (map.isMoving()) map.once('moveend', settle);
-    else settle();
-    finished();
   }
 
   if (!map.getSource('dem-terrain')) await new Promise((done) => map.once('style.load', done));
@@ -261,12 +258,11 @@ export async function playGlobe({ map, container, view, zone, rise }) {
   });
   container.classList.remove('waiting');
   cover.classList.add('playing');
-  container.addEventListener('pointerdown', take, true);
-  container.addEventListener('wheel', take, { passive: true, capture: true });
-  map.doubleClickZoom.enable();
+  container.addEventListener('pointerdown', handOver, true);
+  container.addEventListener('wheel', handOver, { passive: true, capture: true });
   rise(0);
   frame = requestAnimationFrame(step);
-  await gone;
+  return gone;
 }
 
 /**
@@ -277,18 +273,23 @@ export function watchGlobe({ map, container, view }) {
   const restRadius = (far) => radiusFor(Math.min(container.clientWidth, container.clientHeight * 0.6) * REST, far);
   const far = () => container.clientHeight / 2 / Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360);
   // The globe looks larger towards the poles at the same zoom, so the limit goes by the latitude.
+  // A globe taken early is still smaller than at rest; the limit then starts from its size.
+  let floor = Infinity;
   const areaChanged = () => map.setTransformConstrain(view.onlyCountry ? null : (center, zoom) => {
     const lat = Math.max(-80, Math.min(80, center.lat));
-    return { center: new center.constructor(center.lng, lat), zoom: Math.min(map.getMaxZoom(), Math.max(zoom, zoomFor(restRadius(far()), lat))) };
+    return { center: new center.constructor(center.lng, lat), zoom: Math.min(map.getMaxZoom(), Math.max(zoom, zoomFor(Math.min(floor, restRadius(far())), lat))) };
   });
 
   let resting = false;
-  function rest() {
+  function rest(overlay = makeCover(map, container, view, ''), onLeave, touch) {
     resting = true;
-    const { cover, draw, turn, glide, leave: fade, still } = makeCover(map, container, view, '');
+    const { cover, draw, turn, glide, leave: fade, still } = overlay;
     cover.classList.add('playing', 'resting');
-    const fingers = new Set();
-    let touched = -Infinity;
+    floor = globeRadius(map.getZoom(), map.getCenter().lat);
+    areaChanged();
+    const fingers = new Set(touch?.type === 'pointerdown' ? [touch.pointerId] : []);
+    let touched = touch ? performance.now() : -Infinity;
+    if (touch) glide();
     let started = null;
     let last = null;
     let frame = 0;
@@ -330,6 +331,7 @@ export function watchGlobe({ map, container, view }) {
         document.body.classList.remove('returning');
         if (!resting) container.classList.remove('space');
       }, 900);
+      onLeave?.();
     }
 
     function step(now) {
@@ -341,8 +343,9 @@ export function watchGlobe({ map, container, view }) {
       const radius = globeRadius(map.getZoom(), lat);
       const full = restRadius(far());
       if (radius > full * 1.04) return leave();
+      floor = Math.max(floor, Math.min(full, radius));
       // It turns on its own again a little after the last touch.
-      if (!still && !fingers.size && now - touched > 700 && !map.isMoving()) turn(dt, 9);
+      if (!still && !fingers.size && now - touched > 700 && !map.isMoving()) turn(dt, 9, (at) => zoomFor(full, at));
       draw(t, dt, ease(t / 0.5));
       frame = requestAnimationFrame(step);
     }
@@ -356,6 +359,5 @@ export function watchGlobe({ map, container, view }) {
     if (resting || view.onlyCountry || performance.now() - hand > 1500 || document.body.classList.contains('opening')) return;
     if (globeRadius(map.getZoom(), map.getCenter().lat) <= restRadius(far()) * 1.03) rest();
   });
-  areaChanged();
-  return { areaChanged };
+  return { areaChanged, rest };
 }

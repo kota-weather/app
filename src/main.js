@@ -686,10 +686,18 @@ if (resume && pick && !inCountry(pick.lat, pick.lon)) pick = undefined;
 if (resume && pick && navigator.onLine !== false) {
   ahead.start(answerKey(pick), (signal) => fetchForecast(pick.lat, pick.lon, pick.elevation, { signal }));
 }
-(resume ? playOpening({ map, container: $('map'), rise }) : playGlobe({ map, container: $('map'), view, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, rise })).then(() => {
+// With one country chosen the whole world may be chosen later, so the globe is watched for from then on.
+const begun = resume
+  ? playOpening({ map, container: $('map'), rise }).then(() => {
+    const watcher = watchGlobe({ map, container: $('map'), view });
+    watcher.areaChanged();
+    return watcher;
+  })
+  : playGlobe({ map, container: $('map'), view, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, rise });
+begun.then((watcher) => {
   // Not while the globe turns by itself.
   map.on('moveend', () => document.body.classList.contains('globe') || memory.keep({ camera: camera(), tilt: getTilt() }));
-  globe = watchGlobe({ map, container: $('map'), view });
+  globe = watcher;
   if (memory.state.layer && !overlay.getMode()) setLayer(memory.state.layer);
   // On a phone only the name and the tabs show, so that the map comes first.
   if (resume && pick && sheet.getState() === 'hidden') reopen(sheet.beside() ? undefined : 'low');
