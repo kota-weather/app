@@ -630,7 +630,7 @@ function openModels() {
 }
 
 // The map choices, remembered on this device.
-const view = keptView(storage, Intl.DateTimeFormat().resolvedOptions().timeZone);
+const view = keptView(storage);
 
 const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, applyTexts, clearPin, rise, showSaved: showPins, fitSaved, unfitSaved, keepView, hidePin } = createMap($('map'), {
   view,
@@ -679,13 +679,12 @@ function setLayer(layer) {
 }
 // With Macedonia chosen the app comes back as it was left; the whole world opens as a whole, with no spot open.
 const resume = view.onlyCountry;
+if (resume && pick && !inCountry(pick.lat, pick.lon)) pick = undefined;
 // The spot that opens after the opening: its forecast is on its way while the land is drawn.
 if (resume && pick && navigator.onLine !== false) {
   ahead.start(answerKey(pick), (signal) => fetchForecast(pick.lat, pick.lon, pick.elevation, { signal }));
 }
-// The home country on the globe is lit for whoever is there: nobody elsewhere is shown it.
-const lit = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Skopje';
-(resume ? playOpening({ map, container: $('map'), rise }) : playGlobe({ map, container: $('map'), lit, rise })).then(() => {
+(resume ? playOpening({ map, container: $('map'), rise }) : playGlobe({ map, container: $('map'), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, rise })).then(() => {
   map.on('moveend', () => memory.keep({ camera: camera(), tilt: getTilt() }));
   if (memory.state.layer && !overlay.getMode()) setLayer(memory.state.layer);
   // On a phone only the name and the tabs show, so that the map comes first.

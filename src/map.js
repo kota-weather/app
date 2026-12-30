@@ -52,11 +52,12 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
   }
   const map = new maplibregl.Map({
     container,
-    style: buildStyle(),
+    // The whole world is a globe from far out, which flattens into the usual map on the way in.
+    style: view.onlyCountry ? buildStyle() : { ...buildStyle(), projection: { type: 'globe' } },
     // Start flat with north up; the opening goes on to how it was left.
     ...(view.onlyCountry ? home(false) : WORLD),
     maxPitch: 80,
-    minZoom: view.onlyCountry ? 5.6 : 1.5,
+    minZoom: view.onlyCountry ? 5.6 : 0,
     maxZoom: 16,
     maxBounds: view.onlyCountry ? AROUND : undefined,
     attributionControl: false,
@@ -223,6 +224,8 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
   }
 
   map.on('click', (e) => {
+    // On the opening globe a tap chooses nothing.
+    if (document.body.classList.contains('globe')) return;
     const ground = aim(groundAt, e.point);
     if (!ground) return onSky?.();
     const { lat, lng } = ground.wrap();
@@ -306,8 +309,11 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
       view[key] = value;
       applyView();
       if (key !== 'onlyCountry') return;
+      // The camera to go back to belonged to the other area.
+      before = held = null;
       map.setMaxBounds(value ? AROUND : null);
-      map.setMinZoom(value ? 5.6 : 1.5);
+      map.setMinZoom(value ? 5.6 : 0);
+      map.setProjection({ type: value ? 'mercator' : 'globe' });
       if (!value) atHome = false;
       else if (map.getZoom() < 6.5 || !inCountry(map.getCenter().lat, map.getCenter().lng)) goHome();
     },
@@ -327,7 +333,9 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
       // The whole world stays as it opened.
       if (!view.onlyCountry || map.isMoving() || before) return;
       if (atHome) goHome(ms);
-      else if (left.camera) map.easeTo({ ...left.camera, duration: ms });
+      // A place left in the world view can lie outside the country; then the whole country is shown.
+      else if (left.camera && inCountry(left.camera.center[1], left.camera.center[0])) map.easeTo({ ...left.camera, duration: ms });
+      else goHome(ms);
     },
   };
 }

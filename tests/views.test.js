@@ -2,34 +2,29 @@ import { describe, it, expect } from 'vitest';
 import { keptView, startView, viewVisibility } from '../src/views.js';
 
 describe('startView', () => {
-  it('opens Macedonia for someone in Macedonia and the world for everyone else', () => {
-    expect(startView(null, 'Europe/Skopje')).toEqual({ satellite: false, onlyCountry: true, pins: false });
-    expect(startView(null, 'America/New_York').onlyCountry).toBe(false);
-    expect(startView(null, undefined).onlyCountry).toBe(false);
+  it('opens the whole world the first time', () => {
+    expect(startView(null)).toEqual({ satellite: false, onlyCountry: false, pins: false });
   });
-  it('keeps what was chosen before, wherever the person is', () => {
-    expect(startView({ onlyCountry: true, satellite: true }, 'Asia/Tokyo')).toEqual({ satellite: true, onlyCountry: true, pins: false });
-    expect(startView({ onlyCountry: false }, 'Europe/Skopje').onlyCountry).toBe(false);
+  it('keeps what was chosen before', () => {
+    expect(startView({ onlyCountry: true, satellite: true })).toEqual({ satellite: true, onlyCountry: true, pins: false });
+    expect(startView({ onlyCountry: false }).onlyCountry).toBe(false);
   });
   it('ignores a damaged setting', () => {
-    expect(startView({ onlyCountry: 'yes', other: true }, 'Europe/Skopje')).toEqual({ satellite: false, onlyCountry: true, pins: false });
+    expect(startView({ onlyCountry: 'yes', other: true })).toEqual({ satellite: false, onlyCountry: false, pins: false });
   });
 });
 
 describe('keptView', () => {
   const memory = (start = {}) => ({ data: { ...start }, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } });
-  it('keeps the first area when the person travels, in both directions', () => {
-    const visitor = memory();
-    expect(keptView(visitor, 'Europe/Berlin').onlyCountry).toBe(false);
-    expect(keptView(visitor, 'Europe/Skopje').onlyCountry).toBe(false);
-    const local = memory();
-    expect(keptView(local, 'Europe/Skopje').onlyCountry).toBe(true);
-    expect(keptView(local, 'Europe/Athens').onlyCountry).toBe(true);
+  it('keeps the chosen area', () => {
+    const local = memory({ view: '{"onlyCountry":true}' });
+    expect(keptView(local).onlyCountry).toBe(true);
+    expect(keptView(local).onlyCountry).toBe(true);
   });
   it('opens even when the storage is damaged or closed', () => {
-    expect(keptView(memory({ view: '{broken' }), 'Europe/Skopje').onlyCountry).toBe(true);
+    expect(keptView(memory({ view: '{broken' })).onlyCountry).toBe(false);
     const closed = { getItem() { throw new Error('closed'); }, setItem() { throw new Error('closed'); } };
-    expect(keptView(closed, 'Asia/Tokyo').onlyCountry).toBe(false);
+    expect(keptView(closed).onlyCountry).toBe(false);
   });
 });
 

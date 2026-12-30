@@ -85,6 +85,8 @@ export function buildStyle() {
       'sky-horizon-blend': 0.6,
       'horizon-fog-blend': 0.6,
       'fog-ground-blend': 0.2,
+      // The opening draws the globe's glow itself.
+      'atmosphere-blend': 0,
     },
     sources: {
       omt: {
