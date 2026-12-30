@@ -163,6 +163,8 @@ function drawBar() {
   for (const b of buttons) if (b.dataset.mode) b.setAttribute('aria-current', String(b.dataset.mode === at));
 }
 
+// The date opened in the 14 days calendar.
+let chosenDay;
 // `fresh` is true when new numbers arrive, so they roll and draw themselves once and not on every redraw.
 function draw({ fresh = false, direction = 0 } = {}) {
   stopSky();
@@ -183,7 +185,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
     seg.style.setProperty('--at', Math.max(0, SPOT_TABS.indexOf(tab)));
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
   } else drawHead();
-  contentEl.innerHTML = parsed ? (keptAt ? renderKept(keptAt, loading ? 'busy' : navigator.onLine === false ? 'offline' : 'old') : '') + renderView(tab, parsed, pick) : failed ? renderError(failed(), limited) : renderLoading();
+  contentEl.innerHTML = parsed ? (keptAt ? renderKept(keptAt, loading ? 'busy' : navigator.onLine === false ? 'offline' : 'old') : '') + renderView(tab, parsed, { ...pick, day: chosenDay }) : failed ? renderError(failed(), limited) : renderLoading();
   drawnHour = parsed ? nowIndex(parsed) : -1;
   const current = parsed && isCurrent(parsed);
   // While a new spot loads, the panel keeps the last tint, so it does not flash white in between.
@@ -458,6 +460,7 @@ contentEl.addEventListener('click', (e) => {
     return openFrom($('more'), button);
   }
   if (button?.classList.contains('cell')) {
+    chosenDay = button.dataset.date;
     for (const cell of contentEl.querySelectorAll('.cell')) cell.setAttribute('aria-pressed', String(cell === button));
     for (const day of contentEl.querySelectorAll('.picked')) day.hidden = day.dataset.d !== button.dataset.d;
     return;

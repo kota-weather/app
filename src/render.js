@@ -492,16 +492,18 @@ function weekTab(parsed) {
 }
 
 // Two weeks as a calendar, seven days to a row, starting today. The second week is drawn as less sure.
-function fortnightTab(parsed) {
+function fortnightTab(parsed, elevation, chosen) {
   const today = todayIndex(parsed);
   const days = daysAhead(parsed, 14).map((x) => ({ ...x, ...dayInfo(parsed, x.d) }));
+  // The day being read stays open when new numbers arrive, as long as it is still listed.
+  const at = Math.max(0, days.findIndex(({ date }) => date === chosen));
   const heads = days.slice(0, 7).map(({ date }) => `<span aria-hidden="true">${shortDay(date, 2)}</span>`).join('');
   const cells = days.map(({ date, d, hi, lo, sky }, i) => (
-    `<button type="button" class="cell${i >= 7 ? ' later' : ''}" data-d="${d}" aria-pressed="${i === 0}" aria-label="${dayName(date, d - today)} ${Number(date.slice(8))}, ${sky ? skyWord(sky.kind) : ''} ${temp(hi)} ${temp(lo)}">` +
+    `<button type="button" class="cell${i >= 7 ? ' later' : ''}" data-d="${d}" data-date="${date}" aria-pressed="${i === at}" aria-label="${dayName(date, d - today)} ${Number(date.slice(8))}, ${sky ? skyWord(sky.kind) : ''} ${temp(hi)} ${temp(lo)}">` +
     `<small>${Number(date.slice(8))}</small>${sky ? icon(sky.kind, false, 30) : '<span></span>'}<b>${temp(hi)}</b><span class="lo">${temp(lo)}</span></button>`
   )).join('');
   const open = days.map(({ date, d, words, facts }, i) => (
-    `<section class="picked" data-d="${d}"${i ? ' hidden' : ''}><h3>${dayName(date, d - today)} ${Number(date.slice(8))}</h3><p>${words}</p>${facts}</section>`
+    `<section class="picked" data-d="${d}"${i !== at ? ' hidden' : ''}><h3>${dayName(date, d - today)} ${Number(date.slice(8))}</h3><p>${words}</p>${facts}</section>`
   )).join('');
   return `<div class="cal">${heads}${cells}</div><p class="note">${t('laterLess')}</p>${open}`;
 }
@@ -539,7 +541,7 @@ export function renderView(tab, parsed, ctx) {
   const elevation = ctx.elevation ?? parsed.elevation;
   const source = '<a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a>';
   const licence = '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
-  return TABS[tab](parsed, elevation) + `<footer class="credit">${t('credit', { elevation: escapeHtml(elevationLabel(elevation)), source, licence })}</footer>`;
+  return TABS[tab](parsed, elevation, ctx.day) + `<footer class="credit">${t('credit', { elevation: escapeHtml(elevationLabel(elevation)), source, licence })}</footer>`;
 }
 
 export const renderSavedHead = () => `<header class="where"><div class="place"><span class="elev">${t('savedSpots')}</span></div>${closeButton()}</header>`;
