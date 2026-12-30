@@ -23,6 +23,14 @@ describe('saved places', () => {
     expect(stale.list()[0]).toMatchObject({ name: 'Typed', own: true });
     expect(one.list()[0]).toMatchObject({ name: 'Typed', own: true });
   });
+  it('keeps the name another window gave a place when both save it', () => {
+    const shared = storage();
+    const [one, two] = [savedSpots(shared), savedSpots(shared)];
+    one.toggle(at(41, ''));
+    one.name(at(41), 'Typed', true);
+    two.toggle(at(41, ''));
+    expect(savedSpots(shared).list()).toMatchObject([{ name: 'Typed', own: true }]);
+  });
   it('keeps what another open window saved in the meantime', () => {
     const shared = storage();
     const [one, two] = [savedSpots(shared), savedSpots(shared)];

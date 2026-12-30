@@ -66,6 +66,8 @@ export function savedSpots(storage) {
       // What the press was meant to do is decided by the list it was seen on.
       const had = spots.some(same(spot));
       reread();
+      // Another window saved it first: theirs stays, with the name it was given.
+      if (!had && spots.some(same(spot))) return;
       spots = spots.filter((s) => !same(spot)(s));
       if (!had) spots = [...spots, named(spot, spot.name, spot.own === true)];
       write();
