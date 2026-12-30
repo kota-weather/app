@@ -388,7 +388,7 @@ headEl.addEventListener('click', (e) => {
   if (button.classList.contains('save')) {
     // Without a name yet it is stored without one, and named after the place as soon as that is known.
     const name = pick.own || pick.name ? spotTitle(pick) : pick.near ? spotTitle({ near: pick.near }) : '';
-    spots.toggle({ name, own: pick.own, lat: pick.lat, lon: pick.lon, height: pick.height, measured: pick.mine || pick.measured, picked: pick.picked });
+    spots.toggle({ name, own: pick.own, lat: pick.lat, lon: pick.lon, height: pick.height, measured: pick.mine || pick.measured, picked: pick.picked }, button.getAttribute('aria-pressed') === 'true');
     const saved = spots.has(pick);
     syncPins();
     nameSaved();

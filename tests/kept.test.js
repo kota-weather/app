@@ -41,6 +41,14 @@ describe('saved places', () => {
     one.remove(at(41));
     expect(savedSpots(shared).list().map((s) => s.name)).toEqual(['C']);
   });
+  it('does what the button showed, also when the list has moved on', () => {
+    const shared = storage();
+    const [one, two] = [savedSpots(shared), savedSpots(shared)];
+    two.toggle(at(41, 'A'));
+    one.name(at(42), 'B');
+    one.toggle(at(41, ''), false);
+    expect(savedSpots(shared).list().map((s) => s.name)).toEqual(['A']);
+  });
   it('keeps what another open window saved in the meantime', () => {
     const shared = storage();
     const [one, two] = [savedSpots(shared), savedSpots(shared)];

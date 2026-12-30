@@ -68,9 +68,9 @@ export function savedSpots(storage) {
       spots = spots.filter((s) => !same(spot)(s));
       write();
     },
-    toggle(spot) {
-      // What the press was meant to do is decided by the list it was seen on.
-      const had = spots.some(same(spot));
+    // `had`: what the pressed button showed, which the list may have left behind since.
+    toggle(spot, had = spots.some(same(spot))) {
+      // What the press was meant to do is decided by what was seen.
       reread();
       // Another window saved it first: theirs stays, with the name it was given.
       if (!had && spots.some(same(spot))) return;
