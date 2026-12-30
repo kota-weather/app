@@ -232,7 +232,7 @@ function keepUp(back = false) {
   const form = trip?.state === 'done' && contentEl.querySelector('form');
   // Not while someone is in one of its fields: the next minute tries again.
   // Nor while it holds changes that were never sent.
-  if (form && !form.contains(document.activeElement) && Math.floor(Date.now() / 3600000) !== Math.floor(trip.plannedAt / 3600000) && asked(readTrip(trip, new FormData(form))) === trip.sent) return planNow(new FormData(form));
+  if (form && !form.contains(document.activeElement) && Math.floor(Date.now() / 3600000) !== Math.floor(trip.plannedAt / 3600000) && asked(readTrip(trip, new FormData(form))) === trip.sent) return planAgain();
   if (back && lost()) return loadFor(pick);
   if (!parsed || loading) return;
   const step = nextStep({ parsed, open: isOpen(), back, loadedAt, retryAt, drawnHour });
@@ -508,6 +508,20 @@ async function tripForecast(place) {
     if (!kept) throw err;
     return { parsed: kept.parsed, at: kept.at, kept: true };
   }
+}
+
+// The hourly renewal. The form is left alone while it waits, and the new answer is shown only if nobody has started
+// on the form in the meantime; otherwise the next minute tries again.
+async function planAgain() {
+  const shown = trip;
+  const before = shown.plannedAt;
+  shown.plannedAt = Date.now();
+  const done = await answerTrip(shown, tripForecast).catch(() => null);
+  const form = contentEl.querySelector('form');
+  if (!done || trip !== shown || !form) return;
+  if (form.contains(document.activeElement) || asked(readTrip(trip, new FormData(form))) !== trip.sent) return void (shown.plannedAt = before);
+  trip = done;
+  draw();
 }
 
 async function planNow(data) {
