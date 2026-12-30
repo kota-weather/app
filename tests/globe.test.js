@@ -14,13 +14,28 @@ describe('the winds on the globe', () => {
     expect(u).toBeCloseTo(10);
     expect(v).toBeCloseTo(0);
   });
-  it('is asked once and then kept, and is not made up when it cannot be had', async () => {
+  const reply = (body, status = 200) => async () => ({ ok: status < 300, status, headers: { get: () => '120' }, json: async () => body });
+  it('is asked once and then kept', async () => {
     const storage = memory();
     let asked = 0;
-    const get = async () => (asked++, { ok: true, json: async () => answer(5, 0) });
-    await loadWind(storage, get);
-    await loadWind(storage, get);
+    const fetchImpl = async () => (asked++, await reply(answer(5, 0))());
+    await loadWind({ storage, fetchImpl });
+    await loadWind({ storage, fetchImpl });
     expect(asked).toBe(1);
-    await expect(loadWind(memory(), async () => ({ ok: false, status: 429 }))).rejects.toThrow('429');
+  });
+  it('asks again for a net that is not whole, and draws none from a short answer', async () => {
+    const storage = memory();
+    storage.setItem('globeWind', JSON.stringify({ at: Date.now(), net: [] }));
+    const flow = await loadWind({ storage, fetchImpl: reply(answer(5, 0)), now: Date.now() });
+    expect(flow(0, 0)[1]).toBeCloseTo(-5);
+    await expect(loadWind({ storage: memory(), fetchImpl: reply(answer(5, 0).slice(1)), now: 1e13 })).rejects.toThrow('incomplete');
+  });
+  it('works with storage that refuses, gives up on a silent service and then waits', async () => {
+    const closed = { getItem() { throw new Error('closed'); }, setItem() { throw new Error('closed'); } };
+    await expect(loadWind({ storage: closed, fetchImpl: reply(answer(5, 0)), now: 2e13 })).resolves.toBeTypeOf('function');
+    await expect(loadWind({ storage: memory(), fetchImpl: () => new Promise(() => {}), limit: 10, now: 3e13 })).rejects.toThrow('slow');
+    await expect(loadWind({ storage: memory(), fetchImpl: reply({}, 429), now: 4e13 })).rejects.toThrow('busy');
+    await expect(loadWind({ storage: memory(), fetchImpl: reply(answer(5, 0)), now: 4e13 + 60000 })).rejects.toThrow('paused');
+    await expect(loadWind({ storage: memory(), fetchImpl: reply(answer(5, 0)), now: 4e13 + 121000 })).resolves.toBeTypeOf('function');
   });
 });

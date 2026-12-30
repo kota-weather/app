@@ -1,4 +1,5 @@
 // The winds over the globe.
+import { ask } from './ask.js';
 const RAD = Math.PI / 180;
 
 // Many fine trails carried by the wind as it is now: Open-Meteo's 10 m wind on a coarse net over the whole world.
@@ -16,7 +17,7 @@ export function windUrl() {
 }
 
 /** East and north speed at each point of the net, from the answer. The direction given is where it blows from. */
-export const readWind = (answer) => answer.map(({ current }) => {
+export const readWind = (answer) => [answer].flat().map(({ current = {} } = {}) => {
   const [speed, from] = [current.wind_speed_10m ?? 0, ((current.wind_direction_10m ?? 0) * Math.PI) / 180];
   return [-speed * Math.sin(from), -speed * Math.cos(from)].map((v) => Math.round(v * 10) / 10);
 });
@@ -34,26 +35,40 @@ export function flowFrom(net) {
   };
 }
 
+/** A whole net of finite speeds, or it is not used: drawing reads every point of it. */
+const isNet = (net) => Array.isArray(net) && net.length === LATS.length * LONS.length && net.every((v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite));
+
 let loading = null;
+// Not asked again before this, after the service has refused or failed.
+let resting = 0;
 /** The wind now, kept for a few hours. Without it there are no winds: none are made up. */
-export function loadWind(storage = globalThis.localStorage, get = globalThis.fetch) {
+export function loadWind({ storage, fetchImpl, limit, now = Date.now() } = {}) {
   let kept = null;
+  let store = storage;
   try {
-    kept = JSON.parse(storage.getItem(KEPT));
+    // A browser that blocks site storage refuses even the mention of it.
+    store ??= globalThis.localStorage;
+    kept = JSON.parse(store.getItem(KEPT));
   } catch {
     // Asked anew.
   }
-  if (kept && Date.now() - kept.at < FRESH_MS) return Promise.resolve(flowFrom(kept.net));
-  loading ??= get(windUrl())
-    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`wind ${res.status}`))))
+  if (kept && now - kept.at < FRESH_MS && isNet(kept.net)) return Promise.resolve(flowFrom(kept.net));
+  if (loading) return loading;
+  if (now < resting) return Promise.reject(new Error('wind paused'));
+  loading = ask(windUrl(), { fetchImpl, limit })
     .then((answer) => {
       const net = readWind(answer);
+      if (!isNet(net)) throw new Error('wind incomplete');
       try {
-        storage.setItem(KEPT, JSON.stringify({ at: Date.now(), net }));
+        store.setItem(KEPT, JSON.stringify({ at: now, net }));
       } catch {
         // Not kept, still shown.
       }
       return flowFrom(net);
+    })
+    .catch((err) => {
+      resting = now + (err.pause?.ms ?? 60 * 1000);
+      throw err;
     })
     .finally(() => (loading = null));
   return loading;
