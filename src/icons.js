@@ -16,14 +16,15 @@ const moon = (stars) => `<g transform="translate(-2 2) scale(.94)"><path class="
 const HEAPS = [[10, 20, 6], [16.5, 15.5, 8], [23.5, 19.5, 6.5]];
 const shapes = () => HEAPS.map(([x, y, r], i) => `<circle class="heap" style="animation-delay:-${(i * 1.7).toFixed(1)}s" cx="${x}" cy="${y}" r="${r}"/>`).join('') + '<rect x="10" y="18" width="13.5" height="8"/>';
 const cloud = (move = '', tone = '') => `<g transform="translate(${move || '0 -2'})"><g class="cloud${tone}"><g class="rim">${shapes()}</g><g>${shapes()}</g></g></g>`;
-const falling = (xs, draw) => xs.map((x, i) => `<g class="fall" style="animation-delay:-${(i * 0.8).toFixed(1)}s">${draw(x, i)}</g>`).join('');
-const drops = (xs) => falling(xs, (x) => `<line class="drop" x1="${x}" y1="24" x2="${x - 2}" y2="29"/>`);
+// Each falls its own share of the time after the one before, so that they come down evenly.
+const falling = (xs, draw, every = 1.2) => xs.map((x, i) => `<g class="fall" style="animation-delay:-${((((i * 2) % xs.length) * every) / xs.length).toFixed(2)}s">${draw(x, i)}</g>`).join('');
+const drops = (xs) => falling(xs, (x) => `<line class="drop" x1="${x}" y1="23" x2="${x - 1.6}" y2="27"/>`);
 
 // How many stars stand beside the moon: the forecast's cloud cover in percent decides.
 export const starsFor = (cloudCover) => (cloudCover !== null && cloudCover < 15 ? 2 : 1);
 
 export function icon(kind, night = false, size = 28, stars = 1) {
-  const wet = () => cloud('0 -5', ' dark');
+  const wet = () => `<g class="wet">${cloud('0 -5', ' dark')}</g>`;
   const body = {
     clear: () => (night ? moon(stars) : burst(16, 16, 13)),
     partly: () => (night ? `<g transform="translate(11 -4) scale(.8)">${moon(0)}</g>` : burst(21, 11, 10)) + cloud('-2 3', ' light'),
@@ -31,7 +32,7 @@ export function icon(kind, night = false, size = 28, stars = 1) {
     fog: () => cloud('0 -5') + '<path class="mist" d="M6 25h20M9 29h16"/>',
     drizzle: () => wet() + drops([13, 21]),
     rain: () => wet() + drops([11, 17, 23]),
-    snow: () => wet() + falling([10, 17, 24], (x, i) => `<circle class="flake" cx="${x}" cy="${i % 2 ? 28 : 26}" r="2.1"/>`),
+    snow: () => wet() + `<g class="snowing">${falling([10, 17, 24], (x, i) => `<circle class="flake" cx="${x}" cy="${i % 2 ? 27 : 25}" r="2.1"/>`, 2.7)}</g>`,
     thunder: () => wet() + '<path class="bolt" d="M18 19l-6 8h4l-2 5 7-8h-4z"/>',
   }[kind];
   return `<svg class="wx" viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true">${body?.() ?? ''}</svg>`;

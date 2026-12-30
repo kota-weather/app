@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { cleanState, createMemory } from '../src/remember.js';
-import { gridStep } from '../src/opening.js';
 
 const store = (value) => {
   const kept = { left: value };
@@ -24,13 +23,5 @@ describe('remembering how the app was left', () => {
     const blocked = { getItem() { throw new Error(); }, setItem() { throw new Error(); } };
     const memory = createMemory(blocked);
     expect(() => memory.keep({ layer: 'temp' })).not.toThrow();
-  });
-});
-
-describe('world grid', () => {
-  it('uses round degrees and only a few lines at any zoom', () => {
-    expect(gridStep(150)).toBe(30);
-    expect(gridStep(20)).toBe(5);
-    expect(gridStep(3)).toBe(0.5);
   });
 });

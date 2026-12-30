@@ -42,9 +42,22 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .opening :is(#tools, .maplibregl-ctrl-top-right) { translate: 24px 0; }
 .opening #bar { translate: 0 100%; }
 
-/* The border draws itself while the map loads. */
-#opening { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; transition: opacity 350ms ease; }
-#opening.done { opacity: 0; }
+/* The globe of the opening, with the name under it. The words are part of the page, so that they stay sharp and
+   move smoothly while the map loads. */
+#opening { position: fixed; inset: 0; z-index: 10; touch-action: none; cursor: zoom-in; user-select: none; background: #eef1f0; transition: opacity 450ms ease; }
+#opening canvas { display: block; width: 100%; height: 100%; }
+#opening.done { opacity: 0; pointer-events: none; }
+#opening .brand { position: absolute; top: 72%; left: 0; right: 0; text-align: center; transition: opacity 220ms ease; }
+#opening.going :is(.brand, .go) { opacity: 0; animation: none; }
+#opening .brand b { display: flex; justify-content: center; gap: .06em; font-weight: 300; font-size: min(68px, 15vw); line-height: 1.1; }
+#opening .brand i { font-style: normal; animation: word-in 700ms var(--out) both, word-out 450ms ease-in forwards; animation-delay: calc(.55s + var(--i) * 90ms), calc(var(--leave) + .2s + (3 - var(--i)) * 80ms); }
+#opening .brand hr { width: 44px; height: 1px; margin: 10px auto 12px; border: 0; background: #e2622b; animation: rule-in 700ms var(--out) 1s both, rule-out 500ms ease-in var(--leave) forwards; }
+#opening .brand p { margin: 0; color: #7c8b92; font-size: 14px; letter-spacing: .06em; animation: word-in 800ms var(--out) 1.15s both, word-out 450ms ease-in calc(var(--leave) - .1s) forwards; }
+#opening .go { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0; text-align: center; color: #7c8b92; font-size: 13px; letter-spacing: .08em; animation: word-in 900ms var(--out) calc(var(--leave) + 1.3s) both; }
+@keyframes word-in { from { opacity: 0; translate: 0 13px; } }
+@keyframes word-out { to { opacity: 0; translate: 0 13px; } }
+@keyframes rule-in { from { scale: 0 1; } }
+@keyframes rule-out { to { scale: 0 1; opacity: 0; } }
 
 /* Search and map tools */
 #search { position: fixed; top: var(--top); left: var(--left); right: calc(var(--right) + 56px); z-index: 3; }
@@ -365,7 +378,8 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .wx .mist { stroke: #8496a3; stroke-width: 2; stroke-linecap: round; fill: none; }
 .wx .spin, .wx .heap, .wx .star, .wx .moon { transform-origin: center; transform-box: fill-box; }
 .wx .spin { animation: spin 24s linear infinite; }
-.wx .fall { animation: fall-down 2.4s linear infinite; }
+.wx .fall { animation: fall-down 1.2s linear infinite; }
+.wx .snowing .fall { animation: snow-down 2.7s linear infinite; }
 .wx .cloud { animation: drift 5s ease-in-out infinite alternate; }
 .wx .heap { animation: swell 5.1s ease-in-out infinite; }
 .wx .star:not(:only-of-type) { animation: blink 2.6s ease-in-out infinite; }
@@ -379,7 +393,10 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 @keyframes blink { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: .2; scale: .55; } }
 @keyframes rock { from { rotate: -10deg; } to { rotate: 10deg; } }
 @keyframes flash { 0%, 62%, 72%, 100% { opacity: 1; } 66%, 78% { opacity: .25; } }
-@keyframes fall-down { 0% { translate: 0 -3px; opacity: 0; } 30%, 70% { opacity: 1; } 100% { translate: 0 4px; opacity: 0; } }
+@keyframes fall-down { 0% { translate: 1.2px -3px; opacity: 0; } 25%, 70% { opacity: 1; } 100% { translate: -1.6px 4px; opacity: 0; } }
+@keyframes snow-down { 0% { translate: 0 -3px; opacity: 0; } 25% { translate: 1px -1px; opacity: 1; } 50% { translate: -1px 1px; } 75% { translate: 1px 2px; opacity: 1; } 100% { translate: 0 3px; opacity: 0; } }
+.wx .wet .heap { animation: none; }
+.wx .wet .cloud { animation-duration: 7s; }
 
 /* The 48 hours, plain rows. */
 .hours { font-variant-numeric: tabular-nums; }

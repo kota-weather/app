@@ -1,3 +1,4 @@
+import '@fontsource/commissioner/300.css';
 import '@fontsource/commissioner/400.css';
 import '@fontsource/commissioner/500.css';
 import './style.css';
@@ -679,7 +680,9 @@ function setLayer(layer) {
 if (pick && navigator.onLine !== false) {
   ahead.start(answerKey(pick), (signal) => fetchForecast(pick.lat, pick.lon, pick.elevation, { signal }));
 }
-playOpening({ map, container: $('map'), country: view.onlyCountry, rise }).then(() => {
+// The country on the globe is lit for whoever is there: nobody elsewhere is shown it.
+const lit = view.onlyCountry || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Skopje';
+playOpening({ map, container: $('map'), country: view.onlyCountry, lit, rise }).then(() => {
   map.on('moveend', () => memory.keep({ camera: camera(), tilt: getTilt() }));
   if (memory.state.layer && !overlay.getMode()) setLayer(memory.state.layer);
   // On a phone only the name and the tabs show, so that the map comes first.
