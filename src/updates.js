@@ -2,8 +2,8 @@
 export const UPDATES = [
   {
     date: '2026-12-30',
-    en: ['Kota now opens on a turning globe. Zoom in to reach the map.', 'The rain and snow icons move more evenly.', 'A new 14 days tab shows two weeks as a calendar. The second week is less certain.', 'Many small mistakes are fixed: in 7 days, the next 3 hours, the wind direction, sun times in the far north and south, search, saved places, Plan a trip and weak connections.'],
-    mk: ['Kota сега се отвора со глобус што се врти. Приближете за да стигнете до картата.', 'Иконите за дожд и снег се движат порамномерно.', 'Новото јазиче „14 дена“ прикажува две недели како календар. Втората недела е помалку сигурна.', 'Поправени се многу мали грешки: во „7 дена“, следните 3 часа, насоката на ветерот, изгрејсонце далеку на север и југ, пребарувањето, зачуваните места, „Планирај излет“ и слабата врска.'],
+    en: ['With the whole world chosen, Kota now opens on a turning globe. Zoom in to reach the world map.', 'The rain and snow icons move more evenly.', 'A new 14 days tab shows two weeks as a calendar. The second week is less certain.', 'Many small mistakes are fixed: in 7 days, the next 3 hours, the wind direction, sun times in the far north and south, search, saved places, Plan a trip and weak connections.'],
+    mk: ['Кога е избран целиот свет, Kota сега се отвора со глобус што се врти. Приближете за да стигнете до картата на светот.', 'Иконите за дожд и снег се движат порамномерно.', 'Новото јазиче „14 дена“ прикажува две недели како календар. Втората недела е помалку сигурна.', 'Поправени се многу мали грешки: во „7 дена“, следните 3 часа, насоката на ветерот, изгрејсонце далеку на север и југ, пребарувањето, зачуваните места, „Планирај излет“ и слабата врска.'],
   },
   {
     date: '2026-12-29',

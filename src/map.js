@@ -38,8 +38,8 @@ const SHARP_ZOOM = 11;
 const ofClass = (...names) => ['in', ['get', 'class'], ['literal', names]];
 const NAMES = { peaks: ['has', 'name'], 'places-small': ofClass('village', 'suburb', 'hamlet'), 'places-large': ofClass('city', 'town') };
 
-// Where the world view starts when nothing is remembered: Europe, with the country near the middle.
-const WORLD = { center: [18, 45], zoom: 2.8, pitch: 0, bearing: 0 };
+// Where the world view opens: as far out as the map goes, with Europe in the middle.
+const WORLD = { center: [18, 30], zoom: 1.5, pitch: 0, bearing: 0 };
 
 // `left` is how the app was left: { camera, tilt }.
 export function createMap(container, { view, left, onPick, onOutside, onSky }) {
@@ -54,7 +54,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     container,
     style: buildStyle(),
     // Start flat with north up; the opening goes on to how it was left.
-    ...(view.onlyCountry ? home(false) : { ...(left.camera ?? WORLD), pitch: 0, bearing: 0 }),
+    ...(view.onlyCountry ? home(false) : WORLD),
     maxPitch: 80,
     minZoom: view.onlyCountry ? 5.6 : 1.5,
     maxZoom: 16,
@@ -324,10 +324,10 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
       raise(RELIEF, ms);
       if (ms) easeOff(ms);
       // Someone who already moves the map keeps it.
-      if (map.isMoving() || before) return;
-      if (view.onlyCountry && atHome) goHome(ms);
+      // The whole world stays as it opened.
+      if (!view.onlyCountry || map.isMoving() || before) return;
+      if (atHome) goHome(ms);
       else if (left.camera) map.easeTo({ ...left.camera, duration: ms });
-      else if (!view.onlyCountry) map.easeTo({ pitch: 30, duration: ms });
     },
   };
 }

@@ -20,6 +20,7 @@ import { createFieldStore } from './fieldStore.js';
 import { createLabels } from './labels.js';
 import { summaryText } from './summary.js';
 import { groundUnder } from './ground.js';
+import { playGlobe } from './globeOpening.js';
 import { playOpening } from './opening.js';
 import { createMemory } from './remember.js';
 import { startSky } from './sky.js';
@@ -676,17 +677,19 @@ function setLayer(layer) {
   memory.keep({ layer });
   drawOptions();
 }
+// With Macedonia chosen the app comes back as it was left; the whole world opens as a whole, with no spot open.
+const resume = view.onlyCountry;
 // The spot that opens after the opening: its forecast is on its way while the land is drawn.
-if (pick && navigator.onLine !== false) {
+if (resume && pick && navigator.onLine !== false) {
   ahead.start(answerKey(pick), (signal) => fetchForecast(pick.lat, pick.lon, pick.elevation, { signal }));
 }
-// The country on the globe is lit for whoever is there: nobody elsewhere is shown it.
-const lit = view.onlyCountry || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Skopje';
-playOpening({ map, container: $('map'), country: view.onlyCountry, lit, rise }).then(() => {
+// The home country on the globe is lit for whoever is there: nobody elsewhere is shown it.
+const lit = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Skopje';
+(resume ? playOpening({ map, container: $('map'), rise }) : playGlobe({ map, container: $('map'), lit, rise })).then(() => {
   map.on('moveend', () => memory.keep({ camera: camera(), tilt: getTilt() }));
   if (memory.state.layer && !overlay.getMode()) setLayer(memory.state.layer);
   // On a phone only the name and the tabs show, so that the map comes first.
-  if (pick && sheet.getState() === 'hidden') reopen(sheet.beside() ? undefined : 'low');
+  if (resume && pick && sheet.getState() === 'hidden') reopen(sheet.beside() ? undefined : 'low');
   // Here before a new version of the app can replace the file they are in.
   loadNames().catch(() => {});
 });

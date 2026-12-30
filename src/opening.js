@@ -1,102 +1,79 @@
-// The first seconds. A globe turns while the map loads underneath, with the name below it; the words leave, the
-// globe takes the middle and waits. Zooming in swings it to where the map stands, the map appears, the mountains
-// rise and the interface comes in.
-import { ENTER_MS, WORDS_LEAVE } from './globeTiming.js';
-import { t } from './i18n.js';
+// The first seconds with Macedonia chosen: the border draws itself, the real contour lines of the land draw
+// themselves from the valleys up to the peaks, the map appears under them and the mountains rise. Then the
+// interface comes in. The whole world opens with the globe instead (globeOpening.js).
+import { border } from './country.js';
+import contours from './contours.json';
 import { calm } from './motion.js';
+import { PALETTE } from './mapStyle.js';
+import { trace } from './trace.js';
 
+const DRAW_MS = 2000;
 const RISE_MS = 1300;
-// On a slow connection, show what has arrived after a moment.
+// On a slow connection, show what has arrived after a moment, still under the drawn lines.
 const PATIENCE_MS = 2400;
+// The interface never waits longer than this for the map.
+const READY_MS = 4500;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-// Where the globe is drawn: away from the page when the browser can, so that loading the map does not stall it.
+const xy = ({ x, y }) => [x, y];
+// Valley lines first, peaks last, in the colours of the height they mark.
+const LEVELS = ['#8fb38a', '#b3b07c', '#bb9a6c', '#a07e68', '#77706e'];
+
+// Each line is [elevation, lon, lat, lon, lat, ...] flattened, taken from the same elevation tiles as the map.
+function land(map) {
+  const heights = [...new Set(contours.map(([height]) => height))];
+  const drawn = contours.map(([height, flat]) => {
+    const points = [];
+    for (let i = 0; i < flat.length; i += 2) points.push(xy(map.project([flat[i], flat[i + 1]])));
+    const level = heights.indexOf(height);
+    return { points, colour: LEVELS[level], width: 1.1, delay: 420 + level * 230, duration: 950 };
+  });
+  return [...drawn, { points: border.geometry.coordinates[0].map((p) => xy(map.project(p))), colour: PALETTE.ink, width: 1.6, delay: 0, duration: 1000 }];
+}
+
 function draw(canvas, scene) {
-  if (!canvas.transferControlToOffscreen || !globalThis.Worker) {
-    const here = import('./globeScene.js').then((drawing) => drawing.createGlobe(canvas, scene));
-    return { enter: () => here.then((g) => g.enter()), stop: () => here.then((g) => g.stop()) };
-  }
-  const worker = new Worker(new URL('./globe.worker.js', import.meta.url), { type: 'module' });
+  if (!canvas.transferControlToOffscreen || !globalThis.Worker) return trace(canvas, scene);
+  const worker = new Worker(new URL('./trace.worker.js', import.meta.url), { type: 'module' });
   const away = canvas.transferControlToOffscreen();
   worker.postMessage({ canvas: away, ...scene }, [away]);
-  return { enter: () => worker.postMessage({ enter: true }), stop: () => worker.terminate() };
+  return worker;
 }
 
-// Resolves when the person zooms in: two fingers apart, the wheel, a double tap or Enter.
-function zoomedIn(cover) {
-  return new Promise((done) => {
-    const fingers = new Map();
-    let from = 0;
-    let tapped = 0;
-    let moved = false;
-    const apart = () => {
-      const [a, b] = [...fingers.values()];
-      return Math.hypot(a[0] - b[0], a[1] - b[1]);
-    };
-    cover.addEventListener('pointerdown', (e) => {
-      fingers.set(e.pointerId, [e.clientX, e.clientY]);
-      moved = fingers.size > 1;
-      if (fingers.size === 2) from = apart();
-    });
-    cover.addEventListener('pointermove', (e) => {
-      if (!fingers.has(e.pointerId)) return;
-      fingers.set(e.pointerId, [e.clientX, e.clientY]);
-      if (fingers.size === 2 && apart() > from * 1.15) done();
-    });
-    const lift = (e) => {
-      fingers.delete(e.pointerId);
-      if (moved || e.type !== 'pointerup') return;
-      if (e.timeStamp - tapped < 400) done();
-      tapped = e.timeStamp;
-    };
-    cover.addEventListener('pointerup', lift);
-    cover.addEventListener('pointercancel', lift);
-    cover.addEventListener('wheel', (e) => e.deltaY < 0 && done(), { passive: true });
-    cover.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === '+') {
-        e.preventDefault();
-        done();
-      }
-    });
-  });
-}
-
-export async function playOpening({ map, container, country, lit, rise }) {
-  const cover = document.createElement('div');
-  cover.id = 'opening';
-  cover.tabIndex = 0;
-  cover.setAttribute('role', 'button');
-  cover.setAttribute('aria-label', t('globeZoom'));
-  cover.style.setProperty('--leave', `${WORDS_LEAVE}s`);
-  const letters = [...'Kota'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('');
-  cover.innerHTML = `<canvas></canvas><div class="brand" aria-hidden="true"><b>${letters}</b><hr><p>${t('tagline')}</p></div><p class="go" aria-hidden="true">${t('globeZoom')}</p>`;
-  document.body.append(cover);
+export async function playOpening({ map, container, rise }) {
+  const canvas = document.createElement('canvas');
+  canvas.id = 'opening';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.append(canvas);
+  const { clientWidth: width, clientHeight: height } = container;
+  const worker = draw(canvas, { width, height, ratio: window.devicePixelRatio, still: calm(), lines: land(map) });
   container.classList.add('waiting');
-  const { lng, lat } = map.getCenter();
-  const globe = draw(cover.querySelector('canvas'), { width: cover.clientWidth, height: cover.clientHeight, ratio: window.devicePixelRatio, still: calm(), at: [lng, lat], lit });
 
-  // The ground is what is shown first. The map's own "load" event also waits for every contour and name.
+  const ready = () => document.body.classList.remove('opening');
+  // A touch means the person wants to begin, so nothing keeps them waiting.
+  const touched = new Promise((done) => document.addEventListener('pointerdown', done, { once: true }));
+  touched.then(ready);
+  setTimeout(ready, READY_MS);
+
+  // The ground is what the opening shows. The map's own "load" event also waits for every contour and name.
   const ground = new Promise((done) => {
     const check = () => {
-      if (!map.getSource('dem-hillshade') || !map.isSourceLoaded('dem-hillshade') || !map.isSourceLoaded('dem-terrain') || (!country && !map.isSourceLoaded('omt'))) return;
+      if (!map.getSource('dem-hillshade') || !map.isSourceLoaded('dem-hillshade') || !map.isSourceLoaded('dem-terrain')) return;
       map.off('sourcedata', check);
       done();
     };
     map.on('sourcedata', check);
   });
-  await zoomedIn(cover);
-  cover.classList.add('going');
-  globe.enter();
-  await Promise.all([wait(calm() ? 0 : ENTER_MS * 0.6), Promise.race([ground, wait(PATIENCE_MS)])]);
+  await Promise.all([Promise.race([touched, wait(calm() ? 0 : DRAW_MS)]), Promise.race([ground, touched, wait(PATIENCE_MS)])]);
   container.classList.remove('waiting');
-  cover.classList.add('done');
+  await wait(calm() ? 0 : 450);
+  canvas.classList.add('done');
   setTimeout(() => {
-    cover.remove();
-    globe.stop();
-  }, 500);
+    canvas.remove();
+    worker?.terminate();
+  }, 400);
   if (!map.getSource('dem-terrain')) await new Promise((done) => map.once('style.load', done));
   const move = calm() ? 0 : RISE_MS;
   rise(move);
   await wait(move * 0.75);
-  document.body.classList.remove('opening');
+  ready();
 }
