@@ -82,3 +82,16 @@ describe('a day past the seven listed', () => {
     expect(whenInText(forecast(undefined, 9), '2026-12-29T01:00')).toBe('tomorrow 01:00');
   });
 });
+
+describe('a day with no snow total', () => {
+  it('stays a day of snow when the forecasts say snow', () => {
+    const p = forecast((set) => {
+      set('precipitation', () => 0.5);
+      set('snowfall', () => null);
+      set('weather_code', () => 73);
+    });
+    const [today] = rows(renderView('week', p, {}));
+    expect(today).toContain('Snow');
+    expect(today).not.toContain('Rain');
+  });
+});

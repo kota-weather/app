@@ -452,7 +452,7 @@ function weekTab(parsed) {
     const chance = day('precipitation_probability_max', d).value;
     // What the day is like, in words, with how much falls when something does.
     // With more water from rain than from snow it is a day of rain. A centimetre of snow holds 1/0.7 mm.
-    const rainy = rain !== null && rain >= 0.1 && rain - snow / 0.7 > snow / 0.7;
+    const rainy = rain !== null && snow !== null && rain >= 0.1 && rain - snow / 0.7 > snow / 0.7;
     if (rainy && sky?.kind === 'snow') sky = { kind: 'rain' };
     const amount = snow >= 0.1 && !rainy ? snowWithUnit(snow) : rain >= 0.1 ? rainAmount(rain) : '';
     const words = [sky ? skyWord(sky.kind) : '', amount].filter(Boolean).join(', ');
