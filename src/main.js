@@ -67,6 +67,8 @@ let showSaved = false;
 // The row of the saved list being renamed.
 let edited = null;
 let editing = null;
+// The saved places as the rows on screen show them: a press means that row, even if the list has changed since.
+let listed = [];
 // The saved place just removed and where it stood, for as long as the list stays open.
 let removed = null;
 // The trip being planned, in place of the saved list.
@@ -162,7 +164,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
   if (showSaved) {
     $('sheet').dataset.sky = '';
     headEl.innerHTML = trip ? renderTripHead() : renderSavedHead();
-    contentEl.innerHTML = trip ? renderTrip(trip) : renderSaved(spots.list(), editing, view.pins, removed);
+    contentEl.innerHTML = trip ? renderTrip(trip) : renderSaved((listed = spots.list()), editing, view.pins, removed);
     return;
   }
   if (!pick) return;
@@ -452,10 +454,10 @@ contentEl.addEventListener('click', (e) => {
     button.nextElementSibling.inert = !open;
     return;
   }
-  if (button?.classList.contains('open')) return goTo(spots.list()[button.dataset.i]);
+  if (button?.classList.contains('open')) return goTo(listed[button.dataset.i]);
   if (button?.classList.contains('remove')) {
     const at = Number(button.dataset.i);
-    removed = { spot: spots.list()[at], at };
+    removed = { spot: listed[at], at };
     spots.toggle(removed.spot);
     editing = null;
     draw();
@@ -470,7 +472,7 @@ contentEl.addEventListener('click', (e) => {
   }
   if (button?.classList.contains('edit')) {
     editing = Number(button.dataset.i);
-    edited = spots.list()[editing];
+    edited = listed[editing];
     sheet.setState('full');
     draw();
     return contentEl.querySelector('.rename input').select();
@@ -936,7 +938,7 @@ syncPins = () => {
   hidePin(showSaved);
   if (!showSaved) unfitSaved();
   const list = showSaved || view.pins ? spots.list() : [];
-  showPins(list.map((s) => ({ lat: s.lat, lon: s.lon, title: savedTitle(s) })), (i) => goTo(spots.list()[i]));
+  showPins(list.map((s) => ({ lat: s.lat, lon: s.lon, title: savedTitle(s) })), (i) => goTo(list[i]));
 };
 syncPins();
 
