@@ -1,6 +1,7 @@
 // The first seconds with the whole world chosen. The globe is the map itself, seen from far out: it turns, the name
 // stands under it, then the words leave and it takes the middle. Zooming in goes on into the very same map, and only
-// then does the interface come in. Over it are drawn the glow, the light and the winds.
+// then does the interface come in. Zooming all the way out again brings the globe to rest: the interface leaves,
+// the winds return and it turns until it is zoomed into. Over it are drawn the glow, the light and the winds.
 import { homeOutline } from './homeCountry.js';
 import { t } from './i18n.js';
 import { calm } from './motion.js';
@@ -10,6 +11,8 @@ import { windField } from './winds.js';
 /** When the words leave, in seconds from the start. */
 const LEAVE = 2.9;
 const LAT = 30;
+// How large the globe stands when it is at rest, as a share of the screen: the far end of zooming out.
+const REST = 0.435;
 // On a slow connection, show what has arrived after a moment.
 const PATIENCE_MS = 1500;
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -24,7 +27,7 @@ export const radiusFor = (seen, far) => (seen * seen + seen * Math.sqrt(seen * s
 const zoomFor = (R, lat) => Math.log2((R * 2 * Math.PI * Math.cos((lat * Math.PI) / 180)) / 512);
 
 // Coasts and borders that come with the app, so that the globe has its land before the map's own has arrived.
-async function firstLand(map) {
+async function firstLand(map, view) {
   const countries = (await import('./countries.json')).default;
   if (map.getLayer('first-land')) return;
   map.addSource('first-land', { type: 'geojson', data: { type: 'FeatureCollection', features: Object.values(countries).map((geometry) => ({ type: 'Feature', properties: {}, geometry })) } });
@@ -33,7 +36,7 @@ async function firstLand(map) {
     type: 'line',
     source: 'first-land',
     maxzoom: 4,
-    paint: { 'line-color': PALETTE.ink, 'line-width': 0.8, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 1.5, 0.45, 3.5, 0] },
+    paint: { 'line-color': view.satellite ? '#fff' : PALETTE.ink, 'line-width': 0.8, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 1.5, 0.45, 3.5, 0] },
   });
 }
 
@@ -54,17 +57,17 @@ function lightHome(map, outline) {
   });
 }
 
-export async function playGlobe({ map, container, zone, rise }) {
+/** The layer over the globe: its glow, light and winds, and whatever words are given. */
+function makeCover(map, container, view, words) {
   const still = calm();
   const cover = document.createElement('div');
   cover.id = 'globe';
   cover.setAttribute('aria-hidden', 'true');
   cover.style.setProperty('--leave', `${LEAVE}s`);
-  const letters = [...'Kota'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('');
-  cover.innerHTML = `<canvas></canvas><div class="brand"><b>${letters}</b><hr><p>${t('tagline')}</p></div><p class="go">${t('globeZoom')}</p>`;
+  cover.innerHTML = `<canvas></canvas>${words}<p class="go">${t('globeZoom')}</p>`;
   document.body.append(cover);
-  container.classList.add('waiting', 'space');
-  document.body.classList.add('globe');
+  container.classList.add('space');
+  document.body.classList.add('globe', 'opening');
 
   const canvas = cover.querySelector('canvas');
   const x = canvas.getContext('2d');
@@ -77,23 +80,8 @@ export async function playGlobe({ map, container, zone, rise }) {
   const far = height / 2 / Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360);
   const size = Math.min(width, height * 0.6);
 
-  let lon = map.getCenter().lng;
-  let driven = true;
-  let started = null;
-  let last = null;
-  let frame = 0;
-  let ended = false;
-  let first = 0;
-  const place = (t, dt) => {
-    // A quick turn at first that settles into a slow one.
-    if (!still) lon -= dt * (9 + 95 * (1 - clamp(t / 1.6)) ** 2);
-    const mid = still ? 0 : ease((t - LEAVE - 0.2) / 1.25);
-    const seen = size * (0.385 * (0.72 + 0.28 * out(t / 1.3)) + 0.05 * mid);
-    map.jumpTo({ center: [lon, LAT], zoom: zoomFor(radiusFor(seen, far), LAT), padding: { top: 0, left: 0, right: 0, bottom: height * 0.19 * (1 - mid) } });
-    first = radiusFor(size * 0.435, far);
-  };
-
-  function decorate(t, dt) {
+  // `t` is the time since the glow began, `wind` how strongly the winds show.
+  function decorate(t, dt, wind) {
     const { lng, lat } = map.getCenter();
     const R = globeRadius(map.getZoom(), lat);
     const seen = seenRadius(R, far);
@@ -114,8 +102,8 @@ export async function playGlobe({ map, container, zone, rise }) {
     x.arc(cx, cy, seen, 0, 2 * Math.PI);
     x.clip('evenodd');
     const halo = x.createRadialGradient(cx, cy, seen * 0.96, cx, cy, seen * (1.08 + 0.3 * out((t - 0.15) / 1.2)));
-    halo.addColorStop(0, 'rgba(96,152,196,.34)');
-    halo.addColorStop(0.35, 'rgba(96,152,196,.12)');
+    halo.addColorStop(0, `rgba(96,152,196,${view.satellite ? 0.55 : 0.34})`);
+    halo.addColorStop(0.35, `rgba(96,152,196,${view.satellite ? 0.2 : 0.12})`);
     halo.addColorStop(1, 'rgba(96,152,196,0)');
     disc(seen * 1.45, halo);
     x.translate(cx, cy + seen * 1.2);
@@ -128,19 +116,48 @@ export async function playGlobe({ map, container, zone, rise }) {
     x.fillStyle = shadow;
     x.fill();
     x.restore();
+    // Light from the upper left. The photograph is dark already, so it gets a rim of air instead of a shadow.
     const shade = x.createRadialGradient(cx - seen * 0.35, cy - seen * 0.4, seen * 0.2, cx, cy, seen * 1.02);
     shade.addColorStop(0, 'rgba(255,255,255,.2)');
     shade.addColorStop(0.55, 'rgba(255,255,255,0)');
-    shade.addColorStop(1, 'rgba(28,58,84,.3)');
+    shade.addColorStop(1, view.satellite ? 'rgba(10,30,60,.12)' : 'rgba(28,58,84,.3)');
     disc(seen, shade);
-    const wind = driven ? ease((t - 0.25) / 0.9) * (1 - ease((t - LEAVE - 0.05) / 1)) : 0;
-    if (wind > 0) winds(x, { cx, cy, R, far, lon: lng, lat }, dt, wind, 1);
+    if (view.satellite) {
+      const air = x.createRadialGradient(cx, cy, seen * 0.82, cx, cy, seen);
+      air.addColorStop(0, 'rgba(140,195,240,0)');
+      air.addColorStop(1, 'rgba(170,215,250,.6)');
+      disc(seen, air);
+    }
+    if (wind > 0) winds(x, { cx, cy, R, far, lon: lng, lat }, dt, wind, 1, view.satellite ? '255,255,255' : '38,98,146');
     x.beginPath();
     x.arc(cx, cy, seen, 0, 2 * Math.PI);
-    x.strokeStyle = 'rgba(31,42,51,.3)';
+    x.strokeStyle = view.satellite ? 'rgba(200,228,250,.8)' : 'rgba(31,42,51,.3)';
     x.lineWidth = 1;
     x.stroke();
   }
+  return { cover, decorate, far, size, height, still };
+}
+
+export async function playGlobe({ map, container, view, zone, rise }) {
+  const letters = [...'Kota'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('');
+  container.classList.add('waiting');
+  const { cover, decorate, far, size, height, still } = makeCover(map, container, view, `<div class="brand"><b>${letters}</b><hr><p>${t('tagline')}</p></div>`);
+
+  let lon = map.getCenter().lng;
+  let driven = true;
+  let started = null;
+  let last = null;
+  let frame = 0;
+  let ended = false;
+  let first = 0;
+  const place = (t, dt) => {
+    // A quick turn at first that settles into a slow one.
+    if (!still) lon -= dt * (9 + 95 * (1 - clamp(t / 1.6)) ** 2);
+    const mid = still ? 0 : ease((t - LEAVE - 0.2) / 1.25);
+    const seen = size * (0.385 * (0.72 + 0.28 * out(t / 1.3)) + 0.05 * mid);
+    map.jumpTo({ center: [lon, LAT], zoom: zoomFor(radiusFor(seen, far), LAT), padding: { top: 0, left: 0, right: 0, bottom: height * 0.19 * (1 - mid) } });
+    first = radiusFor(size * 0.435, far);
+  };
 
   function step(now) {
     if (ended) return;
@@ -149,7 +166,7 @@ export async function playGlobe({ map, container, zone, rise }) {
     const dt = Math.min(0.05, (now - (last ?? now)) / 1000);
     last = now;
     if (driven) place(t, dt);
-    decorate(t, dt);
+    decorate(t, dt, driven ? ease((t - 0.25) / 0.9) * (1 - ease((t - LEAVE - 0.05) / 1)) : 0);
     // Grown by the person's hand: on into the map.
     if (!driven && globeRadius(map.getZoom(), map.getCenter().lat) > first * 1.2) return finish();
     frame = requestAnimationFrame(step);
@@ -187,13 +204,15 @@ export async function playGlobe({ map, container, zone, rise }) {
 
   if (!map.getSource('dem-terrain')) await new Promise((done) => map.once('style.load', done));
   place(0, 0);
-  await firstLand(map).catch(() => {});
+  await firstLand(map, view).catch(() => {});
   // The country the person is in is lit. Without its outline the globe simply turns unlit.
   homeOutline(zone).then((outline) => outline && !ended && lightHome(map, outline)).catch(() => {});
   // The coasts are what makes it a globe. The app's own come at once; the rest of the map fills in under them.
   await new Promise((done) => {
     const check = () => {
       if (!map.getSource('first-land') || !map.isSourceLoaded('first-land')) return;
+      // The photograph is waited for too, so that it does not arrive in patches.
+      if (view.satellite && !map.isSourceLoaded('satellite')) return;
       map.off('sourcedata', check);
       done();
     };
@@ -208,4 +227,90 @@ export async function playGlobe({ map, container, zone, rise }) {
   rise(0);
   frame = requestAnimationFrame(step);
   await gone;
+}
+
+/**
+ * Keeps the whole world from being zoomed out past the resting globe, and brings the globe to rest there.
+ * `areaChanged` is to be called when the choice between one country and the world changes.
+ */
+export function watchGlobe({ map, container, view }) {
+  const restRadius = (far) => radiusFor(Math.min(container.clientWidth, container.clientHeight * 0.6) * REST, far);
+  const far = () => container.clientHeight / 2 / Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360);
+  // The globe looks larger towards the poles at the same zoom, so the limit goes by the latitude.
+  const areaChanged = () => map.setTransformConstrain(view.onlyCountry ? null : (center, zoom) => {
+    const lat = Math.max(-80, Math.min(80, center.lat));
+    return { center: new center.constructor(center.lng, lat), zoom: Math.min(map.getMaxZoom(), Math.max(zoom, zoomFor(restRadius(far()), lat))) };
+  });
+
+  let resting = false;
+  function rest() {
+    resting = true;
+    const { cover, decorate, still } = makeCover(map, container, view, '');
+    cover.classList.add('playing', 'resting');
+    const fingers = new Set();
+    let touched = -Infinity;
+    let started = null;
+    let last = null;
+    let frame = 0;
+    const down = (e) => {
+      fingers.add(e.pointerId);
+      touched = performance.now();
+    };
+    const up = (e) => {
+      fingers.delete(e.pointerId);
+      touched = performance.now();
+    };
+    const wheel = () => (touched = performance.now());
+    container.addEventListener('pointerdown', down);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    container.addEventListener('wheel', wheel, { passive: true });
+    map.doubleClickZoom.enable();
+    map.easeTo({ pitch: 0, bearing: 0, duration: still ? 0 : 700 });
+
+    function leave() {
+      resting = false;
+      cancelAnimationFrame(frame);
+      container.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      container.removeEventListener('wheel', wheel);
+      map.doubleClickZoom.disable();
+      cover.classList.add('done');
+      // The interface comes back part by part.
+      document.body.classList.add('returning');
+      document.body.classList.remove('opening', 'globe');
+      setTimeout(() => {
+        cover.remove();
+        document.body.classList.remove('returning');
+        if (!resting) container.classList.remove('space');
+      }, 900);
+    }
+
+    function step(now) {
+      started ??= now;
+      const t = still ? 9 : (now - started) / 1000;
+      const dt = Math.min(0.05, (now - (last ?? now)) / 1000);
+      last = now;
+      const { lng, lat } = map.getCenter();
+      const radius = globeRadius(map.getZoom(), lat);
+      const full = restRadius(far());
+      if (radius > full * 1.18) return leave();
+      // It turns on its own again a little after the last touch.
+      if (!still && !fingers.size && now - touched > 1500 && !map.isMoving()) map.jumpTo({ center: [lng - dt * 9, lat], zoom: zoomFor(full, lat) });
+      decorate(t, dt, ease((t - 0.2) / 1.2));
+      frame = requestAnimationFrame(step);
+    }
+    frame = requestAnimationFrame(step);
+  }
+
+  // Only the person's own zooming puts the globe to rest, not a flight the app makes.
+  let hand = -Infinity;
+  for (const type of ['wheel', 'pointerdown', 'pointerup']) container.addEventListener(type, () => (hand = performance.now()), { passive: true });
+  map.on('zoomend', () => {
+    if (resting || view.onlyCountry || performance.now() - hand > 1500 || document.body.classList.contains('opening')) return;
+    if (globeRadius(map.getZoom(), map.getCenter().lat) <= restRadius(far()) * 1.04) rest();
+  });
+  areaChanged();
+  return { areaChanged };
 }

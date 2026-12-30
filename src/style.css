@@ -61,6 +61,16 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #globe .brand hr { width: 44px; height: 1px; margin: 10px auto 12px; border: 0; background: #e2622b; animation: rule-in 700ms var(--out) 1s both, rule-out 500ms ease-in var(--leave) forwards; }
 #globe .brand p { margin: 0; color: #7c8b92; font-size: 14px; letter-spacing: .06em; animation: word-in 800ms var(--out) 1.15s both, word-out 450ms ease-in calc(var(--leave) - .1s) forwards; }
 #globe .go { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0; text-align: center; color: #7c8b92; font-size: 13px; letter-spacing: .08em; animation: word-in 900ms var(--out) calc(var(--leave) + 1.3s) both; }
+#globe canvas { animation: globe-in 700ms ease both; }
+#globe.resting .go { animation-delay: 900ms; }
+.globe #sheet, .globe .maplibregl-marker { visibility: hidden; }
+/* Back from the resting globe: search, buttons, tabs and panel arrive one after another. */
+.returning #search { transition-delay: 40ms; }
+.returning #tools { transition-delay: 140ms; }
+.returning #bar { transition-delay: 220ms; }
+.returning #sheet { animation: back-up 650ms var(--out) 200ms backwards; }
+@keyframes globe-in { from { opacity: 0; } }
+@keyframes back-up { from { opacity: 0; translate: 0 60%; } }
 @keyframes word-in { from { opacity: 0; translate: 0 13px; } }
 @keyframes word-out { to { opacity: 0; translate: 0 13px; } }
 @keyframes rule-in { from { scale: 0 1; } }

@@ -140,7 +140,18 @@ export function buildStyle() {
     terrain: { source: 'dem-terrain', exaggeration: RELIEF },
     layers: [
       { id: 'paper', type: 'background', paint: { 'background-color': PALETTE.paper } },
-      { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: 'none' } },
+      // From far out the photograph is very dark, so it is lifted and softened there.
+      {
+        id: 'satellite',
+        type: 'raster',
+        source: 'satellite',
+        layout: { visibility: 'none' },
+        paint: {
+          'raster-brightness-min': ['interpolate', ['linear'], ['zoom'], 1.5, 0.16, 4.5, 0],
+          'raster-saturation': ['interpolate', ['linear'], ['zoom'], 1.5, -0.18, 4.5, 0],
+          'raster-contrast': ['interpolate', ['linear'], ['zoom'], 1.5, -0.08, 4.5, 0],
+        },
+      },
       ...close.layers,
       {
         id: 'heights',

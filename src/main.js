@@ -20,7 +20,7 @@ import { createFieldStore } from './fieldStore.js';
 import { createLabels } from './labels.js';
 import { summaryText } from './summary.js';
 import { groundUnder } from './ground.js';
-import { playGlobe } from './globeOpening.js';
+import { playGlobe, watchGlobe } from './globeOpening.js';
 import { playOpening } from './opening.js';
 import { createMemory } from './remember.js';
 import { startSky } from './sky.js';
@@ -678,14 +678,18 @@ function setLayer(layer) {
   drawOptions();
 }
 // With Macedonia chosen the app comes back as it was left; the whole world opens as a whole, with no spot open.
+// Set once the opening is over.
+let globe;
 const resume = view.onlyCountry;
 if (resume && pick && !inCountry(pick.lat, pick.lon)) pick = undefined;
 // The spot that opens after the opening: its forecast is on its way while the land is drawn.
 if (resume && pick && navigator.onLine !== false) {
   ahead.start(answerKey(pick), (signal) => fetchForecast(pick.lat, pick.lon, pick.elevation, { signal }));
 }
-(resume ? playOpening({ map, container: $('map'), rise }) : playGlobe({ map, container: $('map'), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, rise })).then(() => {
-  map.on('moveend', () => memory.keep({ camera: camera(), tilt: getTilt() }));
+(resume ? playOpening({ map, container: $('map'), rise }) : playGlobe({ map, container: $('map'), view, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, rise })).then(() => {
+  // Not while the globe turns by itself.
+  map.on('moveend', () => document.body.classList.contains('globe') || memory.keep({ camera: camera(), tilt: getTilt() }));
+  globe = watchGlobe({ map, container: $('map'), view });
   if (memory.state.layer && !overlay.getMode()) setLayer(memory.state.layer);
   // On a phone only the name and the tabs show, so that the map comes first.
   if (resume && pick && sheet.getState() === 'hidden') reopen(sheet.beside() ? undefined : 'low');
@@ -704,6 +708,7 @@ function setView(key, value) {
   syncPins();
   drawOptions();
   if (key === 'onlyCountry') {
+    globe?.areaChanged();
     input.placeholder = searchHint((village = newHint()));
     applyTexts();
   }

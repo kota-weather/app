@@ -36,7 +36,7 @@ export function windField(count) {
   });
   let owed = 0;
   // The camera looks straight at `lon, lat` from `far` screen points above a globe of radius R.
-  return (x, { cx, cy, R, far, lon, lat }, dt, alpha, u) => {
+  return (x, { cx, cy, R, far, lon, lat }, dt, alpha, u, colour = '38,98,146') => {
     owed += dt;
     for (; owed >= STEP; owed -= STEP) parts.forEach(carry);
     const [lon0, sin0, cos0] = [lon * RAD, Math.sin(lat * RAD), Math.cos(lat * RAD)];
@@ -64,7 +64,7 @@ export function windField(count) {
         x.moveTo(...b[i]);
         x.lineTo(...b[i + 1]);
       }
-      x.strokeStyle = `rgba(38,98,146,${a * alpha})`;
+      x.strokeStyle = `rgba(${colour},${a * alpha})`;
       x.lineWidth = w * u;
       x.stroke();
     });
