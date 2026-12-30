@@ -8,7 +8,8 @@ export function countryOfZone(zone) {
       const code = String.fromCharCode(a, b);
       const place = new Intl.Locale(`und-${code}`);
       const zones = place.getTimeZones?.() ?? place.timeZones;
-      if (zones?.includes(zone)) return code;
+      // Old codes such as BU or DD stand for today's countries, which the outlines are filed under.
+      if (zones?.includes(zone)) return place.region;
     }
   }
   return null;

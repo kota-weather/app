@@ -20,7 +20,7 @@ const codes = {};
 for (let a = 65; a < 91; a++) {
   for (let b = 65; b < 91; b++) {
     const code = String.fromCharCode(a, b);
-    if (names.of(code) !== code && new Intl.Locale(`und-${code}`).getTimeZones()) codes[names.of(code)] ??= code;
+    if (names.of(code) !== code && new Intl.Locale(`und-${code}`).getTimeZones()) codes[names.of(code)] ??= new Intl.Locale(`und-${code}`).region;
   }
 }
 const short = (c) => (Array.isArray(c) ? c.map(short) : Math.round(c * 100) / 100);

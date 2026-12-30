@@ -8,6 +8,13 @@ describe('the country lit on the globe', () => {
     expect(countryOfZone('Asia/Tokyo')).toBe('JP');
     expect(countryOfZone('America/New_York')).toBe('US');
   });
+  it('is found by its present code, under which every outline is filed', async () => {
+    expect(countryOfZone('Asia/Riyadh')).toBe('SA');
+    expect(countryOfZone('Asia/Rangoon')).toBe('MM');
+    for (const zone of ['Europe/Berlin', 'Asia/Riyadh', 'Asia/Rangoon', 'Europe/Moscow', 'Europe/Paris', 'Europe/Belgrade']) {
+      expect(await homeOutline(zone)).not.toBe(null);
+    }
+  });
   it('is none when the zone tells no country', async () => {
     expect(countryOfZone('UTC')).toBe(null);
     expect(await homeOutline(undefined)).toBe(null);
