@@ -52,6 +52,15 @@ describe('the trip planner', () => {
     expect(mk).toContain('Подобро не.');
     expect(html + mk).not.toMatch(/undefined|NaN|\{\w+\}/);
   });
+  it('works out what was asked even when the form changes while it waits', async () => {
+    const trip = newTrip(places);
+    const unused = trip.places.findIndex((_, i) => !trip.stops.some((s) => s.at === i));
+    const done = await answerTrip(trip, async () => {
+      trip.stops = trip.stops.map((s) => ({ ...s, at: unused >= 0 ? unused : 9 }));
+      return { at: NOW, parsed: forecast() };
+    }, NOW);
+    expect(done.days).toHaveLength(7);
+  });
   it('says when to start on a good day', async () => {
     const done = await answerTrip(newTrip(places), async () => ({ at: NOW, parsed: forecast() }), NOW);
     expect(renderTrip(done)).toContain('<b>Good.</b> Best start from 05:00 to 14:00');

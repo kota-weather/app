@@ -94,11 +94,13 @@ export const tripPlaces = (spots, pick, titleOf) => [...spots, ...(pick && !spot
 // `forecastFor` gives the forecast of a place as { parsed, at, kept }: when it was made, and whether it is one kept from
 // earlier because a new one could not be had. Each place is asked for once.
 export async function answerTrip(trip, forecastFor, now = Date.now()) {
-  const used = [...new Set(trip.stops.map((s) => s.at))];
-  const found = new Map(await Promise.all(used.map(async (at) => [at, await forecastFor(trip.places[at])])));
-  const stops = trip.stops.map((s) => ({ name: trip.places[s.at].title, parsed: found.get(s.at).parsed, after: s.after }));
+  // What was asked for is read now: the form may change while the forecasts are on their way.
+  const { places, stops: asked, from, to } = trip;
+  const used = [...new Set(asked.map((s) => s.at))];
+  const found = new Map(await Promise.all(used.map(async (at) => [at, await forecastFor(places[at])])));
+  const stops = asked.map((s) => ({ name: places[s.at].title, parsed: found.get(s.at).parsed, after: s.after }));
   const first = [...stops].sort((a, b) => a.after - b.after)[0].parsed;
   const oldest = (all) => (all.length ? Math.min(...all.map((f) => f.at)) : null);
   const all = [...found.values()];
-  return { ...trip, state: 'done', first, keptAt: oldest(all.filter((f) => f.kept)), days: planTrip(stops, now, { from: trip.from, to: trip.to, read: oldest(all) }) };
+  return { ...trip, state: 'done', first, keptAt: oldest(all.filter((f) => f.kept)), days: planTrip(stops, now, { from, to, read: oldest(all) }) };
 }
