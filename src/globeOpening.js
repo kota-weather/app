@@ -72,16 +72,26 @@ function makeCover(map, container, view, words) {
   const canvas = cover.querySelector('canvas');
   const x = canvas.getContext('2d');
   const winds = windField(still ? 0 : 450);
-  const { clientWidth: width, clientHeight: height } = container;
   const sharp = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = width * sharp;
-  canvas.height = height * sharp;
-  // The map's camera stands this far above the ground it looks at.
-  const far = height / 2 / Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360);
-  const size = Math.min(width, height * 0.6);
+  // Measured again whenever the screen turns or changes size. `far` is how high the map's camera stands.
+  const screen = {};
+  const measure = () => {
+    Object.assign(screen, { width: container.clientWidth, height: container.clientHeight });
+    screen.far = screen.height / 2 / Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360);
+    screen.size = Math.min(screen.width, screen.height * 0.6);
+    canvas.width = screen.width * sharp;
+    canvas.height = screen.height * sharp;
+  };
+  measure();
+  map.on('resize', measure);
+  const remove = () => {
+    map.off('resize', measure);
+    cover.remove();
+  };
 
   // `t` is the time since the glow began, `wind` how strongly the winds show.
   function decorate(t, dt, wind) {
+    const { width, height, far } = screen;
     const { lng, lat } = map.getCenter();
     const R = globeRadius(map.getZoom(), lat);
     const seen = seenRadius(R, far);
@@ -170,18 +180,18 @@ function makeCover(map, container, view, words) {
       glow = Math.max(0, 1 - (now - began) / 550);
       draw(9, dt, 0);
       if (glow > 0) requestAnimationFrame(frame);
-      else cover.remove();
+      else remove();
     };
     requestAnimationFrame(frame);
   }
-  return { cover, draw, turn, glide, leave, spinAt: (v) => (speed = v), far, size, height, still };
+  return { cover, draw, turn, glide, leave, spinAt: (v) => (speed = v), screen, still };
 }
 
 export async function playGlobe({ map, container, view, zone, rise }) {
   const letters = [...'Kota'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('');
   container.classList.add('waiting');
   const overlay = makeCover(map, container, view, `<div class="brand"><b>${letters}</b><hr><p>${t('tagline')}</p></div>`);
-  const { cover, draw, spinAt, far, size, height, still } = overlay;
+  const { cover, draw, spinAt, screen, still } = overlay;
   const globe = watchGlobe({ map, container, view });
 
   let lon = map.getCenter().lng;
@@ -194,7 +204,9 @@ export async function playGlobe({ map, container, view, zone, rise }) {
     const pace = still ? 0 : 9 + 95 * (1 - clamp(t / 1.6)) ** 2;
     spinAt(pace);
     lon -= dt * pace;
-    const mid = still ? 0 : ease((t - LEAVE - 0.2) / 1.25);
+    // With less motion it stands where it rests from the start.
+    const mid = still ? 1 : ease((t - LEAVE - 0.2) / 1.25);
+    const { far, size, height } = screen;
     const seen = size * (0.385 * (0.72 + 0.28 * out(t / 1.3)) + 0.05 * mid);
     map.jumpTo({ center: [lon, LAT], zoom: zoomFor(radiusFor(seen, far), LAT), padding: { top: 0, left: 0, right: 0, bottom: height * 0.19 * (1 - mid) } });
   };
@@ -246,15 +258,20 @@ export async function playGlobe({ map, container, view, zone, rise }) {
   homeOutline(zone).then((outline) => outline && !ended && lightHome(map, outline)).catch(() => {});
   // The coasts are what makes it a globe. The app's own come at once; the rest of the map fills in under them.
   await new Promise((done) => {
+    let patience;
+    const finish = () => {
+      clearTimeout(patience);
+      map.off('sourcedata', check);
+      done();
+    };
     const check = () => {
       if (!map.getSource('first-land') || !map.isSourceLoaded('first-land')) return;
       // The photograph is waited for too, so that it does not arrive in patches.
       if (view.satellite && !map.isSourceLoaded('satellite')) return;
-      map.off('sourcedata', check);
-      done();
+      finish();
     };
     map.on('sourcedata', check);
-    setTimeout(done, PATIENCE_MS);
+    patience = setTimeout(finish, PATIENCE_MS);
   });
   container.classList.remove('waiting');
   cover.classList.add('playing');
@@ -314,9 +331,21 @@ export function watchGlobe({ map, container, view }) {
     // Only a tilted or turned map is set straight: anything else would cut the zoom the person is making.
     if (map.getPitch() || map.getBearing()) map.easeTo({ pitch: 0, bearing: 0, duration: still ? 0 : 500 });
 
+    // A screen turned or resized gets the globe at its new resting size, and is not taken for a zoom.
+    // Taken only when the map has resized, which is a moment after the screen has: in between, the globe would
+    // look too large for a shrunk screen and pass for zoomed into.
+    let full = restRadius(far());
+    const refit = () => {
+      full = floor = restRadius(far());
+      map.jumpTo({ zoom: zoomFor(full, map.getCenter().lat) });
+    };
+    map.on('resize', refit);
+
     function leave() {
       resting = false;
       cancelAnimationFrame(frame);
+      map.off('resize', refit);
+      if (still) map.off('render', step);
       container.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
@@ -334,21 +363,24 @@ export function watchGlobe({ map, container, view }) {
       onLeave?.();
     }
 
-    function step(now) {
+    function step(time) {
+      if (!resting) return;
+      const now = still ? performance.now() : time;
       started ??= now;
       const t = still ? 9 : (now - started) / 1000;
       const dt = Math.min(0.05, (now - (last ?? now)) / 1000);
       last = now;
-      const { lng, lat } = map.getCenter();
+      const { lat } = map.getCenter();
       const radius = globeRadius(map.getZoom(), lat);
-      const full = restRadius(far());
       if (radius > full * 1.04) return leave();
       floor = Math.max(floor, Math.min(full, radius));
       // It turns on its own again a little after the last touch.
       if (!still && !fingers.size && now - touched > 700 && !map.isMoving()) turn(dt, 9, (at) => zoomFor(full, at));
       draw(t, dt, ease(t / 0.5));
-      frame = requestAnimationFrame(step);
+      if (!still) frame = requestAnimationFrame(step);
     }
+    // With less motion nothing moves by itself, so it is drawn only when the map is.
+    if (still) map.on('render', step);
     frame = requestAnimationFrame(step);
   }
 
