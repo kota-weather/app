@@ -69,6 +69,12 @@ let edited = null;
 let editing = null;
 // The saved places as the rows on screen show them: a press means that row, even if the list has changed since.
 let listed = [];
+// The row being renamed, found by its place: the list may have moved since it was opened.
+const rowOf = (spot, at) => {
+  if (at === null) return null;
+  const i = listed.findIndex((s) => s.lat === spot.lat && s.lon === spot.lon);
+  return i < 0 ? null : i;
+};
 // The saved place just removed and where it stood, for as long as the list stays open.
 let removed = null;
 // The trip being planned, in place of the saved list.
@@ -164,7 +170,7 @@ function draw({ fresh = false, direction = 0 } = {}) {
   if (showSaved) {
     $('sheet').dataset.sky = '';
     headEl.innerHTML = trip ? renderTripHead() : renderSavedHead();
-    contentEl.innerHTML = trip ? renderTrip(trip) : renderSaved((listed = spots.list()), editing, view.pins, removed);
+    contentEl.innerHTML = trip ? renderTrip(trip) : renderSaved((listed = spots.list()), (editing = rowOf(edited, editing)), view.pins, removed);
     return;
   }
   if (!pick) return;
