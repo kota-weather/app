@@ -48,7 +48,8 @@ export function savedSpots(storage) {
     list: () => spots,
     name(spot, name, own = false) {
       reread();
-      spots = spots.map((s) => (same(spot)(s) ? named(s, name, own) : s));
+      // A name from the map never replaces one the spot has by now.
+      spots = spots.map((s) => (same(spot)(s) && (own || !s.name) ? named(s, name, own) : s));
       write();
     },
     has: (spot) => spots.some(same(spot)),

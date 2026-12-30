@@ -13,6 +13,16 @@ describe('saved places', () => {
     spots.toggle(at(41, 'My location'));
     expect(spots.list()[0].name).toBe('');
   });
+  it('lets no name from the map replace one typed in another window meanwhile', () => {
+    const shared = storage();
+    const [one, two] = [savedSpots(shared), savedSpots(shared)];
+    one.toggle(at(41, ''));
+    two.name(at(41), 'Typed', true);
+    const stale = savedSpots(shared);
+    one.name(at(41), 'Near X');
+    expect(stale.list()[0]).toMatchObject({ name: 'Typed', own: true });
+    expect(one.list()[0]).toMatchObject({ name: 'Typed', own: true });
+  });
   it('keeps what another open window saved in the meantime', () => {
     const shared = storage();
     const [one, two] = [savedSpots(shared), savedSpots(shared)];
