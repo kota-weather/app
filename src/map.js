@@ -2,7 +2,6 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 runs its tile work in a separate file that the bundler must be told to include.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { diamond } from './diamond.js';
 import { standOnGround } from './pins.js';
 import { buildStyle, contourTiles, PALETTE, RELIEF } from './mapStyle.js';
 import { prefs, t } from './i18n.js';
@@ -119,35 +118,14 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
 
   const pinEl = document.createElement('div');
   pinEl.className = 'pin';
-  // A gem that turns over the chosen spot (see diamond.js).
-  pinEl.innerHTML = '<svg viewBox="-36 -72 72 96" width="90" height="120" aria-hidden="true"></svg>';
-  const gem = pinEl.firstChild;
-  const pin = new maplibregl.Marker({ element: pinEl, anchor: 'center' });
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let landed = 0;
-  let spinning = 0;
-  let drawn = 0;
-  function drawPin(now) {
-    const moving = !still.matches;
-    gem.innerHTML = diamond({ pitch: (map.getPitch() * Math.PI) / 180, bearing: (map.getBearing() * Math.PI) / 180, age: moving ? now - landed : Infinity, now: moving ? now : 0 });
-  }
-  // Turns only while the pin can be seen, at about 30 pictures a second.
-  function spin(now) {
-    spinning = 0;
-    if (!pinEl.isConnected || pinEl.classList.contains('away')) return;
-    if (now - drawn > 30) {
-      drawn = now;
-      drawPin(now);
-    }
-    if (!still.matches) spinning = requestAnimationFrame(spin);
-  }
-  const wake = () => { spinning ||= requestAnimationFrame(spin); };
-  for (const event of ['pitch', 'rotate']) map.on(event, () => pinEl.isConnected && drawPin(performance.now()));
+  // A raindrop upside down: its tip stands on the exact spot.
+  pinEl.innerHTML = '<i></i><svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 41C16 41 1.5 25.5 1.5 15.5a14.5 14.5 0 0 1 29 0C30.5 25.5 16 41 16 41Z"/><circle cx="16" cy="15.5" r="5.5"/></svg>';
+  const pin = new maplibregl.Marker({ element: pinEl, anchor: 'bottom' });
   function dropPin(lngLat) {
     pin.setLngLat(lngLat).addTo(map);
-    landed = performance.now();
-    drawPin(landed);
-    wake();
+    pinEl.classList.remove('drop');
+    void pinEl.offsetWidth; // Restarts the drop.
+    pinEl.classList.add('drop');
   }
 
   // Small pins for the saved spots. A tap on one opens it.
@@ -318,10 +296,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     fitSaved,
     unfitSaved,
     keepView,
-    hidePin: (hide) => {
-      pinEl.classList.toggle('away', hide);
-      if (!hide) wake();
-    },
+    hidePin: (hide) => pinEl.classList.toggle('away', hide),
     // Whether the screen shows the country as a whole rather than one part of it.
     overview: () => view.onlyCountry && map.getZoom() < home().zoom + 0.6,
     // A tapped spot keeps the zoom unless the map is still far out.

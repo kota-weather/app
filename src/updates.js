@@ -2,8 +2,8 @@
 export const UPDATES = [
   {
     date: '2026-12-30',
-    en: ['A new 14 days tab shows two weeks as a calendar. The second week is less certain.', 'The pin on the map is now a turning diamond.', 'Many small mistakes are fixed: in 7 days, the next 3 hours, the wind direction, sun times in the far north and south, search, saved places, Plan a trip and weak connections.'],
-    mk: ['Новото јазиче „14 дена“ прикажува две недели како календар. Втората недела е помалку сигурна.', 'Ознаката на картата сега е дијамант што се врти.', 'Поправени се многу мали грешки: во „7 дена“, следните 3 часа, насоката на ветерот, изгрејсонце далеку на север и југ, пребарувањето, зачуваните места, „Планирај излет“ и слабата врска.'],
+    en: ['A new 14 days tab shows two weeks as a calendar. The second week is less certain.', 'Many small mistakes are fixed: in 7 days, the next 3 hours, the wind direction, sun times in the far north and south, search, saved places, Plan a trip and weak connections.'],
+    mk: ['Новото јазиче „14 дена“ прикажува две недели како календар. Втората недела е помалку сигурна.', 'Поправени се многу мали грешки: во „7 дена“, следните 3 часа, насоката на ветерот, изгрејсонце далеку на север и југ, пребарувањето, зачуваните места, „Планирај излет“ и слабата врска.'],
   },
   {
     date: '2026-12-29',
