@@ -515,6 +515,8 @@ async function planNow(data) {
   const form = contentEl.querySelector('form');
   const { places, stops, from, to } = form ? readTrip(trip, new FormData(form)) : trip;
   trip = { ...done, places, stops, from, to };
+  // An answer to something else than the form now says is not shown under it: Find asks anew.
+  if (asked(trip) !== sent.sent) trip.state = '';
   draw();
   contentEl.querySelector('[role="status"]').scrollIntoView({ block: 'nearest' });
 }
