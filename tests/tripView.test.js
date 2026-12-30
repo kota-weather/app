@@ -3,7 +3,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { MODELS, parseForecast } from '../src/forecast.js';
 import { setPrefs } from '../src/i18n.js';
 import { renderSaved } from '../src/render.js';
-import { answerTrip, asked, newTrip, readTrip, renderTrip, tripPlaces } from '../src/tripView.js';
+import { answerTrip, asked, newTrip, readTrip, relabel, renderTrip, tripPlaces } from '../src/tripView.js';
 
 afterEach(() => setPrefs({ lang: 'en' }));
 const NOW = Date.parse('2026-12-27T00:00Z');
@@ -65,6 +65,11 @@ describe('the trip planner', () => {
     const trip = newTrip(places);
     expect(asked(trip)).toBe(asked({ ...trip, places: [] }));
     expect(asked({ ...trip, from: trip.from + 1 })).not.toBe(asked(trip));
+  });
+  it('keeps each stop on its place when the saved list has changed order', () => {
+    const now = [...places].reverse().map((p) => ({ ...p, title: `${p.title}!` }));
+    expect(relabel(places, now).map((p) => p.title)).toEqual(places.map((p) => `${p.title}!`));
+    expect(relabel(places, [])).toEqual(places);
   });
   it('says when to start on a good day', async () => {
     const done = await answerTrip(newTrip(places), async () => ({ at: NOW, parsed: forecast() }), NOW);

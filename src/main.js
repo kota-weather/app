@@ -6,7 +6,7 @@ import { createSheet } from './sheet.js';
 import { drawVillage, searchHint, PLACES, VILLAGES } from './searchHint.js';
 import { fetchForecast as askForecast, isCurrent, nowIndex, hourFrom } from './forecast.js';
 import { summitWind } from './summit.js';
-import { MAX_HOURS, answerTrip, asked, newTrip, readTrip, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
+import { MAX_HOURS, answerTrip, asked, newTrip, readTrip, relabel, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
 import { createLearning } from './learn.js';
 import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderLanguages, renderUnits, renderUpdates, renderKept, spotTitle, saveLabel, skyWeather, mood, sunSection } from './render.js';
@@ -964,7 +964,7 @@ function applyPrefs() {
   // What was chosen in the trip's form is kept, and its places are named anew in the chosen language. The trip itself
   // stays the same one, so an answer on its way still finds it.
   const form = trip && contentEl.querySelector('form');
-  if (form) Object.assign(trip, readTrip(trip, new FormData(form)), { places: tripPlaces(spots.list(), pick, spotTitle) });
+  if (form) Object.assign(trip, readTrip(trip, new FormData(form)), { places: relabel(trip.places, tripPlaces(spots.list(), pick, spotTitle)) });
   draw();
 }
 

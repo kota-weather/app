@@ -20,6 +20,9 @@ const WORDS = {
 const hour = (value, most) => Math.min(most, Math.max(0, Number(String(value).replace(',', '.')) || 0));
 
 // A new trip starts and ends at the first place.
+// The same places in the same order, under their names of now: the stops point at them by number.
+export const relabel = (places, now) => places.map((p) => now.find((n) => n.lat === p.lat && n.lon === p.lon) ?? p);
+
 // What a trip was planned for. While the form differs from it, the plan is not made anew behind the person's back.
 export const asked = ({ stops, from, to }) => JSON.stringify([stops.map((s) => [s.at, s.after]), from, to]);
 
