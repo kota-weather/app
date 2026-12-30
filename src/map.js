@@ -231,7 +231,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     // Beside the globe the map still answers, with a place on its edge that shows somewhere else.
     // So it does for the sky of a tilted globe. The tap itself is checked, not the edge it was moved to, and the map
     // stays round until about zoom 12. Close in, the relief makes the way back less exact.
-    if (!view.onlyCountry && map.getZoom() < 12 && map.project(map.unproject(e.point)).dist(e.point) > (map.getZoom() < 5 ? 6 : 24)) return onSky?.();
+    if (!view.onlyCountry && map.getZoom() < 12 && map.project(map.unproject(e.point)).dist(e.point) > (map.getZoom() < 9 ? 6 : 24)) return onSky?.();
     const { lat, lng } = ground.wrap();
     if (Math.abs(lat) > 85 || (view.onlyCountry && !inCountry(lat, lng))) return onOutside?.();
     const drawn = map.getZoom() >= SHARP_ZOOM ? map.queryTerrainElevation(ground) : null;

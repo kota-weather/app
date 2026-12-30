@@ -199,13 +199,13 @@ export async function playGlobe({ map, container, view, zone, rise }) {
   let last = null;
   let frame = 0;
   let ended = false;
-  const place = (t, dt, since) => {
+  const place = (t, dt, settled) => {
     // A quick turn at first that settles into a slow one.
     const pace = still ? 0 : 9 + 95 * (1 - clamp(t / 1.6)) ** 2;
     spinAt(pace);
     lon -= dt * pace;
     // With less motion it stands above the name while that is read, then steps to the middle.
-    const mid = still ? Number(since > LEAVE + 1.5) : ease((t - LEAVE - 0.2) / 1.25);
+    const mid = still ? (settled ? 1 : 0) : ease((t - LEAVE - 0.2) / 1.25);
     const { far, size, height } = screen;
     const seen = size * (0.385 * (0.72 + 0.28 * out(t / 1.3)) + 0.05 * mid);
     map.jumpTo({ center: [lon, LAT], zoom: zoomFor(radiusFor(seen, far), LAT), padding: { top: 0, left: 0, right: 0, bottom: height * 0.19 * (1 - mid) } });
@@ -233,6 +233,10 @@ export async function playGlobe({ map, container, view, zone, rise }) {
     if (ended) return;
     ended = true;
     cancelAnimationFrame(frame);
+    clearTimeout(reading);
+    map.off('resize', stand);
+    // With less motion nothing would carry it to the middle afterwards, least of all after an early touch.
+    if (still) place(9, 0, true);
     container.removeEventListener('pointerdown', handOver, true);
     container.removeEventListener('wheel', handOver, true);
     if (touch) cover.classList.add('held');
@@ -242,18 +246,23 @@ export async function playGlobe({ map, container, view, zone, rise }) {
 
   function step(now) {
     started ??= now;
-    const since = (now - started) / 1000;
-    const t = still ? 9 : since;
+    const t = (now - started) / 1000;
     const dt = Math.min(0.05, (now - (last ?? now)) / 1000);
     last = now;
-    place(t, dt, since);
+    place(t, dt);
     draw(t, dt, ease((t - 0.25) / 0.9));
-    if (since > LEAVE + 1.5) return handOver();
+    if (t > LEAVE + 1.5) return handOver();
     frame = requestAnimationFrame(step);
   }
+  // With less motion it is drawn once, and again only when the screen changes, until the name has been read.
+  let reading;
+  const stand = () => {
+    place(9, 0, false);
+    draw(9, 0, 0);
+  };
 
   if (!map.getSource('dem-terrain')) await new Promise((done) => map.once('style.load', done));
-  place(0, 0, 0);
+  place(0, 0);
   await firstLand(map, view).catch(() => {});
   // The country the person is in is lit. Without its outline the globe simply turns unlit.
   homeOutline(zone).then((outline) => outline && !ended && lightHome(map, outline)).catch(() => {});
@@ -279,7 +288,11 @@ export async function playGlobe({ map, container, view, zone, rise }) {
   container.addEventListener('pointerdown', handOver, true);
   container.addEventListener('wheel', handOver, { passive: true, capture: true });
   rise(0);
-  frame = requestAnimationFrame(step);
+  if (still) {
+    stand();
+    map.on('resize', stand);
+    reading = setTimeout(() => handOver(), (LEAVE + 1.5) * 1000);
+  } else frame = requestAnimationFrame(step);
   return gone;
 }
 
@@ -293,9 +306,11 @@ export function watchGlobe({ map, container, view }) {
   // The globe looks larger towards the poles at the same zoom, so the limit goes by the latitude.
   // A globe taken early is still smaller than at rest; the limit then starts from its size.
   let floor = Infinity;
+  // Read once: asked from inside the limit, the map answers by applying the limit again, without end.
+  const closest = map.getMaxZoom();
   const areaChanged = () => map.setTransformConstrain(view.onlyCountry ? null : (center, zoom) => {
     const lat = Math.max(-80, Math.min(80, center.lat));
-    return { center: new center.constructor(center.lng, lat), zoom: Math.min(map.getMaxZoom(), Math.max(zoom, zoomFor(Math.min(floor, restRadius(far())), lat))) };
+    return { center: new center.constructor(center.lng, lat), zoom: Math.min(closest, Math.max(zoom, zoomFor(Math.min(floor, restRadius(far())), lat))) };
   });
 
   let resting = false;
