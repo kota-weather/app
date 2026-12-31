@@ -14,7 +14,7 @@ import { NAME_IS_LATIN } from './labels.js';
 import { aim } from './aim.js';
 import { calmFarDrags } from './drag.js';
 import { latinExpression } from './latin.js';
-import { frame, freeArea, homePitch } from './camera.js';
+import { frame, freeArea, homePitch, tooClose, MOUNTAIN_ZOOM } from './camera.js';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -195,6 +195,17 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     const { lng, lat } = map.getCenter().wrap();
     return { center: [lng, lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
   }
+
+  // Only after the person's own zooming. The end of a wheel zoom does not say whose it was, its start does.
+  let byHand = false;
+  map.on('movestart', (e) => e.originalEvent && (byHand = true));
+  map.on('moveend', () => {
+    if (!byHand || map.isMoving()) return;
+    byHand = false;
+    if (!map.terrain) return;
+    const drawn = map.queryTerrainElevation(map.getCenter());
+    if (drawn !== null && tooClose({ zoom: map.getZoom(), pitch: map.getPitch(), height: drawn / relief })) map.easeTo({ zoom: MOUNTAIN_ZOOM, duration: 500 });
+  });
 
   // Where the camera was before it flew to a spot, so closing the spot can go back.
   let before = null;

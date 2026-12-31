@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { frame, freeArea, homePitch, place } from '../src/camera.js';
+import { frame, freeArea, homePitch, place, tooClose } from '../src/camera.js';
 import { border } from '../src/country.js';
 
 const points = border.geometry.coordinates[0];
@@ -29,5 +29,14 @@ describe('framing the country', () => {
       return Math.max(...ys) - Math.min(...ys);
     };
     expect(tall(homePitch(screen))).toBeGreaterThan(tall(55) * 1.3);
+  });
+});
+
+describe('too close over the mountains', () => {
+  it('steps back only when tilted, close and high', () => {
+    expect(tooClose({ zoom: 16, pitch: 75, height: 2400 })).toBe(true);
+    expect(tooClose({ zoom: 16, pitch: 75, height: 250 })).toBe(false);
+    expect(tooClose({ zoom: 16, pitch: 0, height: 2400 })).toBe(false);
+    expect(tooClose({ zoom: 14.5, pitch: 75, height: 2400 })).toBe(false);
   });
 });

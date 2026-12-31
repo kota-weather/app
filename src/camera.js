@@ -49,3 +49,8 @@ export function freeArea({ width, height }) {
 
 // A tall screen has height to spare, so less tilt makes the country larger there.
 export const homePitch = ({ width, height }) => (height > width * 1.3 ? 35 : 50);
+
+// Tilted and this close over high mountains, the screen is one bare grey slope: the free height data has nothing
+// finer to show, and nothing else is there. It looks frozen, so the view steps back to where it still reads.
+export const MOUNTAIN_ZOOM = 14.5;
+export const tooClose = ({ zoom, pitch, height }) => zoom > MOUNTAIN_ZOOM && pitch > 50 && height > 1500;
