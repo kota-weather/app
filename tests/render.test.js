@@ -174,7 +174,7 @@ describe('a row of two hours', () => {
       h.wind_gusts_10m = { ...h.wind_gusts_10m, [m]: times.map((_, i) => (i === 13 ? null : 30)) };
     }));
     expect(html).not.toContain('class="falls"');
-    expect(html).toContain('gusts –');
+    expect(html).toContain('<dt>gusts up to</dt><dd>–</dd>');
   });
   it('has every hour in the range of its day', () => {
     expect(rows((h, m) => (h.temperature_2m[m] = times.map((_, i) => (i === 13 ? 15 : 4))))).toContain('from 4° to 15°');

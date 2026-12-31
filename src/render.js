@@ -96,6 +96,9 @@ export function whenInText(parsed, iso) {
   return d === 0 || d === 1 ? t(d ? 'tomorrowAt' : 'todayAt', { time: hhmm(iso) }) : hhmm(iso);
 }
 
+// A gust is the fastest the wind gets, so it is "up to" a speed. With no figure there is only a dash.
+const gustsText = (value, shown) => (value === null ? `${t('gusts')} –` : `${t('gustsTo')} ${shown}`);
+
 const WARNING_TITLES = { gusts: 'wGusts', rain: 'wRain', snow: 'wSnow', fall: 'wFall', heat: 'wHeat', cold: 'wCold' };
 
 function warningText(w) {
@@ -139,8 +142,10 @@ function warningsBlock(parsed, start) {
 function comingBlock(parsed, start) {
   const o = outlook(parsed, start);
   const what = o.wet.snow ? 'snow' : o.wet.light ? 'drizzle' : 'rain';
+  // Today the hour alone: "until today 18:00" does not read as a sentence, least of all in Macedonian.
+  const hour = o.wet.time && (dayAt(parsed, o.wet.time) === 1 ? t('tomorrowHour', { time: hhmm(o.wet.time) }) : hhmm(o.wet.time));
   const wet = !o.known ? t('rainUnknown') : o.wet.time
-    ? t(`${what}${o.wet.now ? 'Until' : 'From'}`, { time: whenInText(parsed, o.wet.time) })
+    ? t(`${what}${o.wet.now ? 'Until' : 'From'}`, { time: hour })
     : t(o.wet.now ? `${what}On` : 'dry');
   return (
     `<section class="coming"><h2>${t('coming')}</h2><ul>` +
@@ -369,7 +374,7 @@ function nowTab(parsed, elevation) {
     `<div class="hero-words"><b>${sky ? skyWord(sky.kind) : ''}</b><span>${t('feels')} ${temp(at('apparent_temperature').value)}</span></div>` +
     `<p class="windline">${dir === undefined ? '' : `<span class="arrow" style="--from:${dir}deg">${glyph('down', 14)}</span>`}` +
     `${t('wind')} <b>${windWithUnit(at('wind_speed_10m').value)}</b> ${dir === undefined ? '' : `${t('from')} ${direction(dir)}`}, ` +
-    `${t('gusts')} <b>${wind(at('wind_gusts_10m').value)}</b></p></div>` +
+    `${gustsText(at('wind_gusts_10m').value, `<b>${windWithUnit(at('wind_gusts_10m').value)}</b>`)}</p></div>` +
     agreeLine(agreement('temperature_2m', vals)) +
     summitNote(parsed) +
     warningsBlock(parsed, i) +
@@ -400,8 +405,8 @@ function spellsBlock(parsed, start) {
   return `<section class="spells"><h2>${t('layerRain')}</h2>${rows.length ? `<ul>${rows.join('')}</ul>` : ''}${known ? (rows.length ? '' : `<p>${t('sumDry', { h: HOURS_SHOWN })}</p>`) : `<p>${t(rows.length ? 'rainGaps' : 'rainUnknown')}</p>`}</section>`;
 }
 
-// The 48 hours as plain rows: the sky as a drawing, then in words with the time and wind under them, then the
-// temperature. A row stands for two hours: what falls is their sum, the gusts their strongest, the sky the wet one
+// The 48 hours as cards: the time and sky with a large temperature, then what it feels like, the wind and the
+// gusts under their names. A card stands for two hours: what falls is their sum, the gusts their strongest, the sky the wet one
 // when either is. A sum or a strongest hour is only given when both hours are known.
 function hoursTab(parsed) {
   const rows = hourSlice(parsed).map(({ time, i }) => {
@@ -417,13 +422,16 @@ function hoursTab(parsed) {
       sky: skies.find((sky) => isWet(sky.kind)) ?? skies[0], night: at('is_day') === 0, stars: starsFor(at('cloud_cover')),
     };
   });
+  const figure = (name, value) => `<div><dt>${name}</dt><dd>${value}</dd></div>`;
   const row = (r, k) => {
     const falls = r.falls !== null && (r.falls > 0 || r.wet) ? `<span class="falls">${rainAmount(r.falls, true)}</span>` : '';
     const words = [r.sky ? skyWord(r.sky.kind) : '', falls].filter(Boolean).join(', ');
     return (
-      `<li>${r.sky ? icon(r.sky.kind, r.night, 38, r.stars) : '<span></span>'}` +
-      `<span class="what">${words || '–'}<small>${k ? hhmm(r.time) : t('nowShort')} · ${windWithUnit(r.wind)}, ${t('gusts')} ${wind(r.gust)}</small></span>` +
-      `<span class="value">${temp(r.value)}${r.feels === null ? '' : `<small>${t('feelsShort')} ${temp(r.feels)}</small>`}</span></li>`
+      `<li><div class="top">${r.sky ? icon(r.sky.kind, r.night, 38, r.stars) : '<span></span>'}` +
+      `<span class="what"><b>${k ? hhmm(r.time) : t('nowShort')}</b><small>${words || '–'}</small></span>` +
+      `<span class="value">${temp(r.value)}</span></div>` +
+      `<dl>${figure(t('feels'), r.feels === null ? '–' : temp(r.feels))}${figure(t('wind'), windWithUnit(r.wind))}` +
+      `${figure(t('gustsTo'), r.gust === null ? '–' : windWithUnit(r.gust))}</dl></li>`
     );
   };
   const days = [...new Set(rows.map((r) => r.time.slice(0, 10)))].map((date) => {
