@@ -86,6 +86,7 @@ function makeCover(map, container, view, words) {
   map.on('resize', measure);
   const remove = () => {
     map.off('resize', measure);
+    map.off('render', paint);
     cover.remove();
   };
 
@@ -165,10 +166,25 @@ function makeCover(map, container, view, words) {
     }
     speed = 0;
   };
-  const draw = (t, dt, wind) => {
-    shown = towards(shown, wind, dt, 6);
+  // Painted in the same frame as the map, after it. Painted on its own, the layer used the camera of the frame
+  // before while the globe was dragged, and the winds slid over it.
+  let asked;
+  let painted = performance.now();
+  function paint() {
+    if (!asked) return;
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - painted) / 1000);
+    painted = now;
+    shown = towards(shown, asked.wind, dt, 6);
     canvas.style.opacity = glow;
-    decorate(t, dt, shown);
+    decorate(asked.t, dt, shown);
+  }
+  map.on('render', paint);
+  const draw = (t, dt, wind) => {
+    asked = { t, wind };
+    // With less motion this is called from the map's own frame already, and asking for another would not end.
+    if (still) paint();
+    else map.triggerRepaint();
   };
   /** Takes the layer away: the glow quickly, the winds more slowly, while the turning runs out. */
   function leave() {

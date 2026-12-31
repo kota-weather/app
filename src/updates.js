@@ -2,8 +2,8 @@
 export const UPDATES = [
   {
     date: '2026-12-31',
-    en: ['Fixed: after zooming all the way in, the world map could get stuck and not zoom out.', 'Fixed: zooming all the way into a tilted mountain no longer leaves a blank grey screen.', 'Zooming over mountains stutters less.'],
-    mk: ['Поправено: по целосно приближување, картата на светот можеше да заглави и да не се оддалечува.', 'Поправено: при целосно приближување кон навалена планина веќе не останува празен сив екран.', 'Зумирањето над планините помалку запнува.'],
+    en: ['Fixed: after zooming all the way in, the world map could get stuck and not zoom out.', 'Fixed: zooming all the way into a tilted mountain no longer leaves a blank grey screen.', 'Zooming over mountains stutters less.', 'The winds on the globe now stay in place while you turn it with a finger.'],
+    mk: ['Поправено: по целосно приближување, картата на светот можеше да заглави и да не се оддалечува.', 'Поправено: при целосно приближување кон навалена планина веќе не останува празен сив екран.', 'Зумирањето над планините помалку запнува.', 'Ветровите на глобусот сега остануваат на место додека го вртите со прст.'],
   },
   {
     date: '2026-12-30',
