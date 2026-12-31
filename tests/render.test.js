@@ -103,15 +103,15 @@ describe('rain in one hour', () => {
     const p = forecast();
     // The service gives 3 mm at 15:00 for the rain between 14:00 and 15:00.
     for (const m of MODELS) p.hourly.precipitation[m] = times.map((_, i) => (i === 15 ? 3 : 0));
-    const hours = renderView('hours', p, {});
-    // Its row is the one of 14:00, which stands for that hour and the next.
-    expect(hours).toContain('>3.0 mm<');
+    const hours = renderView('now', p, {});
+    // The hour of 14:00 carries it.
+    expect(hours).toMatch(/<span>14:00<\/span>(?:(?!<\/li>).)*<b class="v-rain">3\.0<small>mm/s);
     expect(hours).toContain('Today 14:00 to 15:00');
     vi.setSystemTime(new Date('2026-12-22T13:30:00Z'));
     expect(renderView('models', p, {})).toContain('>3.0<');
     // The models have no tab; the agreement line and the settings lead to them.
     expect(renderHead({ lat: 41, lon: 21 }, false, 'models')).toContain('class="seg none"');
-    expect(renderHead({ lat: 41, lon: 21 }, false, 'now').match(/data-tab/g)).toHaveLength(4);
+    expect(renderHead({ lat: 41, lon: 21 }, false, 'now').match(/data-tab/g)).toHaveLength(3);
     expect(renderView('now', p, {})).toMatch(/<button type="button" class="agree /);
     expect(renderSettings()).toContain('data-open="models"');
   });
@@ -125,7 +125,7 @@ describe('missing rain data', () => {
     const now = renderView('now', p, { elevation: 300 });
     expect(now).toContain('Not enough data about rain');
     expect(now).not.toMatch(/Dry for|0\.0 mm/);
-    expect(renderView('hours', p, { elevation: 300 })).not.toContain('No precipitation expected');
+    expect(now).not.toContain('No precipitation expected');
   });
 });
 
@@ -156,28 +156,31 @@ describe('the sun and the moon', () => {
   });
 });
 
-describe('a row of two hours', () => {
-  const rows = (change) => {
+describe('the next 24 hours', () => {
+  const strip = (html) => html.slice(html.indexOf('<ol class="strip">'), html.indexOf('</ol>'));
+  it('has every hour, from now, with a mark where the date changes', () => {
+    const html = strip(renderView('now', forecast(), {}));
+    expect(html.match(/class="v-temp"/g)).toHaveLength(24);
+    expect(html).toContain('<li class="first"><span>Now</span>');
+    expect(html).toContain('<span>13:00</span>');
+    expect(html.match(/class="date"/g)).toHaveLength(1);
+  });
+  it('writes an hour with no rain figure as missing', () => {
     const p = forecast();
-    for (const m of MODELS) change(p.hourly, m);
-    return renderView('hours', p, {});
-  };
-  const first = (html) => html.slice(html.indexOf('<li>'), html.indexOf('</li>'));
-  // The list starts at 12:00, which is the twelfth place.
-  it('takes the wet sky of either hour', () => {
-    expect(first(rows((h, m) => (h.weather_code[m] = times.map((_, i) => (i === 13 ? 63 : 0)))))).toContain('Rain');
+    p.hourly.precipitation = {};
+    expect(strip(renderView('now', p, {}))).toContain('<b class="v-rain">–<small>');
   });
-  it('gives no sum or strongest gust from half the figures', () => {
-    const html = first(rows((h, m) => {
-      h.weather_code[m] = times.map(() => 63);
-      h.precipitation[m] = times.map((_, i) => (i === 13 ? null : 1));
-      h.wind_gusts_10m = { ...h.wind_gusts_10m, [m]: times.map((_, i) => (i === 13 ? null : 30)) };
-    }));
-    expect(html).not.toContain('class="falls"');
-    expect(html).toContain('<dt>gusts up to</dt><dd>–</dd>');
+  it('shows the figure chosen', () => {
+    expect(renderView('now', forecast(), { show: 'wind' })).toContain('<div class="hourly" data-show="wind">');
   });
-  it('has every hour in the range of its day', () => {
-    expect(rows((h, m) => (h.temperature_2m[m] = times.map((_, i) => (i === 13 ? 15 : 4))))).toContain('from 4° to 15°');
+});
+
+describe('7 days', () => {
+  it('dates every day, leads today to the first screen and opens the others to their hours', () => {
+    const html = renderView('week', forecast(), {});
+    expect(html).toContain('<span class="date">22 December</span>');
+    expect(html).toContain('data-goto="now"');
+    expect(html).toContain('<ol class="strip">');
   });
 });
 

@@ -165,6 +165,8 @@ function drawBar() {
 
 // The date opened in the 14 days calendar.
 let chosenDay;
+// Which figure the hours show: temperature, rain or wind.
+let hoursShow = 'temp';
 // `fresh` is true when new numbers arrive, so they roll and draw themselves once and not on every redraw.
 function draw({ fresh = false, direction = 0 } = {}) {
   stopSky();
@@ -185,8 +187,11 @@ function draw({ fresh = false, direction = 0 } = {}) {
     seg.style.setProperty('--at', Math.max(0, SPOT_TABS.indexOf(tab)));
     for (const b of seg.children) b.setAttribute('aria-current', String(b.dataset.tab === tab));
   } else drawHead();
-  contentEl.innerHTML = parsed ? (keptAt ? renderKept(keptAt, loading ? 'busy' : navigator.onLine === false ? 'offline' : 'old') : '') + renderView(tab, parsed, { ...pick, day: chosenDay }) : failed ? renderError(failed(), limited) : renderLoading();
+  // A forecast drawn again leaves the hours where they were swiped to.
+  const swiped = direction ? 0 : contentEl.querySelector('.next24 .strip')?.scrollLeft;
+  contentEl.innerHTML = parsed ? (keptAt ? renderKept(keptAt, loading ? 'busy' : navigator.onLine === false ? 'offline' : 'old') : '') + renderView(tab, parsed, { ...pick, day: chosenDay, show: hoursShow }) : failed ? renderError(failed(), limited) : renderLoading();
   drawnHour = parsed ? nowIndex(parsed) : -1;
+  if (swiped) contentEl.querySelector('.next24 .strip')?.scrollTo(swiped, 0);
   const current = parsed && isCurrent(parsed);
   // While a new spot loads, the panel keeps the last tint, so it does not flash white in between.
   if (parsed || failed) $('sheet').dataset.sky = current ? mood(parsed) : '';
@@ -426,7 +431,7 @@ function goToTab(next) {
 // A sideways swipe moves to the next view, except on things that scroll sideways themselves.
 let swipe = null;
 contentEl.addEventListener('touchstart', (e) => {
-  swipe = e.touches.length === 1 && !showSaved && !e.target.closest('.scroll') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  swipe = e.touches.length === 1 && !showSaved && !e.target.closest('.scroll, .strip') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
 }, { passive: true });
 contentEl.addEventListener('touchend', (e) => {
   if (!swipe) return;
@@ -465,6 +470,13 @@ contentEl.addEventListener('click', (e) => {
     for (const day of contentEl.querySelectorAll('.picked')) day.hidden = day.dataset.d !== button.dataset.d;
     return;
   }
+  if (button?.dataset.show) {
+    hoursShow = button.dataset.show;
+    for (const hours of contentEl.querySelectorAll('.hourly')) hours.dataset.show = hoursShow;
+    for (const b of contentEl.querySelectorAll('.shows button')) b.setAttribute('aria-pressed', String(b.dataset.show === hoursShow));
+    return;
+  }
+  if (button?.dataset.goto) return goToTab(button.dataset.goto);
   if (button?.classList.contains('day')) {
     const open = button.getAttribute('aria-expanded') !== 'true';
     button.setAttribute('aria-expanded', String(open));

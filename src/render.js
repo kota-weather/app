@@ -13,15 +13,15 @@ import {
 } from './format.js';
 import { t, prefs, CHOICES } from './i18n.js';
 
-export const HOURS_SHOWN = 48;
+export const HOURS_SHOWN = 24;
 
 const skyWord = (kind) => t(kind === 'rain' ? 'skyRain' : kind === 'snow' ? 'skySnow' : kind);
 const direction = (degrees) => t('directions').split(',')[compass(degrees)];
 const closeButton = () => `<button class="close" type="button" aria-label="${t('close')}">${glyph('close')}</button>`;
 export const saveLabel = (saved, kept = true) => `${glyph('star')}${t(saved ? (kept ? 'saved' : 'savedNow') : 'save')}`;
 
-export const SPOT_TABS = ['now', 'hours', 'week', 'fortnight'];
-const TAB_TEXT = { now: 'tabNow', hours: 'tabHours', week: 'tabWeek', fortnight: 'tabFortnight' };
+export const SPOT_TABS = ['now', 'week', 'fortnight'];
+const TAB_TEXT = { now: 'tabNow', week: 'tabWeek', fortnight: 'tabFortnight' };
 
 // The fixed top of the panel: which spot this is, and its three tabs. The models are a view without a tab.
 export function spotTitle({ name, own, mine, near }) {
@@ -343,7 +343,7 @@ function detailTiles(parsed, i, list) {
   return `<section><h2>${t('details')}</h2><p class="note">${t('tapMore')}</p><div class="tiles">${tiles.join('')}</div></section>`;
 }
 
-function nowTab(parsed, elevation) {
+function nowTab(parsed, elevation, day_, show) {
   const i = nowIndex(parsed);
   const at = (v) => hourFrom(parsed, v, i);
   const temps = at('temperature_2m');
@@ -371,30 +371,55 @@ function nowTab(parsed, elevation) {
     `<div class="hero sky-${sky?.kind ?? 'cloudy'}${night ? ' night' : ''}"><canvas aria-hidden="true"></canvas>` +
     `<div class="temp" data-value="${temps.value === null ? '' : Math.round(toTemp(temps.value))}">${temp(temps.value)}</div>` +
     (range(vals) ? `<div class="span">${range(vals)} ${t('acrossModels')}</div>` : '') +
+    agreeLine(agreement('temperature_2m', vals)) +
     `<div class="hero-words"><b>${sky ? skyWord(sky.kind) : ''}</b><span>${t('feels')} ${temp(at('apparent_temperature').value)}</span></div>` +
     `<p class="windline">${dir === undefined ? '' : `<span class="arrow" style="--from:${dir}deg">${glyph('down', 14)}</span>`}` +
     `${t('wind')} <b>${windWithUnit(at('wind_speed_10m').value)}</b> ${dir === undefined ? '' : `${t('from')} ${direction(dir)}`}, ` +
     `${gustsText(at('wind_gusts_10m').value, `<b>${windWithUnit(at('wind_gusts_10m').value)}</b>`)}</p></div>` +
-    agreeLine(agreement('temperature_2m', vals)) +
     summitNote(parsed) +
     warningsBlock(parsed, i) +
+    nextHours(parsed, i, show) +
     comingBlock(parsed, i) +
-    `<section class="runs"></section>` +
     (SHOW_FREEZING ? freezingBlock(at('freezing_level_height').value, elevation) : '') +
     sunSection(parsed) +
     tiles
   );
 }
 
-// Every second hour is a row of its own.
-export function hourSlice(parsed) {
-  const start = nowIndex(parsed);
-  return parsed.times.slice(start, start + HOURS_SHOWN).map((time, k) => ({ time, i: start + k })).filter((_, k) => k % 2 === 0);
+// One hour of the strip. It carries all three figures, and the tab chosen above shows one of them.
+function hourCell(parsed, i, first) {
+  const at = (v) => hourFrom(parsed, v, i).value;
+  const sky = skyAt(parsed, i);
+  const [temperature, fallen, blowing] = [at('temperature_2m'), at('precipitation'), at('wind_speed_10m')];
+  const figure = (kind, text, unit) => `<b class="v-${kind}">${text}${unit ? `<small>${unit}</small>` : ''}</b>`;
+  return (
+    `<li${first ? ' class="first"' : ''}><span>${first ? t('nowShort') : hhmm(parsed.times[i])}</span>` +
+    (sky ? `${icon(sky.kind, at('is_day') === 0, 28, starsFor(at('cloud_cover')))}<span class="sr">${skyWord(sky.kind)}</span>` : '<i></i>') +
+    figure('temp', temp(temperature)) +
+    figure('rain', fallen === null ? '–' : rainNumber(fallen), t(prefs.rain)) +
+    figure('wind', wind(blowing), t(prefs.wind)) +
+    '</li>'
+  );
 }
 
-// When it rains and how much, in words and numbers, with the blue of the map for how hard.
+// Hours side by side, swiped through from the first to the last, with a mark where a new date begins.
+function hourStrip(parsed, indexes, now = false) {
+  return `<ol class="strip">${indexes.map((i, k) => {
+    const date = parsed.times[i].slice(0, 10);
+    const turns = k && date !== parsed.times[indexes[k - 1]].slice(0, 10);
+    return (turns ? `<li class="date">${shortDay(date, 2)} ${Number(date.slice(8))}</li>` : '') + hourCell(parsed, i, now && !k);
+  }).join('')}</ol>`;
+}
+
+const SHOWN = { temp: 'layerTemp', rain: 'skyRain', wind: 'wind' };
+const hourly = (show = 'temp', strip, rain = '') =>
+  `<div class="hourly" data-show="${show}"><div class="shows" role="group">` +
+  Object.entries(SHOWN).map(([id, word]) => `<button type="button" data-show="${id}" aria-pressed="${id === show}">${t(word)}</button>`).join('') +
+  `</div>${rain}${strip}</div>`;
+
+// When it rains in these hours and how much, with the blue of the map for how hard.
 function spellsBlock(parsed, start) {
-  const spells = wetSpells(parsed, start);
+  const spells = wetSpells(parsed, start, HOURS_SHOWN);
   const known = hoursKnown(parsed, start, HOURS_SHOWN) === HOURS_SHOWN;
   const rows = spells.map(({ from, to, total, peak }) => {
     const [r, g, b] = colour('rain', Math.max(0.3, peak)).map(Math.round);
@@ -402,50 +427,14 @@ function spellsBlock(parsed, start) {
     const until = begin.slice(0, 10) === end.slice(0, 10) ? hhmm(end) : when(parsed, end);
     return `<li><i style="background:rgb(${r} ${g} ${b})"></i><span>${when(parsed, begin)} ${t('to')} ${until}</span><b>${rainAmount(total, true)}</b></li>`;
   });
-  return `<section class="spells"><h2>${t('layerRain')}</h2>${rows.length ? `<ul>${rows.join('')}</ul>` : ''}${known ? (rows.length ? '' : `<p>${t('sumDry', { h: HOURS_SHOWN })}</p>`) : `<p>${t(rows.length ? 'rainGaps' : 'rainUnknown')}</p>`}</section>`;
+  return `<div class="spells">${rows.length ? `<ul>${rows.join('')}</ul>` : ''}${known ? (rows.length ? '' : `<p>${t('sumDry', { h: HOURS_SHOWN })}</p>`) : `<p>${t(rows.length ? 'rainGaps' : 'rainUnknown')}</p>`}</div>`;
 }
 
-// The 48 hours as cards: the time and sky with a large temperature, then what it feels like, the wind and the
-// gusts under their names. A card stands for two hours: what falls is their sum, the gusts their strongest, the sky the wet one
-// when either is. A sum or a strongest hour is only given when both hours are known.
-function hoursTab(parsed) {
-  const rows = hourSlice(parsed).map(({ time, i }) => {
-    const at = (v, k = i) => hourFrom(parsed, v, k).value;
-    const both = (v) => [i, i + 1].map((k) => at(v, k)).filter((x) => x !== null);
-    const [falls, gusts] = [both('precipitation'), both('wind_gusts_10m')].map((v) => (v.length === 2 ? v : null));
-    const skies = [i, i + 1].map((k) => skyAt(parsed, k)).filter(Boolean);
-    return {
-      time, value: at('temperature_2m'), feels: at('apparent_temperature'), wind: at('wind_speed_10m'),
-      gust: gusts && Math.max(...gusts),
-      falls: falls && falls[0] + falls[1],
-      wet: skies.some((sky) => isWet(sky.kind)),
-      sky: skies.find((sky) => isWet(sky.kind)) ?? skies[0], night: at('is_day') === 0, stars: starsFor(at('cloud_cover')),
-    };
-  });
-  const figure = (name, value) => `<div><dt>${name}</dt><dd>${value}</dd></div>`;
-  const row = (r, k) => {
-    const falls = r.falls !== null && (r.falls > 0 || r.wet) ? `<span class="falls">${rainAmount(r.falls, true)}</span>` : '';
-    const words = [r.sky ? skyWord(r.sky.kind) : '', falls].filter(Boolean).join(', ');
-    return (
-      `<li><div class="top">${r.sky ? icon(r.sky.kind, r.night, 38, r.stars) : '<span></span>'}` +
-      `<span class="what"><b>${k ? hhmm(r.time) : t('nowShort')}</b><small>${words || '–'}</small></span>` +
-      `<span class="value">${temp(r.value)}</span></div>` +
-      `<dl>${figure(t('feels'), r.feels === null ? '–' : temp(r.feels))}${figure(t('wind'), windWithUnit(r.wind))}` +
-      `${figure(t('gustsTo'), r.gust === null ? '–' : windWithUnit(r.gust))}</dl></li>`
-    );
-  };
-  const days = [...new Set(rows.map((r) => r.time.slice(0, 10)))].map((date) => {
-    const start = nowIndex(parsed);
-    const values = parsed.times.slice(start, start + HOURS_SHOWN)
-      .map((time, k) => (time.startsWith(date) ? hourFrom(parsed, 'temperature_2m', start + k).value : null))
-      .filter((v) => v !== null);
-    return (
-      `<h3><span>${dayName(date, dayAt(parsed, date))}</span>` +
-      (values.length ? `<small>${t('fromTo', { a: temp(Math.min(...values)), b: temp(Math.max(...values)) })}</small>` : '') +
-      `</h3><ul>${rows.map((r, k) => (r.time.startsWith(date) ? row(r, k) : '')).join('')}</ul>`
-    );
-  });
-  return `<div class="hours">${days.join('')}</div>` + spellsBlock(parsed, nowIndex(parsed));
+// The next 24 hours, every one of them. What is told about rain as a whole sits under its own tab.
+function nextHours(parsed, start, show) {
+  const indexes = parsed.times.slice(start, start + HOURS_SHOWN).map((time, k) => start + k);
+  const rain = `<div class="rain-only"><section class="runs"></section>${spellsBlock(parsed, start)}</div>`;
+  return `<section class="next24"><h2>${t('hoursTitle')}</h2>${hourly(show, hourStrip(parsed, indexes, true), rain)}</section>`;
 }
 
 // One day of a forecast: what it is like, how much falls, and everything told about it when opened.
@@ -485,19 +474,27 @@ function daysAhead(parsed, most) {
   return parsed.dailyTimes.map((date, d) => ({ date, d })).filter(({ d }) => d >= today).slice(0, most);
 }
 
-function weekTab(parsed) {
+// The days with their dates. Today's hours are on the first screen, so its row leads there; any other opens
+// to its own hours and what else is known about the day.
+function weekTab(parsed, elevation, day_, show) {
   const today = todayIndex(parsed);
   const rows = daysAhead(parsed, 7).map(({ date, d }) => {
     const { hi, lo, sky, amount, words, facts } = dayInfo(parsed, d);
+    const first = d === today;
+    const indexes = first ? [] : parsed.times.flatMap((time, i) => (time.startsWith(date) ? [i] : []));
     return (
-      `<li><button type="button" class="day" aria-expanded="false" aria-controls="day${d}">` +
-      `<span class="dt"><span class="dn">${dayName(date, d - today)}</span><small${amount ? ' class="falls"' : ''}>${words}</small></span>${sky ? icon(sky.kind, false, 36) : '<span></span>'}` +
+      `<li><button type="button" class="day" ${first ? 'data-goto="now"' : `aria-expanded="false" aria-controls="day${d}"`}>` +
+      `<span class="dt"><span class="dn">${dayName(date, d - today)}</span><span class="date">${dateText(date)}</span><small${amount ? ' class="falls"' : ''}>${words}</small></span>${sky ? icon(sky.kind, false, 36) : '<span></span>'}` +
       `<span class="hi">${temp(hi)}</span><span class="lo">${temp(lo)}</span></button>` +
-      `<div class="more" id="day${d}" inert><div>${facts}</div></div></li>`
+      (first ? '' : `<div class="more" id="day${d}" inert><div>${indexes.length ? hourly(show, hourStrip(parsed, indexes)) : ''}${facts}</div></div>`) +
+      '</li>'
     );
   });
   return `<ul class="week">${rows.join('')}</ul>`;
 }
+
+// "1 January"
+const dateText = (date) => `${Number(date.slice(8))} ${t('months').split(',')[Number(date.slice(5, 7)) - 1]}`;
 
 // Two weeks as a calendar, seven days to a row, starting today. The second week is drawn as less sure.
 function fortnightTab(parsed, elevation, chosen) {
@@ -511,7 +508,7 @@ function fortnightTab(parsed, elevation, chosen) {
     `<small>${Number(date.slice(8))}</small>${sky ? icon(sky.kind, false, 30) : '<span></span>'}<b>${temp(hi)}</b><span class="lo">${temp(lo)}</span></button>`
   )).join('');
   const open = days.map(({ date, d, words, facts }, i) => (
-    `<section class="picked" data-d="${d}"${i !== at ? ' hidden' : ''}><h3>${dayName(date, d - today)} ${Number(date.slice(8))}</h3><p>${words}</p>${facts}</section>`
+    `<section class="picked" data-d="${d}"${i !== at ? ' hidden' : ''}><h3>${dayName(date, d - today)}, ${dateText(date)}</h3><p>${words}</p>${facts}</section>`
   )).join('');
   return `<div class="cal">${heads}${cells}</div><p class="note">${t('laterLess')}</p>${open}`;
 }
@@ -542,14 +539,14 @@ function modelsTab(parsed) {
   );
 }
 
-const TABS = { now: nowTab, hours: hoursTab, week: weekTab, fortnight: fortnightTab, models: modelsTab };
+const TABS = { now: nowTab, week: weekTab, fortnight: fortnightTab, models: modelsTab };
 
 export function renderView(tab, parsed, ctx) {
   if (!isCurrent(parsed)) return renderError(t('clock'));
   const elevation = ctx.elevation ?? parsed.elevation;
   const source = '<a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a>';
   const licence = '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
-  return TABS[tab](parsed, elevation, ctx.day) + `<footer class="credit">${t('credit', { elevation: escapeHtml(elevationLabel(elevation)), source, licence })}</footer>`;
+  return TABS[tab](parsed, elevation, ctx.day, ctx.show) + `<footer class="credit">${t('credit', { elevation: escapeHtml(elevationLabel(elevation)), source, licence })}</footer>`;
 }
 
 export const renderSavedHead = () => `<header class="where"><div class="place"><span class="elev">${t('savedSpots')}</span></div>${closeButton()}</header>`;
