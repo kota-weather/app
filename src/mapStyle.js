@@ -66,7 +66,7 @@ export function buildStyle() {
     url: DEM_URL,
     encoding: 'terrarium',
     maxzoom: 12,
-    worker: false,
+    worker: true,
     timeoutMs: 30000,
   });
   demSource.setupMaplibre(maplibregl);
