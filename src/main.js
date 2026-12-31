@@ -882,14 +882,21 @@ function morph(dialog, back) {
   const timing = { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
   // What is written keeps its final width, so no line breaks anew on the way.
   card.style.width = `${to.width}px`;
+  // From a row nearly as wide as the window, what is written grows with it, so its right side is never cut off.
+  // From a small tile that would shrink it too far; there it is only uncovered.
+  const small = dialog.from.width / to.width;
+  card.style.transformOrigin = '0 0';
+  const sizes = small > 0.6 ? [{ transform: `scale(${small})` }, { transform: 'none' }] : null;
+  const grow = sizes && card.animate(back ? sizes.reverse() : sizes, timing);
   const fade = card.animate(back ? [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 1 }], timing);
   const move = dialog.animate(back ? shapes.reverse() : shapes, timing);
   // Going back, it is gone by the time it gets there: the movement is nearly over long before its time is,
   // and a plain window would sit on the tile and then blink out.
   const gone = back ? dialog.animate([{ opacity: 1 }, { opacity: 1, offset: 0.1 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], { duration: timing.duration, fill: 'both' }) : null;
   move.onfinish = () => {
-    card.style.width = '';
+    card.style.width = card.style.transformOrigin = '';
     if (back) dialog.close();
+    grow?.cancel();
     move.cancel();
     fade.cancel();
     gone?.cancel();
