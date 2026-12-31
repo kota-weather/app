@@ -302,11 +302,12 @@ export async function playGlobe({ map, container, view, zone, rise }) {
  */
 export function watchGlobe({ map, container, view }) {
   const restRadius = (far) => radiusFor(Math.min(container.clientWidth, container.clientHeight * 0.6) * REST, far);
-  const far = () => container.clientHeight / 2 / Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360);
+  // Read once, like the closest zoom below: asked from inside the limit, the map applies the limit again, without end.
+  const lens = Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360);
+  const far = () => container.clientHeight / 2 / lens;
   // The globe looks larger towards the poles at the same zoom, so the limit goes by the latitude.
   // A globe taken early is still smaller than at rest; the limit then starts from its size.
   let floor = Infinity;
-  // Read once: asked from inside the limit, the map answers by applying the limit again, without end.
   const closest = map.getMaxZoom();
   const areaChanged = () => map.setTransformConstrain(view.onlyCountry ? null : (center, zoom) => {
     const lat = Math.max(-80, Math.min(80, center.lat));

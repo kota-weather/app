@@ -1,6 +1,11 @@
 // What a user would notice, newest first. Add to this with every change that reaches the live app and can be seen.
 export const UPDATES = [
   {
+    date: '2026-12-31',
+    en: ['Fixed: after zooming all the way in, the world map could get stuck and not zoom out.'],
+    mk: ['Поправено: по целосно приближување, картата на светот можеше да заглави и да не се оддалечува.'],
+  },
+  {
     date: '2026-12-30',
     en: ['Kota now opens on a turning globe with the wind as it is now, and your country lit. Zoom in to reach the world map, and zoom all the way out to see the globe again. With Macedonia chosen it opens as before.', 'The rain and snow icons move more evenly.', 'A new 14 days tab shows two weeks as a calendar. The second week is less certain.', 'Many small mistakes are fixed: in 7 days, the next 3 hours, the wind direction, sun times in the far north and south, search, saved places, Plan a trip and weak connections.'],
     mk: ['Kota сега се отвора со глобус што се врти, со ветрот каков што е сега и со вашата земја осветлена. Приближете за картата на светот, а оддалечете до крај за повторно да го видите глобусот. Кога е избрана Македонија, се отвора како досега.', 'Иконите за дожд и снег се движат порамномерно.', 'Новото јазиче „14 дена“ прикажува две недели како календар. Втората недела е помалку сигурна.', 'Поправени се многу мали грешки: во „7 дена“, следните 3 часа, насоката на ветерот, изгрејсонце далеку на север и југ, пребарувањето, зачуваните места, „Планирај излет“ и слабата врска.'],

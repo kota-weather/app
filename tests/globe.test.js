@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { watchGlobe } from '../src/globeOpening.js';
 import { flowFrom, loadWind, readWind, windUrl } from '../src/winds.js';
 
 const answer = (speed, from) => Array.from({ length: 264 }, () => ({ current: { wind_speed_10m: speed, wind_direction_10m: from } }));
@@ -46,5 +47,22 @@ describe('the winds on the globe', () => {
     await expect(loadWind({ storage: memory(), fetchImpl: reply(empty), clock: () => 5e13 })).rejects.toThrow('incomplete');
     expect(readWind([{ current: { wind_speed_10m: 0 } }])[0].every((v) => v === 0)).toBe(true);
     expect(readWind([{ current: { wind_speed_10m: 4 } }])[0].every(Number.isNaN)).toBe(true);
+  });
+});
+
+describe('the far limit of the globe', () => {
+  // The map library applies the limit again when it is asked about its camera, so the limit must not ask.
+  it('asks the map nothing while it is applied', () => {
+    let limit;
+    let applying = false;
+    const ask = (value) => () => {
+      if (applying) throw new Error('asked from inside the limit');
+      return value;
+    };
+    const map = { getVerticalFieldOfView: ask(36.87), getMaxZoom: ask(16), getZoom: ask(2), setTransformConstrain: (f) => (limit = f), on() {} };
+    watchGlobe({ map, container: { clientWidth: 375, clientHeight: 812, addEventListener() {} }, view: { onlyCountry: false } }).areaChanged();
+    applying = true;
+    class Point { constructor(lng, lat) { Object.assign(this, { lng, lat }); } }
+    expect(limit(new Point(10, 40), 15).zoom).toBe(15);
   });
 });
