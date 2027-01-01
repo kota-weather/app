@@ -1,6 +1,11 @@
 // What a user would notice, newest first. Add to this with every change that reaches the live app and can be seen.
 export const UPDATES = [
   {
+    date: '2027-01-01',
+    en: ['The mountain under the sun no longer sits in a white box: its lines now fade out at both sides.'],
+    mk: ['Планината под сонцето веќе не стои во бел правоаголник: нејзините линии сега избледуваат на двете страни.'],
+  },
+  {
     date: '2026-12-31',
     en: ['Fixed: after zooming all the way in, the world map could get stuck and not zoom out.', 'Fixed: zooming all the way into a tilted mountain no longer leaves a blank grey screen.', 'Zooming over mountains stutters less.', 'The winds on the globe now stay in place while you turn it with a finger.', 'The Units and Language windows no longer cut off their right side while opening.', 'Clearer wording: “Rain until 18:00” without “today”, and gusts are shown as “up to” a speed.', 'The 48 hours are replaced: Today now shows the next 24 hours, every hour, with a switch for temperature, rain and wind. In 7 days every day has its date and opens to its hours.'],
     mk: ['Поправено: по целосно приближување, картата на светот можеше да заглави и да не се оддалечува.', 'Поправено: при целосно приближување кон навалена планина веќе не останува празен сив екран.', 'Зумирањето над планините помалку запнува.', 'Ветровите на глобусот сега остануваат на место додека го вртите со прст.', 'Прозорците за единици и јазик веќе не се отсечени од десно додека се отвораат.', 'Појасни зборови: „Дожд до 18:00“ без „денес“, ударите на ветер се „до“ одредена брзина, а не „осет“.', '48 часа ги нема: „Денес“ сега ги покажува следните 24 часа, секој час, со избор за температура, дожд и ветер. Во „7 дена“ секој ден има датум и се отвора со своите часови.'],

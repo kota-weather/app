@@ -259,9 +259,12 @@ function sunBlock(sun) {
   const disc = day ? sunAt(+along(sun.at, 24, 80, 310, 366).toFixed(1), +along(sun.at, 132, 8, 8, 132).toFixed(1), 14) : '';
   return (
     `<section class="sunpath" aria-label="${t('sunTimes')}"><svg viewBox="0 0 390 150">` +
-    `<path class="way" d="M24 132C80 8 310 8 366 132"/><g class="wx">${disc}</g>` +
-    `<path class="land" d="${ridge(0)}V150H0Z"/>` +
-    [0, 9, 18, 27].map((down) => `<path class="contour" style="opacity:${1 - down / 39}" d="${ridge(down)}"/>`).join('') +
+    // The mountain hides the sun and its way by cutting them off, not by covering them: a cover would show as a box.
+    // Its lines fade out at both ends.
+    `<defs><clipPath id="above"><path d="${ridge(0).replace('M', 'M-40 128L')}H430V-60H-40Z"/></clipPath>` +
+    '<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="390" y2="0"><stop class="out" offset="0"/><stop offset=".16"/><stop offset=".84"/><stop class="out" offset="1"/></linearGradient></defs>' +
+    `<g clip-path="url(#above)"><path class="way" d="M24 132C80 8 310 8 366 132"/><g class="wx">${disc}</g></g>` +
+    [0, 9, 18, 27].map((down) => `<path class="contour" stroke="url(#fade)" style="opacity:${1 - down / 39}" d="${ridge(down)}"/>`).join('') +
     (sun.left === null ? '' : `<text class="left" x="8" y="26">${t('hm', { h: Math.floor(sun.left / 60), m: sun.left % 60 })}</text>` +
       `<text class="under" x="8" y="46">${t(day ? 'lightLeft' : 'toSunrise')}</text>`) +
     '</svg>' +

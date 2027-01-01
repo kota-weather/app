@@ -184,6 +184,17 @@ describe('7 days', () => {
   });
 });
 
+describe('the drawing of the sun over its mountain', () => {
+  it('covers nothing with a filled box, and fades the lines at both ends', () => {
+    vi.setSystemTime(new Date('2026-12-22T11:00:00Z'));
+    const html = renderView('now', forecast(), {});
+    const drawing = html.slice(html.indexOf('<section class="sunpath"'));
+    expect(drawing).toContain('<g clip-path="url(#above)">');
+    expect(drawing).not.toContain('class="land"');
+    expect(drawing.match(/class="contour" stroke="url\(#fade\)"/g)).toHaveLength(4);
+  });
+});
+
 describe('the countdown to the sun', () => {
   const skopje = () => {
     const p = forecast();
