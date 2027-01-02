@@ -89,6 +89,7 @@ export function buildStyle() {
       'atmosphere-blend': 0,
     },
     sources: {
+      'ice-cap': { type: 'geojson', data: { type: 'Polygon', coordinates: [[[-180, -85.05], [-90, -85.05], [0, -85.05], [90, -85.05], [180, -85.05], [180, -82], [90, -82], [0, -82], [-90, -82], [-180, -82], [-180, -85.05]]] } },
       omt: {
         type: 'vector',
         url: 'https://tiles.openfreemap.org/planet',
@@ -170,6 +171,10 @@ export function buildStyle() {
           'hillshade-accent-color': PALETTE.shade,
         },
       },
+      // Ice is white, not the green its low coast would get. The height tiles stop short of the South Pole and the
+      // map stretches their last row into a star there, so the cap is covered.
+      { id: 'ice', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['==', 'class', 'ice'], maxzoom: 7, paint: { 'fill-color': '#F6F8F8' } },
+      { id: 'ice-cap', type: 'fill', source: 'ice-cap', maxzoom: 5, paint: { 'fill-color': '#F6F8F8' } },
       // Towns: the built-up area from afar, single buildings from close by.
       {
         id: 'built',

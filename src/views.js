@@ -1,5 +1,5 @@
 // Layers that draw the "whiteboard" map and would cover or clutter the satellite image.
-const DRAWN = ['heights', 'hillshade', 'built', 'buildings', 'water', 'waterway', 'streets', 'roads', 'road-names', 'contour-minor', 'contour-major', 'contour-labels'];
+const DRAWN = ['heights', 'hillshade', 'ice', 'ice-cap', 'built', 'buildings', 'water', 'waterway', 'streets', 'roads', 'road-names', 'contour-minor', 'contour-major', 'contour-labels'];
 
 // How the map opens: as chosen before, otherwise the whole world.
 export function startView(stored) {
