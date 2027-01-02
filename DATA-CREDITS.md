@@ -12,19 +12,7 @@ What the data in this repository and in the running app is, who made it, and und
 
 ## Terrain
 
-Heights, shading and contour lines come from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) made by Mapzen. The providers ask for these credits:
-
-- Europe: produced using Copernicus data and information funded by the European Union - EU-DEM layers.
-- Worldwide: SRTM and GMTED2010, and 3DEP for the United States, courtesy of the U.S. Geological Survey.
-- Worldwide: ETOPO1, U.S. National Oceanic and Atmospheric Administration.
-- ArcticDEM: created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691 and 1542736.
-- Australia: © Commonwealth of Australia (Geoscience Australia) 2017.
-- Austria: © offene Daten Österreichs - Digitales Geländemodell (DGM) Österreich.
-- Canada: contains information licensed under the Open Government Licence - Canada.
-- Mexico: INEGI, Continental relief, 2016.
-- New Zealand: Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved).
-- Norway: © Kartverket.
-- United Kingdom: © Environment Agency copyright and/or database right 2015. All rights reserved.
+Heights, shading and contour lines come from [Mapterhorn](https://mapterhorn.com), which builds them from open data; [all its sources and their licences](https://mapterhorn.com/attribution). The main worldwide one is Copernicus GLO-30: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
 ## Weather
 

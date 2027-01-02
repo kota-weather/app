@@ -26,14 +26,14 @@ describe('what counts as a summit', () => {
     const asked = [];
     const land = await landAround(LAT, LON, undefined, async (x, y) => {
       asked.push(`${x}/${y}`);
-      const data = new Uint8ClampedArray(256 * 256 * 4);
+      const data = new Uint8ClampedArray(512 * 512 * 4);
       for (let i = 0; i < data.length; i += 4) [data[i], data[i + 1]] = [128, x % 200];
       return data;
     });
-    const tile = Math.floor(X / 256);
-    expect(asked).toContain(`${tile}/${Math.floor(Y / 256)}`);
-    expect(land(tile * 256, Y)).toBe(tile % 200);
-    expect(land((tile + 900) * 256, Y)).toBeNaN();
+    const tile = Math.floor(X / 512);
+    expect(asked).toContain(`${tile}/${Math.floor(Y / 512)}`);
+    expect(land(tile * 512, Y)).toBe(tile % 200);
+    expect(land((tile + 900) * 512, Y)).toBeNaN();
   });
 });
 

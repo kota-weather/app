@@ -6,8 +6,9 @@ import { mercY } from './field.js';
 import { DEM_URL } from './heights.js';
 
 const AROUND_KM = 3;
-const ZOOM = 11;
-const SIZE = 256;
+// The same grid of ground as 256 pixel tiles at zoom 11, which the rule was tested on.
+const ZOOM = 10;
+const SIZE = 512;
 // A summit: higher than four fifths of the land around it, with this much between its low and its high ground.
 const LOWER = 0.8;
 const RELIEF = 300;

@@ -59,7 +59,10 @@ export const contourTiles = (unit) => [
   demSource.contourProtocolUrl({ ...CONTOURS[unit], elevationKey: 'ele', levelKey: 'level', contourLayer: 'contours' }),
 ];
 
-const TERRAIN_CREDIT = 'Terrain: <a href="./licences.txt" target="_blank" rel="noopener">Mapzen, European Union (Copernicus EU-DEM), USGS, NOAA and others</a>';
+const TERRAIN_CREDIT = 'Terrain: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a>, Copernicus and others';
+
+// Photographs are plain pixels, so a sharp screen is given twice as many: four tiles where one would do.
+const pictureSize = () => (globalThis.devicePixelRatio >= 1.5 ? 128 : 256);
 
 export function buildStyle() {
   demSource = new mlcontour.DemSource({
@@ -100,7 +103,7 @@ export function buildStyle() {
         type: 'raster-dem',
         tiles: [DEM_URL],
         encoding: 'terrarium',
-        tileSize: 256,
+        tileSize: 512,
         maxzoom: 12,
         attribution: TERRAIN_CREDIT,
       },
@@ -108,7 +111,7 @@ export function buildStyle() {
         type: 'raster-dem',
         tiles: [DEM_URL],
         encoding: 'terrarium',
-        tileSize: 256,
+        tileSize: 512,
         maxzoom: 12,
         // Said here as well: in the satellite view only the relief uses the heights.
         attribution: TERRAIN_CREDIT,
@@ -116,7 +119,7 @@ export function buildStyle() {
       satellite: {
         type: 'raster',
         tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'],
-        tileSize: 256,
+        tileSize: pictureSize(),
         maxzoom: 14,
         attribution:
           '<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024), <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>',

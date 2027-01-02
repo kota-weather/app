@@ -45,7 +45,7 @@ describe('production build', () => {
   });
   it('ships the licence texts of the libraries and the font, and the data credits', () => {
     const { source } = output.find((f) => f.fileName === 'licences.txt');
-    for (const text of ['maplibre-gl 6', 'MapLibre contributors', 'maplibre-contour 0', 'murmurhash-js', 'rolldown 1', 'vite 8', 'Vite contributors', 'The Commissioner Project Authors', 'SIL OPEN FONT LICENSE', 'EU-DEM', 'Open Database License']) {
+    for (const text of ['maplibre-gl 6', 'MapLibre contributors', 'maplibre-contour 0', 'murmurhash-js', 'rolldown 1', 'vite 8', 'Vite contributors', 'The Commissioner Project Authors', 'SIL OPEN FONT LICENSE', 'GLO-30', 'Open Database License']) {
       expect(source).toContain(text);
     }
   });

@@ -1,7 +1,7 @@
 // Ground height for every pixel of a map box, from the same free elevation tiles the 3D terrain uses.
 import { mercY, sample } from './field.js';
 
-export const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+export const DEM_URL = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
 const MAX_TILES = 20;
 
 // The most detailed zoom that still needs only a handful of tiles.
@@ -10,7 +10,8 @@ export function tilesFor(box) {
   const x2 = (box.east + 180) / 360;
   const y1 = mercY(box.north);
   const y2 = mercY(box.south);
-  for (let z = 9; z >= 0; z--) {
+  // The tiles are 512 pixels across, so one zoom less shows the same detail.
+  for (let z = 8; z >= 0; z--) {
     const n = 2 ** z;
     const [left, right] = [Math.floor(x1 * n), Math.min(n - 1, Math.floor(x2 * n))];
     const [top, bottom] = [Math.floor(y1 * n), Math.min(n - 1, Math.floor(y2 * n))];

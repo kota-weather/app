@@ -16,7 +16,7 @@ const MAP_HOME = 'https://tiles.openfreemap.org/';
 // Its list of tile addresses changes when the map data is renewed, so a fresh one goes first.
 const MAP_LIST = `${MAP_HOME}planet`;
 // The wide satellite picture too: its licence allows it, and its year is in its address. The close one's terms do not.
-const isMap = (url) => [MAP_HOME, 'https://s3.amazonaws.com/elevation-tiles-prod/', 'https://tiles.maps.eox.at/'].some((home) => url.startsWith(home));
+const isMap = (url) => [MAP_HOME, 'https://tiles.mapterhorn.com/', 'https://tiles.maps.eox.at/'].some((home) => url.startsWith(home));
 
 // Files in assets/ carry a fingerprint in their name, so what the page has just loaded, or an earlier version of the
 // app still has, is the same file and is not downloaded again. The others go past the browser's own cache, so an old

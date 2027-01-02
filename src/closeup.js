@@ -14,7 +14,7 @@ export function closeUp(key) {
         type: 'raster',
         // Where there is no photo, "blankTile=false" gives nothing instead of a grey tile that says so.
         tiles: [`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false&token=${key}`],
-        tileSize: 256,
+        tileSize: globalThis.devicePixelRatio >= 1.5 ? 128 : 256,
         maxzoom: 17,
         attribution: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community',
       },

@@ -141,7 +141,7 @@ describe('service worker', () => {
   });
   it('shows the parts of the map seen before without a connection, and keeps them across versions', async () => {
     const tile = 'https://tiles.openfreemap.org/planet/1/9/2/3.pbf';
-    const height = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/9/2/3.png';
+    const height = 'https://tiles.mapterhorn.com/9/2/3.webp';
     const list = 'https://tiles.openfreemap.org/planet';
     let asked = [];
     let network = async (url) => (asked.push(url), file(`${url}#${asked.length}`));
