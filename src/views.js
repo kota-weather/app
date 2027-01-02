@@ -28,6 +28,7 @@ export function keptView(storage) {
 export function viewVisibility({ satellite, onlyCountry }) {
   const show = (on) => (on ? 'visible' : 'none');
   return {
+    'satellite-first': show(satellite),
     satellite: show(satellite),
     closeup: show(satellite),
     ...Object.fromEntries(DRAWN.map((id) => [id, show(!satellite)])),

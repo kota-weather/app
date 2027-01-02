@@ -300,8 +300,8 @@ export async function playGlobe({ map, container, view, zone, rise }) {
     };
     const check = () => {
       if (!map.getSource('first-land') || !map.isSourceLoaded('first-land')) return;
-      // The photograph is waited for too, so that it does not arrive in patches.
-      if (view.satellite && !map.isSourceLoaded('satellite')) return;
+      // The photograph is waited for too, in its coarse form, so that it does not arrive in patches.
+      if (view.satellite && !map.isSourceLoaded('satellite-first')) return;
       finish();
     };
     map.on('sourcedata', check);

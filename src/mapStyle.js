@@ -64,6 +64,13 @@ const TERRAIN_CREDIT = 'Terrain: <a href="https://mapterhorn.com/attribution" ta
 // Photographs are plain pixels, so a sharp screen is given twice as many: four tiles where one would do.
 const pictureSize = () => (globalThis.devicePixelRatio >= 1.5 ? 128 : 256);
 
+const SATELLITE = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg';
+const LIFTED = {
+  'raster-brightness-min': ['interpolate', ['linear'], ['zoom'], 1.5, 0.16, 4.5, 0],
+  'raster-saturation': ['interpolate', ['linear'], ['zoom'], 1.5, -0.18, 4.5, 0],
+  'raster-contrast': ['interpolate', ['linear'], ['zoom'], 1.5, -0.08, 4.5, 0],
+};
+
 export function buildStyle() {
   demSource = new mlcontour.DemSource({
     url: DEM_URL,
@@ -116,9 +123,11 @@ export function buildStyle() {
         // Said here as well: in the satellite view only the relief uses the heights.
         attribution: TERRAIN_CREDIT,
       },
+      // A few coarse pictures that cover the screen long before the many sharp ones have all arrived.
+      'satellite-first': { type: 'raster', tiles: [SATELLITE], tileSize: 512, maxzoom: 14 },
       satellite: {
         type: 'raster',
-        tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'],
+        tiles: [SATELLITE],
         tileSize: pictureSize(),
         maxzoom: 14,
         attribution:
@@ -145,16 +154,13 @@ export function buildStyle() {
     layers: [
       { id: 'paper', type: 'background', paint: { 'background-color': PALETTE.paper } },
       // From far out the photograph is very dark, so it is lifted and softened there.
+      { id: 'satellite-first', type: 'raster', source: 'satellite-first', layout: { visibility: 'none' }, paint: LIFTED },
       {
         id: 'satellite',
         type: 'raster',
         source: 'satellite',
         layout: { visibility: 'none' },
-        paint: {
-          'raster-brightness-min': ['interpolate', ['linear'], ['zoom'], 1.5, 0.16, 4.5, 0],
-          'raster-saturation': ['interpolate', ['linear'], ['zoom'], 1.5, -0.18, 4.5, 0],
-          'raster-contrast': ['interpolate', ['linear'], ['zoom'], 1.5, -0.08, 4.5, 0],
-        },
+        paint: LIFTED,
       },
       ...close.layers,
       {
