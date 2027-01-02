@@ -161,7 +161,8 @@ function makeCover(map, container, view, words) {
     speed = towards(speed, to, dt, 2);
     const { lng, lat } = map.getCenter();
     const bottom = towards(map.getPadding().bottom ?? 0, 0, dt, 4);
-    map.jumpTo({ center: [lng - dt * speed, lat], zoom: towards(map.getZoom(), zoom(lat), dt, 4), padding: { top: 0, left: 0, right: 0, bottom: bottom < 0.5 ? 0 : bottom } });
+    const [pitch, bearing] = [towards(map.getPitch(), 0, dt, 4), towards(map.getBearing(), 0, dt, 4)];
+    map.jumpTo({ center: [lng - dt * speed, lat], zoom: towards(map.getZoom(), zoom(lat), dt, 4), pitch, bearing, padding: { top: 0, left: 0, right: 0, bottom: bottom < 0.5 ? 0 : bottom } });
   };
   /** Touched: the turning runs out in a quick slowing glide, which the person's own gesture takes over. */
   const glide = () => {
@@ -335,6 +336,14 @@ export function watchGlobe({ map, container, view }) {
     return { center: new center.constructor(center.lng, lat), zoom: Math.min(closest, Math.max(zoom, zoomFor(Math.min(floor, restRadius(far())), lat))) };
   });
 
+  function upright(held) {
+    const how = held ? 'disable' : 'enable';
+    map.touchPitch[how]();
+    map.dragRotate[how]();
+    map.touchZoomRotate[`${how}Rotation`]();
+    map.keyboard[`${how}Rotation`]();
+  }
+
   let resting = false;
   function rest(overlay = makeCover(map, container, view, ''), onLeave, touch) {
     resting = true;
@@ -383,6 +392,9 @@ export function watchGlobe({ map, container, view }) {
     window.addEventListener('pointercancel', up);
     container.addEventListener('wheel', wheel, { passive: true, capture: true });
     map.doubleClickZoom.disable();
+    // The ring, light and winds are drawn for a globe seen straight on, north up. Tilted or turned, the globe
+    // slid out from under them.
+    upright(true);
     // Only a tilted or turned map is set straight: anything else would cut the zoom the person is making.
     if (map.getPitch() || map.getBearing()) map.easeTo({ pitch: 0, bearing: 0, duration: still ? 0 : 500 });
 
@@ -406,6 +418,7 @@ export function watchGlobe({ map, container, view }) {
       window.removeEventListener('pointercancel', up);
       container.removeEventListener('wheel', wheel, true);
       map.doubleClickZoom.enable();
+      upright(false);
       cover.classList.add('done');
       fade();
       // The interface comes back part by part.
