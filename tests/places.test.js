@@ -26,7 +26,7 @@ describe('naming a tapped spot', () => {
     const fetchImpl = async () => {
       throw new Error('asked');
     };
-    expect(await findNear({ lat: 42.0159, lon: 20.8535 }, true, { fetchImpl })).toEqual({ name: 'Ceripashina', at: true });
+    expect(await findNear({ lat: 42.0159, lon: 20.8535 }, true, { fetchImpl })).toEqual({ name: 'Ceripashina', at: true, both: { en: 'Ceripashina', mk: 'Церипашина' } });
     // Nor is the own location abroad sent anywhere, before or after it is saved.
     // One kept by an earlier version, which did not say where it came from, stays here too.
     for (const own of [{ mine: true, picked: true }, { measured: true, picked: true }, {}, { name: '' }]) expect(await findNear({ lat: 45.9, lon: 7.7, ...own }, false, { fetchImpl })).toBeNull();

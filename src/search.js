@@ -8,6 +8,7 @@ import { prefs } from './i18n.js';
 import { inScript } from './latin.js';
 import { findNames, loadNames, nameOf, soundOf } from './names.js';
 import { closestTown, distanceKm } from './places.js';
+import { placeName, savedTitle } from './saved.js';
 
 const MOST = 8;
 // Two lists can put the middle of a large city this far apart.
@@ -63,7 +64,7 @@ export async function knownPlaces(query, saved = [], world = false) {
   if (!typed) return [];
   // A name from the map follows the chosen language, as in the saved list.
   const own = saved.filter((s) => s.name && ` ${soundOf(s.name)}`.includes(` ${typed}`)).map((s) => (
-    { ...s, name: s.own ? s.name : inScript(s.name, prefs.lang), kind: 'Saved', area: '', fit: 0 }
+    { ...s, name: s.own ? s.name : placeName(s), title: savedTitle(s), kind: 'Saved', area: '', fit: 0 }
   ));
   const names = await loadNames().catch(() => []);
   // A place that is saved is not listed a second time.

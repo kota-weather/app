@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { savedSpots } from '../src/saved.js';
+import { describe, it, expect, afterEach } from 'vitest';
+import { setPrefs } from '../src/i18n.js';
+import { savedSpots, savedTitle } from '../src/saved.js';
 
 const memory = () => {
   const data = {};
@@ -74,5 +75,19 @@ describe('savedSpots', () => {
     const stored = (value) => savedSpots({ getItem: () => JSON.stringify(value), setItem() {} });
     for (const wrong of [{}, 'x', 5, null]) expect(stored(wrong).has({ lat: 1, lon: 1 })).toBe(false);
     expect(stored([null, { lat: '1', lon: 2 }, { lat: 95, lon: 2 }, { name: 'A', lat: 1, lon: 2, extra: 1 }]).list()).toEqual([{ name: 'A', lat: 1, lon: 2 }]);
+  });
+});
+
+describe('the name of a place nearby', () => {
+  afterEach(() => setPrefs({ lang: 'en' }));
+  it('follows the language, also for one saved by an earlier version', () => {
+    const storage = memory();
+    storage.setItem('spots', JSON.stringify([{ name: 'Кај Велес', lat: 41.7, lon: 21.7 }]));
+    const spots = savedSpots(storage);
+    expect(savedTitle(spots.list()[0])).toBe('Near Veles');
+    spots.toggle({ name: 'Bitola', near: true, both: { en: 'Bitola', mk: 'Битола' }, lat: 41, lon: 21 });
+    setPrefs({ lang: 'mk' });
+    expect(spots.list().map(savedTitle)).toEqual(['Кај Велес', 'Кај Битола']);
+    expect(savedSpots(storage).list()).toEqual(spots.list());
   });
 });

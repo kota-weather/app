@@ -25,7 +25,7 @@ import { createMemory } from './remember.js';
 import { startSky } from './sky.js';
 import { roll, slideIn, glide, calm } from './motion.js';
 import { greetBackup, joinPlaces, knownPlaces, searchPlaces } from './search.js';
-import { savedSpots } from './saved.js';
+import { placeName, savedSpots } from './saved.js';
 import { createAhead } from './ahead.js';
 import { createBack } from './back.js';
 import { createOffline } from './offline.js';
@@ -414,8 +414,10 @@ headEl.addEventListener('click', (e) => {
   if (button.classList.contains('close')) return close();
   if (button.classList.contains('save')) {
     // Without a name yet it is stored without one, and named after the place as soon as that is known.
-    const name = pick.own || pick.name ? spotTitle(pick) : pick.near ? spotTitle({ near: pick.near }) : '';
-    spots.toggle({ name, own: pick.own, lat: pick.lat, lon: pick.lon, height: pick.height, measured: pick.mine || pick.measured, picked: pick.picked }, button.getAttribute('aria-pressed') === 'true');
+    const known = pick.own || pick.name;
+    const name = known ? spotTitle(pick) : pick.near?.name ?? '';
+    const from = known ? {} : { near: Boolean(pick.near && !pick.near.at), both: pick.near?.both };
+    spots.toggle({ name, ...from, own: pick.own, lat: pick.lat, lon: pick.lon, height: pick.height, measured: pick.mine || pick.measured, picked: pick.picked }, button.getAttribute('aria-pressed') === 'true');
     const saved = spots.has(pick);
     syncPins();
     nameSaved();
@@ -540,7 +542,7 @@ async function nameSaved() {
     lookedUp.add(key);
     const near = await findNear(spot, view.onlyCountry).catch(() => void lookedUp.delete(key));
     if (!near || spots.list().find((s) => s.lat === spot.lat && s.lon === spot.lon)?.name !== '') continue;
-    spots.name(spot, spotTitle({ near }));
+    spots.name(spot, near.name, false, { near: !near.at, both: near.both });
     syncPins();
     if (showSaved && editing === null) draw();
   }
@@ -694,7 +696,7 @@ function goTo(place) {
   if (view.onlyCountry && !inCountry(place.lat, place.lon)) setView('onlyCountry', false);
   keepView();
   pinSpot(place);
-  loadFor({ lat: place.lat, lon: place.lon, name: place.name || undefined, own: place.own, mine: place.mine, measured: place.measured, picked: place.picked, elevation: place.height ?? null, height: place.height ?? undefined });
+  loadFor({ lat: place.lat, lon: place.lon, ...(place.near === true ? { near: { name: placeName(place), at: false, both: place.both } } : { name: (place.both ? placeName(place) : place.name) || undefined }), own: place.own, mine: place.mine, measured: place.measured, picked: place.picked, elevation: place.height ?? null, height: place.height ?? undefined });
   show(place.lat, place.lon, sheet.cover());
 }
 

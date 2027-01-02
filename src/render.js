@@ -12,6 +12,7 @@ import {
   clockText, hourLabel,
 } from './format.js';
 import { t, prefs, CHOICES } from './i18n.js';
+import { savedTitle } from './saved.js';
 
 export const HOURS_SHOWN = 24;
 
@@ -583,7 +584,7 @@ export function renderView(tab, parsed, ctx) {
 
 export const renderSavedHead = () => `<header class="where"><div class="place"><span class="elev">${t('savedSpots')}</span></div>${closeButton()}</header>`;
 
-export const savedTitle = ({ name, own }) => (own ? name : name ? inScript(name, prefs.lang) : t('spot'));
+export { savedTitle };
 
 // `removed` is the spot just taken off, with its place in the list: there a line offers to bring it back.
 export function renderSaved(spots, editing = null, always = false, removed = null) {
@@ -676,6 +677,6 @@ export function renderResults(places) {
   const kinds = Object.fromEntries(t('kinds').split(',').map((pair) => pair.split(':')));
   const kindName = (kind) => (kind === 'Saved' ? t('tabSaved') : prefs.lang === 'en' ? kind : kinds[kind]);
   return places
-    .map((p, i) => `<li><button type="button" data-i="${i}"><b>${escapeHtml(p.name)}</b><span>${escapeHtml([kindName(p.kind), p.height && elevationLabel(p.height), p.area].filter(Boolean).join(' · '))}</span></button></li>`)
+    .map((p, i) => `<li><button type="button" data-i="${i}"><b>${escapeHtml(p.title ?? p.name)}</b><span>${escapeHtml([kindName(p.kind), p.height && elevationLabel(p.height), p.area].filter(Boolean).join(' · '))}</span></button></li>`)
     .join('');
 }

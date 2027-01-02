@@ -35,7 +35,7 @@ export function namePlace(found, spot, onlyCountry) {
     .sort((a, b) => a.km - b.km);
   const here = places.find((p) => p.km <= (AT[p.kind] ?? 0));
   const best = here ?? places.find((p) => ['city', 'town'].includes(p.kind) && p.km <= REACH.town) ?? places[0];
-  return best ? { name: best.name, at: Boolean(here) } : null;
+  return best ? { name: best.name, at: Boolean(here), ...(best.both && { both: best.both }) } : null;
 }
 
 export const fromFeature = ({ geometry: { coordinates: [lon, lat] }, properties: p }) => ({ name: p.name && inScript(p.name, prefs.lang), kind: p.osm_value, lat, lon });
@@ -51,7 +51,7 @@ export function closestTown(names, spot) {
 export async function findNear(spot, onlyCountry, options) {
   if (inCountry(spot.lat, spot.lon)) {
     const names = await loadNames();
-    return namePlace(names.filter((p) => TITLES.includes(p.kind)).map((p) => ({ name: nameOf(p), kind: p.kind, lat: p.lat, lon: p.lon })), spot, true);
+    return namePlace(names.filter((p) => TITLES.includes(p.kind)).map((p) => ({ name: nameOf(p), both: { en: p.en, mk: p.mk }, kind: p.kind, lat: p.lat, lon: p.lon })), spot, true);
   }
   // The device's own location goes to the weather service only. A spot kept by an earlier version does not tell whether it
   // was that, so only one surely tapped on the map is looked up.

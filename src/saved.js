@@ -1,21 +1,38 @@
 // Spots kept on this device only.
-import { STRINGS } from './i18n.js';
+import { STRINGS, prefs, t } from './i18n.js';
+import { inScript } from './latin.js';
 import { mapHeight } from './remember.js';
 
 // Earlier versions stored these words when a spot had no name yet. They say nothing about where it is.
 const NAMELESS = Object.values(STRINGS).flatMap((s) => [s.spot, s.locate]);
+// Earlier versions stored "Near Veles" as one text, which stayed in that language.
+const NEAR = Object.values(STRINGS).map((s) => s.nearPlace.split('{place}')[0]);
+// The place's own name in the chosen language.
+export const placeName = ({ name, both }) => both?.[prefs.lang] ?? inScript(name, prefs.lang);
+export const savedTitle = (spot) => {
+  if (spot.own) return spot.name;
+  if (!spot.name) return t('spot');
+  return spot.near ? t('nearPlace', { place: placeName(spot) }) : placeName(spot);
+};
+// `near` says the name is that of a place close by; `both` holds it in both languages, where the app knows them.
 // A spot's name: one the person typed (`own`) is kept as typed, one taken from the map may be rewritten.
 // The height from the map, where it has one, stays with the spot.
 // `measured` marks where the device itself once was, `picked` a spot tapped on the map: only the second is ever sent away to
 // find its name (see places.js).
-const named = ({ lat, lon, height, measured, picked }, name, own) => {
+const named = ({ lat, lon, height, measured, picked }, name, own, near, both) => {
   const at = { lat, lon, ...(mapHeight(height) !== null && { height }), ...(measured === true && { measured }), ...(picked === true && { picked }) };
   const text = String(name ?? '').trim().slice(0, 60);
   if (own && text) return { name: text, ...at, own: true };
-  return { name: NAMELESS.includes(text) ? '' : text, ...at };
+  if (NAMELESS.includes(text)) return { name: '', ...at };
+  const old = NEAR.find((start) => text.startsWith(start));
+  return {
+    name: old ? text.slice(old.length) : text, ...at,
+    ...((old || near === true) && { near: true }),
+    ...(typeof both?.en === 'string' && typeof both.mk === 'string' && { both: { en: both.en, mk: both.mk } }),
+  };
 };
 const usable = (s) => Number.isFinite(s?.lat) && Math.abs(s.lat) <= 90 && Number.isFinite(s.lon) && Math.abs(s.lon) <= 180;
-const clean = (stored) => (Array.isArray(stored) ? stored.filter(usable).map((s) => named(s, s.name, s.own === true)) : []);
+const clean = (stored) => (Array.isArray(stored) ? stored.filter(usable).map((s) => named(s, s.name, s.own === true, s.near, s.both)) : []);
 
 export function savedSpots(storage) {
   let spots = [];
@@ -46,10 +63,10 @@ export function savedSpots(storage) {
   };
   return {
     list: () => spots,
-    name(spot, name, own = false) {
+    name(spot, name, own = false, { near, both } = {}) {
       reread();
       // A name from the map never replaces one the spot has by now.
-      spots = spots.map((s) => (same(spot)(s) && (own || !s.name) ? named(s, name, own) : s));
+      spots = spots.map((s) => (same(spot)(s) && (own || !s.name) ? named(s, name, own, near, both) : s));
       write();
     },
     has: (spot) => spots.some(same(spot)),
@@ -75,7 +92,7 @@ export function savedSpots(storage) {
       // Another window saved it first: theirs stays, with the name it was given.
       if (!had && spots.some(same(spot))) return;
       spots = spots.filter((s) => !same(spot)(s));
-      if (!had) spots = [...spots, named(spot, spot.name, spot.own === true)];
+      if (!had) spots = [...spots, named(spot, spot.name, spot.own === true, spot.near, spot.both)];
       write();
     },
   };
