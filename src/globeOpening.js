@@ -19,6 +19,10 @@ const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ease = (v) => clamp(v) * clamp(v) * (3 - 2 * clamp(v));
 const out = (v) => 1 - (1 - clamp(v)) ** 4;
 
+// How close one tap on the globe goes: a country fills the screen.
+const TAP_ZOOM = 5;
+export const isTap = (from, e, now) => now - from.at < 400 && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 10;
+
 /** The radius a map at this zoom and latitude gives its globe, in screen points. */
 export const globeRadius = (zoom, lat) => (512 * 2 ** zoom) / (2 * Math.PI) / Math.cos((lat * Math.PI) / 180);
 /** How large that globe looks from `far` above it, and the way back. */
@@ -338,12 +342,15 @@ export function watchGlobe({ map, container, view }) {
     floor = globeRadius(map.getZoom(), map.getCenter().lat);
     areaChanged();
     const fingers = new Set(touch?.type === 'pointerdown' ? [touch.pointerId] : []);
+    // One tap goes in, so a phone can be used with one hand: a finger that went down and up in place.
+    let tap = touch?.type === 'pointerdown' ? { x: touch.clientX, y: touch.clientY, at: performance.now() } : null;
     let touched = touch ? performance.now() : -Infinity;
     if (touch) glide();
     let started = null;
     let last = null;
     let frame = 0;
     const down = (e) => {
+      tap = fingers.size ? null : { x: e.clientX, y: e.clientY, at: performance.now() };
       glide();
       fingers.add(e.pointerId);
       touched = performance.now();
@@ -351,6 +358,19 @@ export function watchGlobe({ map, container, view }) {
     const up = (e) => {
       fingers.delete(e.pointerId);
       touched = performance.now();
+      if (e.type !== 'pointerup' || !tap || fingers.size || !isTap(tap, e, touched)) return;
+      tap = null;
+      // Beside the globe there is nothing to go to.
+      const { width, height } = container.getBoundingClientRect();
+      const { lat } = map.getCenter();
+      const seen = seenRadius(globeRadius(map.getZoom(), lat), far());
+      if (Math.hypot(e.clientX - width / 2, e.clientY - height / 2) > seen) return;
+      // After the map's own handling of the tap, so that it does not also choose a spot.
+      setTimeout(() => {
+        const around = map.unproject([e.clientX, e.clientY]);
+        hand = performance.now();
+        map.flyTo({ center: around, zoom: TAP_ZOOM, duration: still ? 0 : 1400 }, { originalEvent: e });
+      });
     };
     const wheel = () => {
       glide();
@@ -360,7 +380,7 @@ export function watchGlobe({ map, container, view }) {
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     container.addEventListener('wheel', wheel, { passive: true, capture: true });
-    map.doubleClickZoom.enable();
+    map.doubleClickZoom.disable();
     // Only a tilted or turned map is set straight: anything else would cut the zoom the person is making.
     if (map.getPitch() || map.getBearing()) map.easeTo({ pitch: 0, bearing: 0, duration: still ? 0 : 500 });
 
@@ -383,7 +403,7 @@ export function watchGlobe({ map, container, view }) {
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
       container.removeEventListener('wheel', wheel, true);
-      map.doubleClickZoom.disable();
+      map.doubleClickZoom.enable();
       cover.classList.add('done');
       fade();
       // The interface comes back part by part.

@@ -59,7 +59,7 @@ export const manifestFile = () => (langPicked && prefs.lang === 'mk' ? './manife
 export const STRINGS = {
   en: {
     appName: 'Kota',
-    tagline: 'Weather for any spot', globeZoom: 'Zoom in',
+    tagline: 'Weather for any spot', globeZoom: 'Tap to begin',
     search: 'Search', searchLabel: 'Search places',
     nothing: 'Nothing found. Try the Latin or Cyrillic spelling, or choose World under Layers.',
     searching: 'Searching…', foundCount: 'Places found: {n}', searchDown: 'Search is not reachable. Check your connection.', searchOffline: 'No connection: only places in Macedonia and your saved places can be found.', searchOfflineWorld: 'No connection: only large cities, places in Macedonia and your saved places can be found.', searchShort: 'The search service is not answering, so other places may be missing.',
@@ -130,7 +130,7 @@ export const STRINGS = {
   },
   mk: {
     appName: 'Kota',
-    tagline: 'Време за секоја точка', globeZoom: 'Приближи',
+    tagline: 'Време за секоја точка', globeZoom: 'Допрете за почеток',
     search: 'Пребарај', searchLabel: 'Пребарување места',
     nothing: 'Ништо не е пронајдено. Пробајте со латиница или кирилица, или изберете „Свет“ во „Слоеви“.',
     searching: 'Се пребарува…', foundCount: 'Најдени места: {n}', searchDown: 'Пребарувањето не е достапно. Проверете ја врската.', searchOffline: 'Нема интернет: може да се најдат само места во Македонија и вашите зачувани места.', searchOfflineWorld: 'Нема интернет: може да се најдат само големи градови, места во Македонија и вашите зачувани места.', searchShort: 'Услугата за пребарување не одговара, па може да недостигаат други места.',
