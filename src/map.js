@@ -312,7 +312,11 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     const count = (now) => {
       times.push(now);
       if (now - times[0] < ms) return requestAnimationFrame(count);
-      if (isSlow(times)) map.setPixelRatio(Math.max(1, map.getPixelRatio() * 0.65));
+      if (isSlow(times)) {
+        // Never under two points of the picture for one of the screen's, or the whole map turns blurry.
+        const ratio = map.getPixelRatio();
+        map.setPixelRatio(Math.max(Math.min(2, ratio), ratio * 0.8));
+      }
     };
     requestAnimationFrame(count);
   }
