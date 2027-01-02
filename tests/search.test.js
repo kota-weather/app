@@ -170,3 +170,8 @@ describe('a search on a bad connection', () => {
     expect(await names(none, none, none, empty)).toEqual([]);
   });
 });
+
+it('lists one business once, however many times it is on the map', () => {
+  const at = (osm_value, lat) => ({ geometry: { coordinates: [21.431, lat] }, properties: { name: 'Пелистер', osm_value, county: 'Град Скопје' } });
+  expect(toPlaces([at('restaurant', 41.995), at('outdoor_seating', 41.9951), at('hotel', 41.9952), at('village', 41.2)]).map((p) => p.kind)).toEqual(['Village', 'Restaurant']);
+});

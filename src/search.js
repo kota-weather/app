@@ -46,10 +46,12 @@ export function toPlaces(features, onlyCountry = true) {
     const i = FIRST.indexOf(p.kind.toLowerCase().replace(/ /g, '_'));
     return i < 0 ? FIRST.length : i;
   };
-  if (onlyCountry) return places.sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  // One business is often on the map several times over, as a restaurant, a hotel and its terrace: one row is enough.
+  const once = (list) => list.filter((p, i) => !list.slice(0, i).some((q) => q.name === p.name && distanceKm(p, q) < 0.3)).slice(0, 8);
+  if (onlyCountry) return once(places.sort((a, b) => rank(a) - rank(b)));
   // Worldwide, streets and hamlets share famous names: home and big places first, then the service's order.
   const big = (p) => (inCountry(p.lat, p.lon) || ['City', 'Province', 'State', 'Country'].includes(p.kind) ? 0 : 1);
-  return places.sort((a, b) => big(a) - big(b)).slice(0, 8);
+  return once(places.sort((a, b) => big(a) - big(b)));
 }
 
 const written = (kind) => (kind.charAt(0).toUpperCase() + kind.slice(1)).replace(/_/g, ' ');
