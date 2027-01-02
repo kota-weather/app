@@ -605,34 +605,4 @@ thead small { display: block; font-size: calc(12 * var(--px)); }
 .kept span { min-height: 32px; display: flex; align-items: center; }
 .kept .retry { margin: 0; min-height: 32px; padding: 0 10px; font-size: calc(13 * var(--px)); color: inherit; background: none; border: 0; text-decoration: underline; cursor: pointer; }
 
-/* The trip planner. */
-.plan .ui { color: var(--muted); }
-.back { flex: none; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .65); cursor: pointer; }
-.back .ui { transform: scaleX(-1); }
-.stops { list-style: none; margin: 12px 0 0; padding: 0; }
-.stops li { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
-.stops select { flex: 1; min-width: 0; }
-.stops label { flex: none; display: flex; align-items: center; gap: 4px; }
-.stops .begin { flex: none; width: calc(136 * var(--px)); color: var(--muted); }
-.trip select, .trip input { min-height: 44px; padding: 0 10px; font: inherit; font-size: max(16px, 1em); color: inherit; background: #fff; border: 1px solid var(--contour); border-radius: 10px; }
-.trip input { width: calc(62 * var(--px)); }
-.less { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--muted); cursor: pointer; }
-.more-stops { min-height: 44px; padding: 0; background: none; border: 0; color: var(--blue); cursor: pointer; }
-.between { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 14px; }
-.between label { display: flex; align-items: center; gap: 8px; }
-.find { width: 100%; min-height: 48px; background: var(--ink); color: var(--paper); border: 0; border-radius: 12px; cursor: pointer; }
-.trip-days { list-style: none; margin: 0; padding: 0; }
-.trip-days > li { padding: 12px 0; border-top: 1px solid var(--shade); }
-.trip-days h3 { margin: 0; }
-.trip-days p { margin: 2px 0 0; }
-.verdict i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; }
-.why-day { list-style: none; margin: 4px 0 0; padding: 0; }
-.why-day span { color: var(--muted); }
-.starts { display: flex; gap: 2px; margin-top: 8px; }
-.starts small { display: block; font-size: 10px; line-height: 1; }
-.starts span { flex: 1; min-width: 0; padding: 2px 0; border-radius: 4px; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
-:is(.starts span, .verdict i) { background: var(--level); }
-:is(.starts, .trip-days) .l0 { --level: #a9d3b2; }
-:is(.starts, .trip-days) .l1 { --level: #e4dc93; }
-:is(.starts, .trip-days) .l2 { --level: #f0b476; }
-:is(.starts, .trip-days) .l3 { --level: #e2897a; }
+

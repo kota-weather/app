@@ -7,7 +7,6 @@ import { createSheet } from './sheet.js';
 import { drawVillage, searchHint, PLACES, VILLAGES } from './searchHint.js';
 import { fetchForecast as askForecast, isCurrent, nowIndex, hourFrom } from './forecast.js';
 import { summitWind } from './summit.js';
-import { MAX_HOURS, answerTrip, asked, newTrip, readTrip, relabel, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
 import { createLearning } from './learn.js';
 import {
   SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderLanguages, renderUnits, renderUpdates, renderKept, hourCard, spotTitle, saveLabel, skyWeather, mood, sunSection } from './render.js';
@@ -79,8 +78,6 @@ const rowOf = (spot, at) => {
 };
 // The saved place just removed and where it stood, for as long as the list stays open.
 let removed = null;
-// The trip being planned, in place of the saved list.
-let trip = null;
 // Set once the map is there: puts the saved pins on it, or takes them off.
 let syncPins = () => {};
 const memory = createMemory(storage);
@@ -176,7 +173,7 @@ function reopen(height = sheet.opening()) {
 const isOpen = () => sheet.getState() !== 'hidden' && !showSaved;
 
 function drawBar() {
-  if (!showSaved) editing = removed = trip = null;
+  if (!showSaved) editing = removed = null;
   syncPins();
   const at = showSaved ? 'saved' : 'map';
   const buttons = [...$('bar').children];
@@ -196,8 +193,8 @@ function draw({ fresh = false, direction = 0 } = {}) {
   contentEl.classList.toggle('fresh', fresh);
   if (showSaved) {
     $('sheet').dataset.sky = '';
-    headEl.innerHTML = trip ? renderTripHead() : renderSavedHead();
-    contentEl.innerHTML = trip ? renderTrip(trip) : renderSaved((listed = spots.list()), (editing = rowOf(edited, editing)), view.pins, removed);
+    headEl.innerHTML = renderSavedHead();
+    contentEl.innerHTML = renderSaved((listed = spots.list()), (editing = rowOf(edited, editing)), view.pins, removed);
     return;
   }
   if (!pick) return;
@@ -258,11 +255,6 @@ const lost = (online) => askAnew({ open: isOpen(), shown: Boolean(parsed), loadi
 function keepUp(back = false) {
   if (document.hidden) return;
   if (back) overlay.renew();
-  // A trip planned in an earlier hour may still recommend starts that have passed, or call yesterday today.
-  const form = trip?.state === 'done' && contentEl.querySelector('form');
-  // Not while someone is in one of its fields: the next minute tries again.
-  // Nor while it holds changes that were never sent.
-  if (form && !form.contains(document.activeElement) && Math.floor(Date.now() / 3600000) !== Math.floor(trip.plannedAt / 3600000) && asked(readTrip(trip, new FormData(form))) === trip.sent) return planAgain();
   if (back && lost()) return loadFor(pick);
   if (!parsed || loading) return;
   const step = nextStep({ parsed, open: isOpen(), back, loadedAt, retryAt, drawnHour });
@@ -277,7 +269,7 @@ document.addEventListener('visibilitychange', () => keepUp(true));
 window.addEventListener('pageshow', (e) => e.persisted && keepUp(true));
 setInterval(keepUp, 60 * 1000);
 
-// A forecast that arrives while the saved list or the trip is open waits for its turn: redrawing those would undo
+// A forecast that arrives while the saved list is open waits for its turn: redrawing those would undo
 // what is being typed into them.
 function drawForecast(how) {
   if (!showSaved) draw(how);
@@ -420,7 +412,6 @@ headEl.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (!button) return;
   if (button.classList.contains('close')) return close();
-  if (button.classList.contains('back')) return leaveTrip();
   if (button.classList.contains('save')) {
     // Without a name yet it is stored without one, and named after the place as soon as that is known.
     const name = pick.own || pick.name ? spotTitle(pick) : pick.near ? spotTitle({ near: pick.near }) : '';
@@ -463,19 +454,6 @@ contentEl.addEventListener('touchend', (e) => {
 contentEl.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (button?.classList.contains('retry')) return loadFor(pick);
-  if (button?.classList.contains('plan')) {
-    trip = newTrip(tripPlaces(spots.list(), pick, spotTitle));
-    sheet.setState('full');
-    contentEl.scrollTop = 0;
-    return draw();
-  }
-  if (trip && button?.type === 'button') {
-    const stops = readTrip(trip, new FormData(contentEl.querySelector('form'))).stops;
-    if (button.classList.contains('less')) stops.splice(Number(button.dataset.i), 1);
-    else stops.push({ at: stops.at(-1).at, after: Math.min(MAX_HOURS, stops.at(-1).after + 1) });
-    trip = { ...readTrip(trip, new FormData(contentEl.querySelector('form'))), stops, state: 'new' };
-    return draw();
-  }
   if (button?.classList.contains('onmap')) {
     setView('pins', !view.pins);
     return draw();
@@ -533,64 +511,8 @@ contentEl.addEventListener('click', (e) => {
   }
 });
 
-function leaveTrip() {
-  trip = null;
-  contentEl.scrollTop = 0;
-  draw();
-}
-
-// The forecast of a place on the way: a recent one, a new one, or the one kept on the device.
-async function tripForecast(place) {
-  const spot = { lat: place.lat, lon: place.lon, elevation: place.height };
-  const key = answerKey(spot);
-  const recent = answers.get(key);
-  if (recent) return { parsed: recent.value, at: recent.at };
-  try {
-    // A trip can wait for the wind on its summits.
-    const answer = await fetchForecast(spot.lat, spot.lon, spot.elevation, { patience: 15000 });
-    answers.keep(key, answer);
-    return { parsed: answer, at: Date.now() };
-  } catch (err) {
-    const kept = await offline.find(spot);
-    if (!kept) throw err;
-    return { parsed: kept.parsed, at: kept.at, kept: true };
-  }
-}
-
-// The hourly renewal. The form is left alone while it waits, and the new answer is shown only if nobody has started
-// on the form in the meantime; otherwise the next minute tries again.
-async function planAgain() {
-  const shown = trip;
-  const before = shown.plannedAt;
-  shown.plannedAt = Date.now();
-  const done = await answerTrip(shown, tripForecast).catch(() => null);
-  const form = contentEl.querySelector('form');
-  if (!done || trip !== shown || !form) return;
-  if (form.contains(document.activeElement) || asked(readTrip(trip, new FormData(form))) !== trip.sent) return void (shown.plannedAt = before);
-  trip = done;
-  draw();
-}
-
-async function planNow(data) {
-  const wanted = readTrip(trip, data);
-  const sent = { ...wanted, state: 'busy', plannedAt: Date.now(), sent: asked(wanted) };
-  trip = sent;
-  draw();
-  const done = await answerTrip(sent, tripForecast).catch((err) => ({ ...sent, state: 'failed', why: whyFailed(err) }));
-  if (trip !== sent) return;
-  // What was changed in the form while the answer was on its way stays in it.
-  const form = contentEl.querySelector('form');
-  const { places, stops, from, to } = form ? readTrip(trip, new FormData(form)) : trip;
-  trip = { ...done, places, stops, from, to };
-  // An answer to something else than the form now says is not shown under it: Find asks anew.
-  if (asked(trip) !== sent.sent) trip.state = '';
-  draw();
-  contentEl.querySelector('[role="status"]').scrollIntoView({ block: 'nearest' });
-}
-
 contentEl.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (trip) return planNow(new FormData(e.target));
   // The place itself, not its row: another window may have changed the list in the meantime.
   const spot = edited;
   const field = e.target.elements.name;
@@ -620,7 +542,7 @@ async function nameSaved() {
     if (!near || spots.list().find((s) => s.lat === spot.lat && s.lon === spot.lon)?.name !== '') continue;
     spots.name(spot, spotTitle({ near }));
     syncPins();
-    if (showSaved && editing === null && !trip) draw();
+    if (showSaved && editing === null) draw();
   }
 }
 
@@ -630,7 +552,6 @@ $('bar').addEventListener('click', (e) => {
   closePops();
   if (next === 'saved') {
     showSaved = true;
-    trip = null;
     contentEl.scrollTop = 0;
     if (sheet.getState() !== 'full') sheet.setState('half');
     keepSpot();
@@ -993,7 +914,6 @@ for (const [button, pop] of Object.entries(pops)) {
 // One step back: the menu on top, then a name being changed, then the comparison of models, then the panel itself.
 function stepBack() {
   if (closePops()) return;
-  if (trip) return leaveTrip();
   if (editing !== null) {
     editing = null;
     return draw();
@@ -1066,10 +986,6 @@ function applyPrefs() {
   if (!pick && !hint.hidden) showHint(t('tapHint'));
   drawOptions();
   overlay.refresh();
-  // What was chosen in the trip's form is kept, and its places are named anew in the chosen language. The trip itself
-  // stays the same one, so an answer on its way still finds it.
-  const form = trip && contentEl.querySelector('form');
-  if (form) Object.assign(trip, readTrip(trip, new FormData(form)), { places: relabel(trip.places, tripPlaces(spots.list(), pick, spotTitle)) });
   draw();
 }
 
