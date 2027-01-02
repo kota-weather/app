@@ -21,6 +21,7 @@ const out = (v) => 1 - (1 - clamp(v)) ** 4;
 
 // How close one tap on the globe goes: a country fills the screen.
 const TAP_ZOOM = 5;
+const IDLE_MS = 15000;
 export const isTap = (from, e, now) => now - from.at < 400 && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 10;
 
 /** The radius a map at this zoom and latitude gives its globe, in screen points. */
@@ -367,6 +368,7 @@ export function watchGlobe({ map, container, view }) {
       if (Math.hypot(e.clientX - width / 2, e.clientY - height / 2) > seen) return;
       // After the map's own handling of the tap, so that it does not also choose a spot.
       setTimeout(() => {
+        returnWhenLeft();
         const around = map.unproject([e.clientX, e.clientY]);
         hand = performance.now();
         map.flyTo({ center: around, zoom: TAP_ZOOM, duration: still ? 0 : 1400 }, { originalEvent: e });
@@ -435,6 +437,23 @@ export function watchGlobe({ map, container, view }) {
     // With less motion nothing moves by itself, so it is drawn only when the map is.
     if (still) map.on('render', step);
     frame = requestAnimationFrame(step);
+  }
+
+  // Gone in with a tap and then nothing touched: the globe comes back and turns again.
+  function returnWhenLeft() {
+    const signs = ['pointerdown', 'wheel', 'keydown'];
+    const stay = () => {
+      clearTimeout(waiting);
+      for (const sign of signs) window.removeEventListener(sign, stay, true);
+    };
+    const waiting = setTimeout(() => {
+      stay();
+      if (view.onlyCountry || resting) return;
+      map.once('moveend', () => !resting && rest());
+      const { lng, lat } = map.getCenter();
+      map.flyTo({ center: [lng, LAT], zoom: zoomFor(restRadius(far()), LAT), pitch: 0, bearing: 0, duration: calm() ? 0 : 1800 });
+    }, IDLE_MS);
+    for (const sign of signs) window.addEventListener(sign, stay, true);
   }
 
   // Only the person's own zooming puts the globe to rest, not a flight the app makes.
