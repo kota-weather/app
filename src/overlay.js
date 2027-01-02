@@ -255,8 +255,8 @@ export function createOverlay({ map, el, scale, view, store, onProblem, onDraw }
     if (mode && (waiting || !kept || kept !== field) && (await load())) draw();
   }
   let moved = 0;
-  map.on('moveend', () => {
-    if (!mode) return;
+  map.on('moveend', (e) => {
+    if (e.turning || !mode) return;
     clearTimeout(moved);
     moved = setTimeout(renew, 700);
   });

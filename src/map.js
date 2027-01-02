@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 runs its tile work in a separate file that the bundler must be told to include.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { standOnGround } from './pins.js';
+import { smoothCompass } from './compass.js';
 import { buildStyle, contourTiles, PALETTE, RELIEF } from './mapStyle.js';
 import { prefs, t } from './i18n.js';
 import { BOUNDS } from './bounds.js';
@@ -83,7 +84,9 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     credits?.classList.remove('maplibregl-compact-show');
     credits?.removeAttribute('open');
   };
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: false }), 'top-right');
+  const compass = new maplibregl.NavigationControl({ visualizePitch: true, showZoom: false });
+  map.addControl(compass, 'top-right');
+  smoothCompass(map, compass);
 
   container.addEventListener('pointerdown', (e) => {
     if (e.target.closest('#credit')) return;
@@ -213,8 +216,8 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
   // Only after the person's own zooming. The end of a wheel zoom does not say whose it was, its start does.
   let byHand = false;
   map.on('movestart', (e) => e.originalEvent && (byHand = true));
-  map.on('moveend', () => {
-    if (!byHand || map.isMoving()) return;
+  map.on('moveend', (e) => {
+    if (e.turning || !byHand || map.isMoving()) return;
     byHand = false;
     if (!map.terrain) return;
     const drawn = map.queryTerrainElevation(map.getCenter());

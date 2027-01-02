@@ -709,7 +709,7 @@ async function summarise() {
   if ($('summary').textContent !== text) $('summary').textContent = text;
   $('summary').hidden = !text;
 }
-map.on('moveend', summarise);
+map.on('moveend', (e) => e.turning || summarise());
 
 function setLayer(layer) {
   hint.hidden = true;
@@ -736,7 +736,7 @@ const begun = resume
   : playGlobe({ map, container: $('map'), view, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, rise });
 begun.then((watcher) => {
   // Not while the globe turns by itself.
-  map.on('moveend', () => document.body.classList.contains('globe') || memory.keep({ camera: camera(), tilt: getTilt() }));
+  map.on('moveend', (e) => e.turning || document.body.classList.contains('globe') || memory.keep({ camera: camera(), tilt: getTilt() }));
   globe = watcher;
   if (memory.state.layer && !overlay.getMode()) setLayer(memory.state.layer);
   // On a phone only the name and the tabs show, so that the map comes first.
@@ -1037,7 +1037,7 @@ $('options').addEventListener('click', (e) => {
   }
   if (button) setView(button.dataset.view, Boolean(button.dataset.value));
 });
-map.on('pitchend', drawOptions);
+map.on('pitchend', (e) => e.turning || drawOptions());
 
 // Saved pins stand on the map while the saved list is open, or always when chosen so under Layers.
 // With the list open the dropped pin steps aside.

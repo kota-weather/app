@@ -178,7 +178,7 @@ export function createLabels({ map, view, store, overlay, onProblem }) {
 
   let playing = false;
   map.on('idle', () => !playing && draw());
-  map.on('moveend', () => !playing && draw());
+  map.on('moveend', (e) => !e.turning && !playing && draw());
   map.once('style.load', () => draw());
   // The map is idle only after its slowest terrain tile, so do not wait for that: the names are enough.
   let soon;
