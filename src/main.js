@@ -10,7 +10,7 @@ import { summitWind } from './summit.js';
 import { MAX_HOURS, answerTrip, asked, newTrip, readTrip, relabel, renderTrip, renderTripHead, tripPlaces } from './tripView.js';
 import { createLearning } from './learn.js';
 import {
-  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderLanguages, renderUnits, renderUpdates, renderKept, spotTitle, saveLabel, skyWeather, mood, sunSection } from './render.js';
+  SPOT_TABS, renderHead, renderLoading, renderError, renderWhy, renderRuns, renderView, renderSaved, savedTitle, renderSavedHead, renderResults, renderSettings, renderLanguages, renderUnits, renderUpdates, renderKept, hourCard, spotTitle, saveLabel, skyWeather, mood, sunSection } from './render.js';
 import { fetchRuns, runsHour } from './runs.js';
 import { startCounting } from './count.js';
 import { createRecent } from './recent.js';
@@ -462,6 +462,10 @@ contentEl.addEventListener('click', (e) => {
   if (button?.classList.contains('agree')) return goToTab('models');
   if (button?.classList.contains('tile')) {
     $('more').innerHTML = $(`panel-${button.dataset.panel}`).innerHTML;
+    return openFrom($('more'), button);
+  }
+  if (button?.classList.contains('hour')) {
+    $('more').innerHTML = hourCard(parsed, Number(button.dataset.hour));
     return openFrom($('more'), button);
   }
   if (button?.classList.contains('cell')) {

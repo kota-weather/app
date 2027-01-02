@@ -422,11 +422,13 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .shows button { min-height: 36px; padding: 0 2px; border: 0; border-radius: 8px; background: none; color: inherit; font-size: calc(14 * var(--px)); cursor: pointer; }
 .shows button[aria-pressed='true'] { background: #fff; font-weight: 500; box-shadow: 0 0 0 1px rgba(31, 42, 51, .06), 0 1px 2px rgba(31, 42, 51, .12); }
 .strip { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0; padding: 8px 6px; border-radius: 14px; background: rgba(255, 255, 255, .8); list-style: none; font-variant-numeric: tabular-nums; }
-.strip li { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: calc(56 * var(--px)); padding: 6px 0; border-radius: 10px; }
-.strip li > span { font-size: calc(13 * var(--px)); color: var(--muted); white-space: nowrap; }
-.strip li > i { height: 28px; }
+.strip li { flex: none; display: flex; border-radius: 10px; }
+.strip .hour { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: calc(56 * var(--px)); padding: 6px 0; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; cursor: pointer; }
+.strip .hour:active { background: rgba(11, 98, 184, .11); }
+.strip .hour > span { font-size: calc(13 * var(--px)); color: var(--muted); white-space: nowrap; }
+.strip .hour > i { height: 28px; }
 .strip li.first { background: rgba(11, 98, 184, .11); }
-.strip li.first > span { color: inherit; }
+.strip li.first .hour > span { color: inherit; }
 .strip li.date { justify-content: center; min-width: 0; padding: 0 6px; margin-left: 4px; border-left: 1px solid rgba(31, 42, 51, .15); border-radius: 0; font-size: calc(12 * var(--px)); font-weight: 500; white-space: nowrap; }
 .strip b { display: none; flex-direction: column; align-items: center; font-size: calc(18 * var(--px)); font-weight: 500; }
 .strip b small { font-size: calc(11 * var(--px)); font-weight: 400; color: var(--muted); }
@@ -439,6 +441,9 @@ thead th { font-size: calc(12 * var(--px)); font-weight: 400; color: var(--muted
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .strip li { position: relative; }
 .more .hourly { margin: 0 0 10px; }
+.hour-big { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.hour-big b { font-size: calc(40 * var(--px)); line-height: 1; }
+.hour-big span::first-letter { text-transform: uppercase; }
 .day .date { display: block; font-size: calc(14 * var(--px)); }
 .week .day { padding: 10px 0; }
 .hero button.agree { position: relative; color: inherit; min-height: 32px; margin: 2px 0 0; }

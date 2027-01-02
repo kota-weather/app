@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { renderHead, renderRuns, renderSaved, renderSettings, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
+import { renderHead, renderRuns, renderSaved, renderSettings, hourCard, renderView, skyWeather, sunPlace, whenInText, SPOT_TABS } from '../src/render.js';
 import { prefs } from '../src/i18n.js';
 import { snowWithUnit } from '../src/format.js';
 import { icon, starsFor } from '../src/icons.js';
@@ -161,7 +161,7 @@ describe('the next 24 hours', () => {
   it('has every hour, from now, with a mark where the date changes', () => {
     const html = strip(renderView('now', forecast(), {}));
     expect(html.match(/class="v-temp"/g)).toHaveLength(24);
-    expect(html).toContain('<li class="first"><span>Now</span>');
+    expect(html).toMatch(/<li class="first"><button[^>]*class="hour"[^>]*><span>Now<\/span>/);
     expect(html).toContain('<span>13:00</span>');
     expect(html.match(/class="date"/g)).toHaveLength(1);
   });
@@ -228,5 +228,13 @@ describe('snow too little to show in inches', () => {
     expect(snowWithUnit(0.1)).toContain('under 0.1');
     expect(snowWithUnit(0)).toContain('0.0');
     prefs.snow = kept;
+  });
+});
+
+describe('the window of one hour', () => {
+  it('tells everything about that hour, and offers nothing to tap but closing', () => {
+    const html = hourCard(forecast(), 3);
+    for (const word of ['Feels like', 'Wind', 'Gusts']) expect(html.toLowerCase()).toContain(`<dt>${word.toLowerCase()}</dt>`);
+    expect(html.match(/<button/g)).toHaveLength(1);
   });
 });

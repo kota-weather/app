@@ -70,9 +70,12 @@ export function renderKept(at, why, now = Date.now()) {
 }
 
 // A dot in the agreement colour and the count. Deliberately quiet. It opens the comparison of models.
-function agreeLine(a) {
+// Where it cannot be tapped through to the comparison, as in the window of an hour, it is only read.
+function agreeLine(a, plain = false) {
   if (a.level === 'unknown') return `<p class="agree">${agreementText(a)}</p>`;
-  return `<button type="button" class="agree ${a.level}"><span class="dot" aria-hidden="true"></span>${agreementText(a)}${glyph('next', 14)}</button>`;
+  const dot = '<span class="dot" aria-hidden="true"></span>';
+  if (plain) return `<p class="agree ${a.level}">${dot}${agreementText(a)}</p>`;
+  return `<button type="button" class="agree ${a.level}">${dot}${agreementText(a)}${glyph('next', 14)}</button>`;
 }
 
 const range = (values) => (values.length > 1 ? `${temp(Math.min(...values))} ${t('to')} ${temp(Math.max(...values))}` : '');
@@ -396,12 +399,38 @@ function hourCell(parsed, i, first) {
   const [temperature, fallen, blowing] = [at('temperature_2m'), at('precipitation'), at('wind_speed_10m')];
   const figure = (kind, text, unit) => `<b class="v-${kind}">${text}${unit ? `<small>${unit}</small>` : ''}</b>`;
   return (
-    `<li${first ? ' class="first"' : ''}><span>${first ? t('nowShort') : hhmm(parsed.times[i])}</span>` +
+    `<li${first ? ' class="first"' : ''}><button type="button" class="hour" data-hour="${i}" aria-haspopup="dialog"><span>${first ? t('nowShort') : hhmm(parsed.times[i])}</span>` +
     (sky ? `${icon(sky.kind, at('is_day') === 0, 28, starsFor(at('cloud_cover')))}<span class="sr">${skyWord(sky.kind)}</span>` : '<i></i>') +
     figure('temp', temp(temperature)) +
     figure('rain', fallen === null ? '–' : rainNumber(fallen), t(prefs.rain)) +
     figure('wind', wind(blowing), t(prefs.wind)) +
-    '</li>'
+    '</button></li>'
+  );
+}
+
+// Everything about one hour, in the window that opens when it is tapped.
+export function hourCard(parsed, i) {
+  const at = (v) => hourFrom(parsed, v, i).value;
+  const temps = hourFrom(parsed, 'temperature_2m', i);
+  const vals = temps.values.map((v) => v.value);
+  const sky = skyAt(parsed, i);
+  const time = parsed.times[i];
+  const dir = at('wind_direction_10m') ?? undefined;
+  const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+  const percent = (label, x) => (x === null ? '' : fact(label, `${num(x)}%`));
+  return (
+    `<div class="card"><header><h2 id="more-title">${shortDay(time.slice(0, 10), 2)} ${Number(time.slice(8, 10))}, ${hhmm(time)}</h2>${closeButton()}</header>` +
+    `<p class="hour-big">${sky ? icon(sky.kind, at('is_day') === 0, 44, starsFor(at('cloud_cover'))) : ''}<b>${temp(temps.value)}</b><span>${sky ? skyWord(sky.kind) : ''}</span></p>` +
+    '<dl class="facts-list">' +
+    fact(t('feels'), temp(at('apparent_temperature'))) +
+    fact(t('rain'), at('precipitation') === null ? '–' : rainWithUnit(at('precipitation'))) +
+    percent(t('chance'), at('precipitation_probability')) +
+    fact(t('wind'), `${windWithUnit(at('wind_speed_10m'))}${dir === undefined ? '' : ` ${t('from')} ${direction(dir)}`}`) +
+    fact(t('gusts'), windWithUnit(at('wind_gusts_10m'))) +
+    percent(t('humidity'), at('relative_humidity_2m')) +
+    percent(t('cloud'), at('cloud_cover')) +
+    (range(vals) ? fact(t('acrossModels'), range(vals)) : '') +
+    `</dl>${agreeLine(agreement('temperature_2m', vals), true)}</div>`
   );
 }
 
