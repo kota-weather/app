@@ -16,7 +16,7 @@ import { NAME_IS_LATIN } from './labels.js';
 import { aim } from './aim.js';
 import { calmFarDrags } from './drag.js';
 import { latinExpression } from './latin.js';
-import { frame, freeArea, homePitch, tooClose, MOUNTAIN_ZOOM } from './camera.js';
+import { frame, freeArea, homePitch, tooClose, straightenFarOut, MOUNTAIN_ZOOM } from './camera.js';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -66,6 +66,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     cooperativeGestures: false,
     // A second tap chooses a spot again instead of zooming.
     doubleClickZoom: false,
+    transformCameraUpdate: straightenFarOut,
   });
   calmFarDrags(map);
   keepFitted(map, container);

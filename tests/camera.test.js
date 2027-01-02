@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { frame, freeArea, homePitch, place, tooClose } from '../src/camera.js';
+import { frame, freeArea, homePitch, place, tooClose, straightenFarOut } from '../src/camera.js';
 import { border } from '../src/country.js';
 
 const points = border.geometry.coordinates[0];
@@ -38,5 +38,15 @@ describe('too close over the mountains', () => {
     expect(tooClose({ zoom: 16, pitch: 75, height: 250 })).toBe(false);
     expect(tooClose({ zoom: 16, pitch: 0, height: 2400 })).toBe(false);
     expect(tooClose({ zoom: 14.5, pitch: 75, height: 2400 })).toBe(false);
+  });
+});
+
+describe('straightenFarOut', () => {
+  it('leaves the map alone close in, and has it flat and north up by the time the globe shows', () => {
+    expect(straightenFarOut({ zoom: 9, pitch: 70, bearing: 120 })).toEqual({});
+    expect(straightenFarOut({ zoom: 3.75, pitch: 70, bearing: -120 })).toEqual({ pitch: 40, bearing: -90 });
+    expect(straightenFarOut({ zoom: 3.75, pitch: 10, bearing: 5 })).toEqual({ pitch: 10, bearing: 5 });
+    const flat = straightenFarOut({ zoom: 1.5, pitch: 70, bearing: -120 });
+    expect(Math.abs(flat.pitch) + Math.abs(flat.bearing)).toBe(0);
   });
 });

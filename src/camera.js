@@ -54,3 +54,12 @@ export const homePitch = ({ width, height }) => (height > width * 1.3 ? 35 : 50)
 // finer to show, and nothing else is there. It looks frozen, so the view steps back to where it still reads.
 export const MOUNTAIN_ZOOM = 14.5;
 export const tooClose = ({ zoom, pitch, height }) => zoom > MOUNTAIN_ZOOM && pitch > 50 && height > 1500;
+
+// The globe's ring, light and winds are drawn for a globe seen straight on, north up. So the map straightens itself
+// on the way out: as tilted and turned as liked from CLOSE in, flat and north up from FAR out.
+const [FAR, CLOSE] = [2.5, 5];
+export function straightenFarOut({ zoom, pitch, bearing }) {
+  const free = Math.min(1, Math.max(0, (zoom - FAR) / (CLOSE - FAR)));
+  const within = (angle, most) => Math.max(-most, Math.min(most, angle));
+  return free === 1 ? {} : { pitch: within(pitch, 80 * free), bearing: within(bearing, 180 * free) };
+}
