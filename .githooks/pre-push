@@ -1,0 +1,8 @@
+#!/bin/sh
+# Plan a trip is being worked on locally and is not published for now: refuses to push a commit that contains it.
+while read -r ref sha remote_ref remote_sha; do
+  if git cat-file -e "$sha:src/trip.js" 2>/dev/null; then
+    echo "Push stopped: $ref contains Plan a trip (src/trip.js), which stays on this computer." >&2
+    exit 1
+  fi
+done
