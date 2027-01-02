@@ -129,9 +129,23 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     pinEl.classList.add('drop');
   }
 
+  // Where the person is: a dot of its own, there whether or not a spot is chosen. A tap opens its forecast.
+  const meEl = document.createElement('button');
+  meEl.type = 'button';
+  meEl.className = 'me';
+  const me = new maplibregl.Marker({ element: meEl });
+  function showMe(lat, lon, label, onOpen) {
+    meEl.setAttribute('aria-label', label);
+    meEl.onclick = (e) => {
+      e.stopPropagation();
+      onOpen();
+    };
+    me.setLngLat([lon, lat]).addTo(map);
+  }
+
   // Small pins for the saved spots. A tap on one opens it.
   let marks = [];
-  seatPins = standOnGround(map, 'dem-terrain', () => [pin, ...marks]);
+  seatPins = standOnGround(map, 'dem-terrain', () => [pin, me, ...marks]);
   let marked = '';
   function showSaved(list, onOpen) {
     const sign = JSON.stringify(list);
@@ -310,6 +324,9 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
       before = null;
     },
     dropPin,
+    removePin: () => pin.remove(),
+    showMe,
+    hideMe: () => me.remove(),
     showSaved,
     fitSaved,
     unfitSaved,

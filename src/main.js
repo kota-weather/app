@@ -125,6 +125,27 @@ hint.addEventListener('toggle', (e) => {
   hintTimer = setTimeout(() => (hint.hidden = true), e.target.open ? 30000 : 3000);
 }, true);
 
+// Where the person is, as last told. Their own location has the dot, so no pin stands on top of it.
+let meAt;
+let watching;
+const onMe = (spot) => spot.mine && meAt && Math.abs(spot.lat - meAt.lat) < 0.002 && Math.abs(spot.lon - meAt.lon) < 0.002;
+const pinSpot = (spot) => (onMe(spot) ? removePin() : dropPin([spot.lon, spot.lat]));
+const openMine = () => goTo({ lat: meAt.lat, lon: meAt.lon, mine: true, name: t('locate') });
+function seeMe({ latitude, longitude }) {
+  meAt = { lat: latitude, lon: longitude };
+  showMe(latitude, longitude, t('locate'), openMine);
+  if (pick && onMe(pick)) removePin();
+}
+// The dot follows the person for as long as the app is open. Nothing of it is sent anywhere.
+function watchMe() {
+  watching ??= navigator.geolocation.watchPosition(({ coords }) => seeMe(coords), (error) => {
+    if (error.code !== error.PERMISSION_DENIED) return;
+    navigator.geolocation.clearWatch(watching);
+    watching = meAt = undefined;
+    hideMe();
+  }, { enableHighAccuracy: true });
+}
+
 // Give the map the whole screen back. The spot is kept, so Map can open it again.
 function close() {
   showSaved = false;
@@ -144,7 +165,7 @@ function keepSpot() {
 // Bring the last spot back as it was, with a new forecast if the old one has aged.
 function reopen(height = sheet.opening()) {
   sheet.setState(height);
-  dropPin([pick.lon, pick.lat]);
+  pinSpot(pick);
   follow(pick.lat, pick.lon, sheet.cover());
   keepSpot();
   if (!loading && (!parsed || Date.now() - loadedAt > STALE_MS)) return loadFor(pick);
@@ -651,7 +672,7 @@ function openModels() {
 // The map choices, remembered on this device.
 const view = keptView(storage);
 
-const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, applyTexts, clearPin, rise, showSaved: showPins, fitSaved, unfitSaved, keepView, hidePin } = createMap($('map'), {
+const { map, set, setPitch, camera, getTilt, overview, show, follow, dropPin, applyTexts, clearPin, removePin, showMe, hideMe, rise, showSaved: showPins, fitSaved, unfitSaved, keepView, hidePin } = createMap($('map'), {
   view,
   left: memory.state,
   onPick(spot) {
@@ -726,7 +747,7 @@ begun.then((watcher) => {
 
 // Closing an open menu by tapping the map should not also choose a spot.
 function clearLoosePin() {
-  if (pick && sheet.getState() !== 'hidden') dropPin([pick.lon, pick.lat]);
+  if (pick && sheet.getState() !== 'hidden') pinSpot(pick);
   else clearPin();
 }
 
@@ -751,7 +772,7 @@ function goTo(place) {
   // Choosing a place abroad opens the world, instead of refusing.
   if (view.onlyCountry && !inCountry(place.lat, place.lon)) setView('onlyCountry', false);
   keepView();
-  dropPin([place.lon, place.lat]);
+  pinSpot(place);
   loadFor({ lat: place.lat, lon: place.lon, name: place.name || undefined, own: place.own, mine: place.mine, measured: place.measured, picked: place.picked, elevation: place.height ?? null, height: place.height ?? undefined });
   show(place.lat, place.lon, sheet.cover());
 }
@@ -876,17 +897,27 @@ $('locate').addEventListener('click', () => {
   if (!window.isSecureContext || !navigator.geolocation) {
     return showHint(t('needSecure'), 4000);
   }
+  if (meAt) return openMine();
   showHint(t('finding'));
   // Finding can take long. A place chosen in the meantime is not left for it.
   const chosen = pick;
   navigator.geolocation.getCurrentPosition(
-    ({ coords }) => pick === chosen && goTo({ lat: coords.latitude, lon: coords.longitude, mine: true, name: t('locate') }),
+    ({ coords }) => {
+      seeMe(coords);
+      watchMe();
+      if (pick === chosen) openMine();
+    },
     () => pick === chosen && showHint(t('noLocation'), 3000),
     { enableHighAccuracy: true, timeout: 15000 },
   );
 });
 
 if (!pick) showHint(t('tapHint'));
+
+// Already allowed: the dot is there from the start. Otherwise nothing is asked until My location is tapped.
+if (window.isSecureContext && navigator.geolocation) {
+  navigator.permissions?.query({ name: 'geolocation' }).then(({ state }) => state === 'granted' && watchMe(), () => {});
+}
 
 // A window starts as the very shape of what was tapped, stretches to its own, and goes back the same way.
 // Its sides move, not its scale, so a wide tile and a tall window meet without anything looking squeezed.

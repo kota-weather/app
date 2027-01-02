@@ -1,6 +1,11 @@
 // What a user would notice, newest first. Add to this with every change that reaches the live app and can be seen.
 export const UPDATES = [
   {
+    date: '2027-01-02',
+    en: ['Tap any hour to see everything about it: how it feels, rain and its chance, wind, gusts, humidity and cloud.', 'A blue dot now shows where you are, apart from the pin of a chosen spot. It is there from the start when the phone already allows Kota to know your location.'],
+    mk: ['Допрете кој било час за да видите сè за него: како се чувствува, дожд и веројатност за дожд, ветер, удари, влажност и облачност.', 'Сина точка сега покажува каде сте, одделно од иглата на избраното место. Се гледа веднаш ако телефонот веќе ѝ дозволува на Kota да ја знае вашата локација.'],
+  },
+  {
     date: '2027-01-01',
     en: ['The mountain under the sun no longer sits in a white box: its lines now fade out at both sides.'],
     mk: ['Планината под сонцето веќе не стои во бел правоаголник: нејзините линии сега избледуваат на двете страни.'],

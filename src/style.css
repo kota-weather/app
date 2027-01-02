@@ -144,6 +144,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 /* The pin falls, and a ring marks where it lands. */
 .pin { width: 32px; height: 42px; }
 .pin.away { display: none; }
+.me { width: 20px; height: 20px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 7px rgba(11, 98, 184, .18), 0 1px 4px rgba(31, 42, 51, .4); cursor: pointer; }
 .savedpin { width: 21px; height: 28px; padding: 0; background: none; border: 0; cursor: pointer; }
 .savedpin svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(31, 42, 51, .35)); }
 .savedpin path { fill: var(--ink); stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
