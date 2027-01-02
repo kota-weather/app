@@ -97,6 +97,8 @@ function makeCover(map, container, view, words) {
 
   // `t` is the time since the glow began, `wind` how strongly the winds show.
   function decorate(t, dt, wind) {
+    // The screen can change size without the map saying so.
+    if (screen.width !== container.clientWidth || screen.height !== container.clientHeight) measure();
     const { width, height, far } = screen;
     const { lng, lat } = map.getCenter();
     const R = globeRadius(map.getZoom(), lat);

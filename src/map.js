@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 runs its tile work in a separate file that the bundler must be told to include.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { standOnGround } from './pins.js';
+import { keepFitted } from './fit.js';
 import { smoothCompass } from './compass.js';
 import { buildStyle, contourTiles, PALETTE, RELIEF } from './mapStyle.js';
 import { prefs, t } from './i18n.js';
@@ -67,6 +68,7 @@ export function createMap(container, { view, left, onPick, onOutside, onSky }) {
     doubleClickZoom: false,
   });
   calmFarDrags(map);
+  keepFitted(map, container);
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
   // The OpenStreetMap rules want its credit seen at the start. It may go after five seconds, or as soon as
   // the map is used. One short line does that; the full list is folded behind the button from the beginning.
